@@ -51,7 +51,7 @@ import pandas as pd
 # ════════════════════════════════════════════════════════════════════════════
 # 1. CONFIG
 # ════════════════════════════════════════════════════════════════════════════
-ENGINE_VERSION = "pds-lite-1.1.0"
+ENGINE_VERSION = "pds-lite-1.2.0"
 ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "docs" / "data"
 LATEST_JSON = OUT_DIR / "portfolio_latest.json"

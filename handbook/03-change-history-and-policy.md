@@ -115,6 +115,7 @@
 | 날짜 | 2026-11-29 (작업·테스트). 병합·운영 반영은 아직 |
 | 결정 | ① 단일 `IRP_MAP`을 계좌별 `IRP_MAPS`(삼성증권 IRP / 농협은행 IRP)로 분리하고, 계좌별 확인 목록 `IRP_VERIFIED`에 없는 코드가 있으면 실행 중단(fail-safe) ② QQQ → **379810** KODEX 미국나스닥100(기보유, 같은 지수. 기존 133690 대체) ③ 농협 대체 4종: VGK→379790 RISE 유로스탁스50(H), TLT→453850 ACE 미국30년국채액티브(H), LQD→468630 KODEX iShares미국투자등급회사채액티브, VNQ→352560 KODEX 미국부동산리츠(H) ④ 농협 HYG → **468630(안전)**, 하이일드 ETF 없음 ⑤ 삼성 HYG → 182490 TIGER 단기선진하이일드(합성 H) 유지(위험) ⑥ BIL·SHY → 329750(두 계좌 공통, 초과분 이동 ETF와 같음) |
 | 근거 | 두 계좌의 매수 가능 ETF가 다름. 삼성: 사용자 확인 2026-11-28·29, 379810 보유 중. 농협: 농협 상품몰 운용상품조회(ETF) 266종 2026-11-28 |
+| 엔진 버전 | `ENGINE_VERSION` `pds-lite-1.1.0` → **`pds-lite-1.2.0`** (공개 JSON 블록에 `irp_accounts`가 추가되는 출력 변경). 버전 값은 `portfolio_latest.json`의 `engine`에만 기록되며 잠금 기록·목표 비중과 무관 |
 | 영향 | **IRP 변환·표시만.** `portfolio_latest.json`의 블록에 `irp_accounts` 추가, 기존 `irp` = 삼성 결과(하위 호환). 목표 비중(미국 18종 + BIL), 잠금 기록(`official_history.json` 등 `docs/data`)은 불변. 화면 국내 IRP 탭에 계좌 선택·계좌별 금액 저장 |
 | 검증 | `tests/test_irp_accounts.py` 신규: 18종 포함, 확인 목록·fail-safe, 잠금 전 월 × Core·Adaptive × 2계좌 합 1·음수 없음·위험 ≤ 68%(116개월 기준 232/232 통과, 상한 적용 삼성 141·농협 135), 2026-10 Adaptive 기대값 고정, 기존 `irp` 키 = 삼성, 분기점 대비 `docs/data` 차이 없음 |
 | 롤백 | 병합 전: 브랜치 삭제. 병합 후: 병합 커밋 revert(잠금 데이터 무관, IRP 표시만 원복) |

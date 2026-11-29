@@ -604,7 +604,7 @@ flowchart TD
 
 | 이름 | 값 | 뜻 |
 |---|---|---|
-| `ENGINE_VERSION` | `pds-lite-1.1.0` | 엔진 버전 |
+| `ENGINE_VERSION` | `pds-lite-1.2.0` | 엔진 버전(1.2.0: IRP 계좌별 대응표, 03 3.4절). `portfolio_latest.json`의 `engine`에만 기록되고 잠금 기록에는 없다 |
 | `SLEEVE_MIX` | HAA 0.25, BAA 0.15, ADM 0.175, FAA 0.175, LAA 0.25 | ADAA 혼합 |
 | `CORE_MIX` | ADAA 0.90, F2R 0.10 | Core 혼합 |
 | `FAA_VARIANT` | `legacy_v011` (환경변수) | FAA 변형 |
