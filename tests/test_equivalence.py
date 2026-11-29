@@ -106,7 +106,7 @@ def test_engine_invariants_on_synthetic():
 def test_irp_cap():
     w = pd.Series(0.0, index=rp.UNIVERSE)
     w[["QQQ", "SPY", "EEM", "GLD", "IEF"]] = [0.3, 0.3, 0.2, 0.1, 0.1]
-    out = rp.to_irp(w)
+    out = rp.to_irp(w, "samsung")
     assert abs(sum(r["weight"] for r in out["rows"]) - 1) < 1e-12
     assert out["risk_after_cap"] <= rp.IRP_RISK_CAP - rp.IRP_CAP_BUFFER + 1e-12
     print(f"IRP cap: risk {out['risk_before_cap']:.4f} -> {out['risk_after_cap']:.4f}")
