@@ -10,9 +10,9 @@
  "operator_halt": false,
  "notify": [],
  "notify_pending": [],
- "finished_utc": "2026-11-29T03:17:43Z",
- "event": "schedule",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46219663632",
+ "finished_utc": "2026-11-29T11:55:42Z",
+ "event": "push",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46259601497",
  "log_tail": [
   "[data] prices 2015-01-02..2026-11-27, UNRATE via FRED (last 2026-10)",
   "[diag] FAA canonical_v016: 77/116 exact",
@@ -82,6 +82,18 @@
    "new_locks": 0,
    "notified": [],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46219663632"
+  },
+  {
+   "at_utc": "2026-11-29T11:55:42+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-10",
+   "reason": null,
+   "operator_halt": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46259601497"
   }
  ],
  "lock_manifest": {
@@ -97,7 +109,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "89f9fe6b02c8e4f84aba3455789ba450e2f7c098",
+  "download_commit": "cc24f0cf39ee1e222cb0917f95ade1799922e860",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }

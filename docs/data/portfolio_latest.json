@@ -1,9 +1,9 @@
 {
  "schema": "pds-lite/1",
- "engine": "pds-lite-1.1.0",
+ "engine": "pds-lite-1.2.0",
  "mode": "engine",
- "generated_at_utc": "2026-11-29T03:17:43+00:00",
- "generated_at_kst": "2026-11-29 12:17 KST",
+ "generated_at_utc": "2026-11-29T11:55:42+00:00",
+ "generated_at_kst": "2026-11-29 20:55 KST",
  "market_asof": "2026-11-27",
  "flags": [
   "2026-11: F2R_PREVIEW"
@@ -202,6 +202,612 @@
     "Cash": 0.16875
    }
   },
+  "irp_accounts": {
+   "samsung": {
+    "adaptive": {
+     "rows": [
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.21120287253141828,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.18739676840215438,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.1850000000000001,
+       "from": [
+        "BIL",
+        "CAP_OVERFLOW"
+       ],
+       "notes": []
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0825,
+       "from": [
+        "TIP",
+        "IEF"
+       ],
+       "notes": [
+        "TIP: 대체: 국내 TIPS ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.0793536804308797,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.06653500897666068,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "182480",
+       "name": "TIGER 미국MSCI리츠(합성 H)",
+       "class": "RISK",
+       "weight": 0.062262118491920995,
+       "from": [
+        "VNQ"
+       ],
+       "notes": []
+      },
+      {
+       "code": "251350",
+       "name": "KODEX MSCI선진국",
+       "class": "RISK",
+       "weight": 0.03662477558348294,
+       "from": [
+        "EFA"
+       ],
+       "notes": [
+        "EFA: 대체: MSCI World(미국 포함)"
+       ]
+      },
+      {
+       "code": "458250",
+       "name": "TIGER 미국30년국채스트립액티브(합성H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 듀레이션이 TLT보다 김"
+       ]
+      },
+      {
+       "code": "458260",
+       "name": "TIGER 미국투자등급회사채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "LQD"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.025637342908438058,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.010987432675044881,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.69625,
+     "risk_after_cap": 0.6799999999999999,
+     "moved_to_safe": 0.01625000000000009,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "samsung",
+     "account_name": "삼성증권 IRP"
+    },
+    "core": {
+     "rows": [
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.21120287253141828,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.18739676840215438,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.1850000000000001,
+       "from": [
+        "BIL",
+        "CAP_OVERFLOW"
+       ],
+       "notes": []
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0825,
+       "from": [
+        "TIP",
+        "IEF"
+       ],
+       "notes": [
+        "TIP: 대체: 국내 TIPS ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.0793536804308797,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.06653500897666068,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "182480",
+       "name": "TIGER 미국MSCI리츠(합성 H)",
+       "class": "RISK",
+       "weight": 0.062262118491920995,
+       "from": [
+        "VNQ"
+       ],
+       "notes": []
+      },
+      {
+       "code": "251350",
+       "name": "KODEX MSCI선진국",
+       "class": "RISK",
+       "weight": 0.03662477558348294,
+       "from": [
+        "EFA"
+       ],
+       "notes": [
+        "EFA: 대체: MSCI World(미국 포함)"
+       ]
+      },
+      {
+       "code": "458250",
+       "name": "TIGER 미국30년국채스트립액티브(합성H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 듀레이션이 TLT보다 김"
+       ]
+      },
+      {
+       "code": "458260",
+       "name": "TIGER 미국투자등급회사채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "LQD"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.025637342908438058,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.010987432675044881,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.69625,
+     "risk_after_cap": 0.6799999999999999,
+     "moved_to_safe": 0.01625000000000009,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "samsung",
+     "account_name": "삼성증권 IRP"
+    }
+   },
+   "nh": {
+    "adaptive": {
+     "rows": [
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.21120287253141828,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.18739676840215438,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.1850000000000001,
+       "from": [
+        "BIL",
+        "CAP_OVERFLOW"
+       ],
+       "notes": []
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0825,
+       "from": [
+        "TIP",
+        "IEF"
+       ],
+       "notes": [
+        "TIP: 대체: 국내 TIPS ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.0793536804308797,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.06653500897666068,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "352560",
+       "name": "KODEX 미국부동산리츠(H)",
+       "class": "RISK",
+       "weight": 0.062262118491920995,
+       "from": [
+        "VNQ"
+       ],
+       "notes": [
+        "VNQ: 농협 대체"
+       ]
+      },
+      {
+       "code": "251350",
+       "name": "KODEX MSCI선진국",
+       "class": "RISK",
+       "weight": 0.03662477558348294,
+       "from": [
+        "EFA"
+       ],
+       "notes": [
+        "EFA: 대체: MSCI World(미국 포함)"
+       ]
+      },
+      {
+       "code": "453850",
+       "name": "ACE 미국30년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 농협 대체: 미국 20년+ 국채"
+       ]
+      },
+      {
+       "code": "468630",
+       "name": "KODEX iShares미국투자등급회사채액티브",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "LQD"
+       ],
+       "notes": [
+        "LQD: 농협 대체: LQD 재간접, 환노출"
+       ]
+      },
+      {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.025637342908438058,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.010987432675044881,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.69625,
+     "risk_after_cap": 0.6799999999999999,
+     "moved_to_safe": 0.01625000000000009,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "nh",
+     "account_name": "농협은행 IRP"
+    },
+    "core": {
+     "rows": [
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.21120287253141828,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.18739676840215438,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.1850000000000001,
+       "from": [
+        "BIL",
+        "CAP_OVERFLOW"
+       ],
+       "notes": []
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0825,
+       "from": [
+        "TIP",
+        "IEF"
+       ],
+       "notes": [
+        "TIP: 대체: 국내 TIPS ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.0793536804308797,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.06653500897666068,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "352560",
+       "name": "KODEX 미국부동산리츠(H)",
+       "class": "RISK",
+       "weight": 0.062262118491920995,
+       "from": [
+        "VNQ"
+       ],
+       "notes": [
+        "VNQ: 농협 대체"
+       ]
+      },
+      {
+       "code": "251350",
+       "name": "KODEX MSCI선진국",
+       "class": "RISK",
+       "weight": 0.03662477558348294,
+       "from": [
+        "EFA"
+       ],
+       "notes": [
+        "EFA: 대체: MSCI World(미국 포함)"
+       ]
+      },
+      {
+       "code": "453850",
+       "name": "ACE 미국30년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 농협 대체: 미국 20년+ 국채"
+       ]
+      },
+      {
+       "code": "468630",
+       "name": "KODEX iShares미국투자등급회사채액티브",
+       "class": "SAFE",
+       "weight": 0.02625,
+       "from": [
+        "LQD"
+       ],
+       "notes": [
+        "LQD: 농협 대체: LQD 재간접, 환노출"
+       ]
+      },
+      {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.025637342908438058,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.010987432675044881,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.69625,
+     "risk_after_cap": 0.6799999999999999,
+     "moved_to_safe": 0.01625000000000009,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "nh",
+     "account_name": "농협은행 IRP"
+    }
+   }
+  },
   "irp": {
    "adaptive": {
     "rows": [
@@ -228,7 +834,7 @@
        "IWM"
       ],
       "notes": [
-       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 미확인"
+       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
       ]
      },
      {
@@ -256,14 +862,16 @@
       ]
      },
      {
-      "code": "133690",
-      "name": "TIGER 미국나스닥100",
+      "code": "379810",
+      "name": "KODEX 미국나스닥100",
       "class": "RISK",
       "weight": 0.0793536804308797,
       "from": [
        "QQQ"
       ],
-      "notes": []
+      "notes": [
+       "QQQ: 같은 지수, 기보유"
+      ]
      },
      {
       "code": "069500",
@@ -344,7 +952,9 @@
     "risk_after_cap": 0.6799999999999999,
     "moved_to_safe": 0.01625000000000009,
     "cap": 0.7,
-    "cap_target": 0.6799999999999999
+    "cap_target": 0.6799999999999999,
+    "account": "samsung",
+    "account_name": "삼성증권 IRP"
    },
    "core": {
     "rows": [
@@ -371,7 +981,7 @@
        "IWM"
       ],
       "notes": [
-       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 미확인"
+       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
       ]
      },
      {
@@ -399,14 +1009,16 @@
       ]
      },
      {
-      "code": "133690",
-      "name": "TIGER 미국나스닥100",
+      "code": "379810",
+      "name": "KODEX 미국나스닥100",
       "class": "RISK",
       "weight": 0.0793536804308797,
       "from": [
        "QQQ"
       ],
-      "notes": []
+      "notes": [
+       "QQQ: 같은 지수, 기보유"
+      ]
      },
      {
       "code": "069500",
@@ -487,7 +1099,9 @@
     "risk_after_cap": 0.6799999999999999,
     "moved_to_safe": 0.01625000000000009,
     "cap": 0.7,
-    "cap_target": 0.6799999999999999
+    "cap_target": 0.6799999999999999,
+    "account": "samsung",
+    "account_name": "삼성증권 IRP"
    }
   }
  },
@@ -682,6 +1296,456 @@
     "Cash": 0.525
    }
   },
+  "irp_accounts": {
+   "samsung": {
+    "adaptive": {
+     "rows": [
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.525,
+       "from": [
+        "BIL"
+       ],
+       "notes": []
+      },
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.1275,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.08937500000000001,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.08125,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.05625,
+       "from": [
+        "IEF"
+       ],
+       "notes": []
+      },
+      {
+       "code": "182480",
+       "name": "TIGER 미국MSCI리츠(합성 H)",
+       "class": "RISK",
+       "weight": 0.0525,
+       "from": [
+        "VNQ"
+       ],
+       "notes": []
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.030625,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.02625,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.01125,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.41875,
+     "risk_after_cap": 0.41875,
+     "moved_to_safe": 0.0,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "samsung",
+     "account_name": "삼성증권 IRP"
+    },
+    "core": {
+     "rows": [
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.525,
+       "from": [
+        "BIL"
+       ],
+       "notes": []
+      },
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.1275,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.08937500000000001,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.08125,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.05625,
+       "from": [
+        "IEF"
+       ],
+       "notes": []
+      },
+      {
+       "code": "182480",
+       "name": "TIGER 미국MSCI리츠(합성 H)",
+       "class": "RISK",
+       "weight": 0.0525,
+       "from": [
+        "VNQ"
+       ],
+       "notes": []
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.030625,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.02625,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.01125,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.41875,
+     "risk_after_cap": 0.41875,
+     "moved_to_safe": 0.0,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "samsung",
+     "account_name": "삼성증권 IRP"
+    }
+   },
+   "nh": {
+    "adaptive": {
+     "rows": [
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.525,
+       "from": [
+        "BIL"
+       ],
+       "notes": []
+      },
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.1275,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.08937500000000001,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.08125,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.05625,
+       "from": [
+        "IEF"
+       ],
+       "notes": []
+      },
+      {
+       "code": "352560",
+       "name": "KODEX 미국부동산리츠(H)",
+       "class": "RISK",
+       "weight": 0.0525,
+       "from": [
+        "VNQ"
+       ],
+       "notes": [
+        "VNQ: 농협 대체"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.030625,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.02625,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.01125,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.41875,
+     "risk_after_cap": 0.41875,
+     "moved_to_safe": 0.0,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "nh",
+     "account_name": "농협은행 IRP"
+    },
+    "core": {
+     "rows": [
+      {
+       "code": "329750",
+       "name": "TIGER 미국달러단기채권액티브",
+       "class": "SAFE",
+       "weight": 0.525,
+       "from": [
+        "BIL"
+       ],
+       "notes": []
+      },
+      {
+       "code": "411060",
+       "name": "ACE KRX금현물",
+       "class": "RISK",
+       "weight": 0.1275,
+       "from": [
+        "DBC",
+        "GLD"
+       ],
+       "notes": [
+        "DBC: 대체: 원자재 선물 ETF는 퇴직연금 매수 불가"
+       ]
+      },
+      {
+       "code": "360750",
+       "name": "TIGER 미국S&P500",
+       "class": "RISK",
+       "weight": 0.08937500000000001,
+       "from": [
+        "SPY",
+        "IWM"
+       ],
+       "notes": [
+        "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
+       ]
+      },
+      {
+       "code": "379810",
+       "name": "KODEX 미국나스닥100",
+       "class": "RISK",
+       "weight": 0.08125,
+       "from": [
+        "QQQ"
+       ],
+       "notes": [
+        "QQQ: 같은 지수, 기보유"
+       ]
+      },
+      {
+       "code": "0091C0",
+       "name": "KODEX 미국10년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.05625,
+       "from": [
+        "IEF"
+       ],
+       "notes": []
+      },
+      {
+       "code": "352560",
+       "name": "KODEX 미국부동산리츠(H)",
+       "class": "RISK",
+       "weight": 0.0525,
+       "from": [
+        "VNQ"
+       ],
+       "notes": [
+        "VNQ: 농협 대체"
+       ]
+      },
+      {
+       "code": "069500",
+       "name": "KODEX 200",
+       "class": "RISK",
+       "weight": 0.030625,
+       "from": [
+        "EWY"
+       ],
+       "notes": []
+      },
+      {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.02625,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
+       "code": "195980",
+       "name": "PLUS 신흥국MSCI(합성 H)",
+       "class": "RISK",
+       "weight": 0.01125,
+       "from": [
+        "EEM"
+       ],
+       "notes": []
+      }
+     ],
+     "risk_before_cap": 0.41875,
+     "risk_after_cap": 0.41875,
+     "moved_to_safe": 0.0,
+     "cap": 0.7,
+     "cap_target": 0.6799999999999999,
+     "account": "nh",
+     "account_name": "농협은행 IRP"
+    }
+   }
+  },
   "irp": {
    "adaptive": {
     "rows": [
@@ -718,18 +1782,20 @@
        "IWM"
       ],
       "notes": [
-       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 미확인"
+       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
       ]
      },
      {
-      "code": "133690",
-      "name": "TIGER 미국나스닥100",
+      "code": "379810",
+      "name": "KODEX 미국나스닥100",
       "class": "RISK",
       "weight": 0.08125,
       "from": [
        "QQQ"
       ],
-      "notes": []
+      "notes": [
+       "QQQ: 같은 지수, 기보유"
+      ]
      },
      {
       "code": "0091C0",
@@ -786,7 +1852,9 @@
     "risk_after_cap": 0.41875,
     "moved_to_safe": 0.0,
     "cap": 0.7,
-    "cap_target": 0.6799999999999999
+    "cap_target": 0.6799999999999999,
+    "account": "samsung",
+    "account_name": "삼성증권 IRP"
    },
    "core": {
     "rows": [
@@ -823,18 +1891,20 @@
        "IWM"
       ],
       "notes": [
-       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 미확인"
+       "IWM: 대체: 퇴직연금 가능한 러셀2000 ETF 없음"
       ]
      },
      {
-      "code": "133690",
-      "name": "TIGER 미국나스닥100",
+      "code": "379810",
+      "name": "KODEX 미국나스닥100",
       "class": "RISK",
       "weight": 0.08125,
       "from": [
        "QQQ"
       ],
-      "notes": []
+      "notes": [
+       "QQQ: 같은 지수, 기보유"
+      ]
      },
      {
       "code": "0091C0",
@@ -891,7 +1961,9 @@
     "risk_after_cap": 0.41875,
     "moved_to_safe": 0.0,
     "cap": 0.7,
-    "cap_target": 0.6799999999999999
+    "cap_target": 0.6799999999999999,
+    "account": "samsung",
+    "account_name": "삼성증권 IRP"
    }
   }
  },
