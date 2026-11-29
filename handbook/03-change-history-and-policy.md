@@ -27,10 +27,12 @@
 | 11:50 | `4c747f3` | 봇 | 병합 직후 자동 실행. 신규 잠금 0 (이 문서의 운영 데이터 기준) |
 | 13:05 (22:05) | `007d22e` | Claude(브랜치 `fix-lock-test-generalize`) | PR #4 작업 |
 | 23:04 (11-27 08:04) | `e6b1822` | 소유자 승인 병합 | **PR #4 병합**(테스트만. update-portfolio 자동 실행 없음, Pages 재배포만) |
+| 2026-11-29 11:55 (20:55) | `cc24f0c` | 소유자 승인 병합 | **PR #9 병합**: IRP 계좌별 대응표(3.4절), `ENGINE_VERSION` 1.2.0. 커밋 `8f140f2`·`0d78ede`는 로컬 Claude Code 작성, 소유자 PC 로그인 문제로 Claude.ai 세션이 같은 커밋을 push |
+| 11:55 (20:55) | `6eada55` | 봇 | push 트리거 재계산: `portfolio_latest.json`에 `irp_accounts` 추가. `official_history.json` blob `241dd18` 그대로 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
-- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨). 삭제 대상이다. 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
+- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨), `feat/irp-per-account`(PR #9, 병합됨). 삭제 대상이다(삭제는 소유자 승인). 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
 
 ---
 
@@ -108,7 +110,7 @@
 
 병합 확인: 오프라인 79 passed·10 skipped, 실데이터 2 passed·1 skipped(116/116, 잠금 바이트 동일, 신규 잠금 0), 2026-11·12 잠금 복사본에서도 79 passed, 잠금 파일 형식을 바꾸면 잠금 테스트 4개가 실패(검사 작동). main `docs/data` 불변.
 
-### 3.4 IRP 계좌별 대응표 (2026-11-29, 브랜치 `feat/irp-per-account`, 병합 전)
+### 3.4 IRP 계좌별 대응표 (2026-11-29, PR #9, 병합 `cc24f0c`)
 
 | 항목 | 내용 |
 |---|---|
@@ -148,6 +150,7 @@
 3. 소유자가 diff·CI·보고를 검토한 뒤 **명시적으로 승인**해야 Draft 해제·병합한다. 승인 전에는 병합하지 않는다(Pages 배포도 main 병합으로만 일어나므로 같은 원칙).
 4. 병합 뒤 확인(5.4절)에서 이상이 있으면 추가 수정·재실행 없이 `PDS_HALT`를 걸고 보고한다(5.5절).
 5. 코드·워크플로·화면이 바뀌면 **같은 PR에서 이 handbook의 해당 절도 고친다.**
+6. 에이전트의 결재 범위(상시 위임 / 건별 승인 / 소유자만)는 저장소 루트 `CLAUDE.md`(운영 헌장)에 둔다. 기능 브랜치·Draft PR 생성은 상시 위임이고, 병합은 위 3번대로 소유자 승인 뒤에만 한다.
 
 ### 5.2 필수 통과 (실패 시 병합 불가)
 - Fail-safe: 무결성 검사, 실패 시 무기록, 워크북 없음 → RB = 1, 진단 모드 격리.
@@ -204,7 +207,7 @@
 - Telegram이 설정되지 않으면 알림이 조용히 생략된다. 실패 메일을 함께 켠다.
 - 추이 이력(116개월)은 사후 재구성이며 두 규칙이 섞여 있다. 성과 평가에는 앞으로 쌓일 LIVE 기록만 쓴다.
 - 잠금 파일의 원본은 git 이력뿐이다. 현재 코드로 다시 설치하면 같은 이력이 나오지 않는다.
-- IRP 대체 ETF의 규정상 분류·매수 가능 여부는 확인되지 않았다.
+- IRP 매수 가능 여부는 계좌별 확인 목록(`IRP_VERIFIED`: 삼성 = 소유자 확인, 농협 = 농협 상품몰 운용상품조회 266종)으로 관리한다. 규정상 위험·안전 분류는 상품 유형(채권형 = 안전) 기준이며, 매수 화면의 분류 표시로 최종 확인한다.
 
 ---
 

@@ -3,6 +3,7 @@
 GitHub Actions(연산) → `docs/data/portfolio_latest.json` → GitHub Pages(`docs/index.html`).
 
 > 운영 문서: [handbook/](handbook/README.md) — ① 시스템 분석·설계서, ② 사용자·운영자 매뉴얼, ③ 변경 이력 및 운영 정책서.
+> AI 에이전트 운영 헌장(결재 범위·깨지 않는 원칙): [CLAUDE.md](CLAUDE.md).
 > 이 README와 실제 구현이 다른 곳은 handbook ③ 7장(차이 목록)에 정리돼 있습니다.
 
 ## 설치 (10분)
