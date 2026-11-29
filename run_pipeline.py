@@ -51,7 +51,7 @@ import pandas as pd
 # ════════════════════════════════════════════════════════════════════════════
 # 1. CONFIG
 # ════════════════════════════════════════════════════════════════════════════
-ENGINE_VERSION = "pds-lite-1.1.0"
+ENGINE_VERSION = "pds-lite-1.2.0"
 ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "docs" / "data"
 LATEST_JSON = OUT_DIR / "portfolio_latest.json"
@@ -135,26 +135,51 @@ COST_PER_SIDE = 0.0010           # 10 bp per side, as in F2R / momentum-market-r
 IRP_RISK_CAP = 0.70
 IRP_CAP_BUFFER = 0.02            # target <= 68% so price drift does not breach 70%
 IRP_OVERFLOW = "329750"          # where the excess risk weight goes (safe asset)
+# Per-account maps: the two IRP accounts can buy different ETFs.
+IRP_ACCOUNT_NAMES = {"samsung": "삼성증권 IRP", "nh": "농협은행 IRP"}
+IRP_DEFAULT_ACCOUNT = "samsung"   # the legacy payload key "irp" carries this account
 # us ticker -> (KRX code, name, class RISK/SAFE, note)
-IRP_MAP = {
-    "QQQ": ("133690", "TIGER 미국나스닥100", "RISK", ""),
+_IRP_COMMON = {
+    "QQQ": ("379810", "KODEX 미국나스닥100", "RISK", "같은 지수, 기보유"),
     "SPY": ("360750", "TIGER 미국S&P500", "RISK", ""),
-    "IWM": ("360750", "TIGER 미국S&P500", "RISK", "대체: 퇴직연금 가능한 러셀2000 ETF 미확인"),
+    "IWM": ("360750", "TIGER 미국S&P500", "RISK", "대체: 퇴직연금 가능한 러셀2000 ETF 없음"),
     "EEM": ("195980", "PLUS 신흥국MSCI(합성 H)", "RISK", ""),
     "EFA": ("251350", "KODEX MSCI선진국", "RISK", "대체: MSCI World(미국 포함)"),
     "EWY": ("069500", "KODEX 200", "RISK", ""),
-    "VGK": ("195930", "TIGER 유로스탁스50(합성 H)", "RISK", ""),
     "AGG": ("0091C0", "KODEX 미국10년국채액티브(H)", "SAFE", "대체: 종합채권→10년 국채"),
     "TIP": ("0091C0", "KODEX 미국10년국채액티브(H)", "SAFE", "대체: 국내 TIPS ETF 없음"),
-    "DBC": ("411060", "ACE KRX금현물", "RISK", "대체: 원자재 선물 ETF는 퇴직연금 매수 불가"),
     "IEF": ("0091C0", "KODEX 미국10년국채액티브(H)", "SAFE", ""),
-    "TLT": ("458250", "TIGER 미국30년국채스트립액티브(합성H)", "SAFE", "듀레이션이 TLT보다 김"),
-    "LQD": ("458260", "TIGER 미국투자등급회사채액티브(H)", "SAFE", ""),
-    "VNQ": ("182480", "TIGER 미국MSCI리츠(합성 H)", "RISK", ""),
+    "DBC": ("411060", "ACE KRX금현물", "RISK", "대체: 원자재 선물 ETF는 퇴직연금 매수 불가"),
     "GLD": ("411060", "ACE KRX금현물", "RISK", ""),
-    "HYG": ("182490", "TIGER 단기선진하이일드(합성 H)", "RISK", "대체: 단기 선진국 하이일드"),
     "SHY": ("329750", "TIGER 미국달러단기채권액티브", "SAFE", ""),
     "BIL": ("329750", "TIGER 미국달러단기채권액티브", "SAFE", ""),
+}
+IRP_MAPS = {
+    "samsung": {**_IRP_COMMON,
+        "VGK": ("195930", "TIGER 유로스탁스50(합성 H)", "RISK", ""),
+        "TLT": ("458250", "TIGER 미국30년국채스트립액티브(합성H)", "SAFE", "듀레이션이 TLT보다 김"),
+        "LQD": ("458260", "TIGER 미국투자등급회사채액티브(H)", "SAFE", ""),
+        "VNQ": ("182480", "TIGER 미국MSCI리츠(합성 H)", "RISK", ""),
+        "HYG": ("182490", "TIGER 단기선진하이일드(합성 H)", "RISK", "대체: 단기 선진국 하이일드"),
+    },
+    "nh": {**_IRP_COMMON,
+        "VGK": ("379790", "RISE 유로스탁스50(H)", "RISK", "농협 대체: 같은 지수 Euro Stoxx 50"),
+        "TLT": ("453850", "ACE 미국30년국채액티브(H)", "SAFE", "농협 대체: 미국 20년+ 국채"),
+        "LQD": ("468630", "KODEX iShares미국투자등급회사채액티브", "SAFE", "농협 대체: LQD 재간접, 환노출"),
+        "VNQ": ("352560", "KODEX 미국부동산리츠(H)", "RISK", "농협 대체"),
+        "HYG": ("468630", "KODEX iShares미국투자등급회사채액티브", "SAFE", "농협 대체: 하이일드 ETF 없음"),
+    },
+}
+# Codes confirmed buyable in each account (code -> evidence). Every mapped code must be listed here,
+# otherwise to_irp refuses to produce a target (fail-safe: never a target in an unconfirmed ETF).
+_SS_OK, _SS_OK2, _SS_HELD = "사용자 확인 2026-11-28", "사용자 확인 2026-11-29", "보유 중 2026-11-28"
+_NH_OK = "농협 상품몰 운용상품조회(ETF) 266종 2026-11-28"
+IRP_VERIFIED = {
+    "samsung": {**{c: _SS_OK for c in ("0091C0", "069500", "133690", "182480", "195930", "195980",
+                                       "251350", "329750", "360750", "411060", "458250", "458260")},
+                "182490": _SS_OK2, "379810": _SS_HELD},
+    "nh": {c: _NH_OK for c in ("0091C0", "069500", "195980", "251350", "329750", "352560", "360750",
+                               "379790", "379810", "411060", "453850", "468630")},
 }
 
 PRICE_START = os.environ.get("PRICE_START", "2015-01-01")
@@ -650,12 +675,29 @@ def asset_classes(w):
     return {k: float(w[v].sum()) for k, v in ASSET_CLASS.items()}
 
 
-def to_irp(w_us: pd.Series) -> dict:
+def check_irp_map(account: str) -> dict:
+    """The account's map must cover every US ticker and use only codes confirmed for that account."""
+    if account not in IRP_MAPS:
+        raise RuntimeError(f"IRP account {account!r} unknown (have {sorted(IRP_MAPS)})")
+    mp, ok = IRP_MAPS[account], IRP_VERIFIED.get(account, {})
+    missing = [t for t in UNIVERSE if t not in mp]
+    if missing:
+        raise RuntimeError(f"IRP {account}: no mapping for {missing}")
+    bad = sorted({v[0] for v in mp.values() if v[0] not in ok})
+    if bad:
+        raise RuntimeError(f"IRP {account}: codes not in IRP_VERIFIED: {bad}")
+    if IRP_OVERFLOW not in ok or not any(v[0] == IRP_OVERFLOW for v in mp.values()):
+        raise RuntimeError(f"IRP {account}: overflow code {IRP_OVERFLOW} not mapped/verified")
+    return mp
+
+
+def to_irp(w_us: pd.Series, account: str) -> dict:
+    mp = check_irp_map(account)
     rows: dict[str, dict] = {}
     for t, wt in w_us.items():
         if wt <= TOL:
             continue
-        code, name, cls, note = IRP_MAP[t]
+        code, name, cls, note = mp[t]
         r = rows.setdefault(code, {"code": code, "name": name, "class": cls, "weight": 0.0,
                                    "from": [], "notes": set()})
         r["weight"] += float(wt)
@@ -672,7 +714,7 @@ def to_irp(w_us: pd.Series) -> dict:
                 moved += r["weight"] * (1 - scale)
                 r["weight"] *= scale
         code = IRP_OVERFLOW
-        name = next(v[1] for v in IRP_MAP.values() if v[0] == code)
+        name = next(v[1] for v in mp.values() if v[0] == code)
         r = rows.setdefault(code, {"code": code, "name": name, "class": "SAFE", "weight": 0.0,
                                    "from": [], "notes": set()})
         r["weight"] += moved
@@ -685,7 +727,8 @@ def to_irp(w_us: pd.Series) -> dict:
         raise RuntimeError(f"IRP weights sum {total}")
     risk_after = sum(r["weight"] for r in out if r["class"] == "RISK")
     return {"rows": out, "risk_before_cap": risk, "risk_after_cap": risk_after,
-            "moved_to_safe": moved, "cap": IRP_RISK_CAP, "cap_target": cap}
+            "moved_to_safe": moved, "cap": IRP_RISK_CAP, "cap_target": cap,
+            "account": account, "account_name": IRP_ACCOUNT_NAMES[account]}
 
 
 def check_weights(w: pd.Series, label: str):
@@ -924,7 +967,7 @@ def _block(d: dict | None, prev_adapt: dict | None):
     co = series_from(d["core"])
     # target-to-target turnover (ignores intra-month drift, so it understates real turnover)
     l1 = float((ad - series_from(prev_adapt)).abs().sum()) if prev_adapt else None
-    return {
+    out = {
         "status": d.get("status"),
         "signal_month": d["signal_month"], "holding_month": d["holding_month"],
         "state": d["state"], "risk_budget": d["risk_budget"], "sources": d.get("sources", {}),
@@ -932,8 +975,11 @@ def _block(d: dict | None, prev_adapt: dict | None):
         "est_cost": None if l1 is None else l1 * COST_PER_SIDE,
         "us": _rows(d["core"], d["adaptive"], prev_adapt),
         "asset_class": {"core": asset_classes(co), "adaptive": asset_classes(ad)},
-        "irp": {"adaptive": to_irp(ad), "core": to_irp(co)},
     }
+    accts = {a: {"adaptive": to_irp(ad, a), "core": to_irp(co, a)} for a in IRP_MAPS}
+    out["irp_accounts"] = accts
+    out["irp"] = accts[IRP_DEFAULT_ACCOUNT]          # legacy key, same value as the Samsung account
+    return out
 
 
 def record_class(d: dict) -> str:

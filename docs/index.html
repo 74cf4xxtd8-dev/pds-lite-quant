@@ -114,8 +114,12 @@
 
   <!-- IRP -->
   <section id="tab-irp" class="card p-4 hidden">
+    <div class="seg flex rounded-lg p-0.5 text-xs mb-2" style="background:var(--line)" role="group" aria-label="IRP 계좌">
+      <button class="flex-1 px-3 py-1.5 rounded-md" data-acct="samsung" aria-pressed="true">삼성증권 IRP</button>
+      <button class="flex-1 px-3 py-1.5 rounded-md" data-acct="nh" aria-pressed="false">농협은행 IRP</button>
+    </div>
     <div class="flex items-center gap-2 mb-2">
-      <label for="krwAmt" class="text-xs muted shrink-0">IRP 평가액 KRW</label>
+      <label for="krwAmt" class="text-xs muted shrink-0" id="krwLabel">IRP 평가액 KRW</label>
       <input id="krwAmt" inputmode="numeric" placeholder="예: 30000000" class="amt flex-1 rounded-lg px-3 py-2 text-sm num">
     </div>
     <div class="grid grid-cols-2 gap-2 mb-3 text-center">
@@ -195,7 +199,17 @@ function flagView(data, which){
   return which === "preview" ? {warn: run, info: own} : {warn: run.concat(own), info: []};
 }
 // </flag-view>
-let D=null, S=null, view="official", basis="adaptive", range=36, acChart=null, rbChart=null;
+let D=null, S=null, view="official", basis="adaptive", range=36, acChart=null, rbChart=null, acct="samsung";
+const ACCT_NAME = {samsung:"삼성증권 IRP", nh:"농협은행 IRP"};
+// amount per account; Samsung keeps the pre-split key "krwAmt" so an amount entered before stays
+const krwKey = a => a==="samsung" ? "krwAmt" : "krwAmt_"+a;
+const lsGet = k => { try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+// irp_accounts[acct]; an older JSON without it only has "irp", which is the Samsung account
+function irpFor(b){
+  if(b.irp_accounts) return b.irp_accounts[acct] || null;
+  return acct==="samsung" ? b.irp : null;
+}
 
 async function load(){
   try{
@@ -261,7 +275,15 @@ function renderUS(){
 }
 
 function renderIRP(){
-  const b = cur(), irp = b.irp[basis==="core"?"core":"adaptive"];
+  const b = cur(), ia = irpFor(b);
+  document.getElementById("krwLabel").textContent = `${ACCT_NAME[acct]} 평가액 KRW`;
+  if(!ia){
+    ["irpRisk","irpMoved"].forEach(id=>document.getElementById(id).textContent="–");
+    document.getElementById("irpBody").innerHTML = `<tr><td colspan="3" class="py-3 text-[12px] muted">이 데이터에는 ${ACCT_NAME[acct]} 대응표가 없습니다. 다음 갱신 후 표시됩니다.</td></tr>`;
+    document.getElementById("irpNotes").innerHTML = "";
+    return;
+  }
+  const irp = ia[basis==="core"?"core":"adaptive"];
   const krw = parseFloat(document.getElementById("krwAmt").value.replace(/,/g,""));
   document.getElementById("irpRisk").textContent = `${pct(irp.risk_after_cap)}`;
   document.getElementById("irpMoved").textContent = irp.moved_to_safe>1e-6 ? pct(irp.moved_to_safe) : "없음";
@@ -322,9 +344,13 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected", x===b));
   ["us","irp","trend"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
   if(b.dataset.tab==="trend") renderTrend(); });
-["usdAmt","krwAmt"].forEach(id=>{ const el=document.getElementById(id);
-  try{ el.value = localStorage.getItem(id)||""; }catch(e){}
-  el.oninput=()=>{ try{ localStorage.setItem(id, el.value); }catch(e){} renderUS(); renderIRP(); }; });
+(()=>{ const el=document.getElementById("usdAmt"); el.value = lsGet("usdAmt");
+  el.oninput=()=>{ lsSet("usdAmt", el.value); renderUS(); }; })();
+(()=>{ const el=document.getElementById("krwAmt"); el.value = lsGet(krwKey(acct));
+  el.oninput=()=>{ lsSet(krwKey(acct), el.value); renderIRP(); }; })();
+document.querySelectorAll("[data-acct]").forEach(b=>b.onclick=()=>{ acct=b.dataset.acct;
+  document.querySelectorAll("[data-acct]").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  document.getElementById("krwAmt").value = lsGet(krwKey(acct)); if(D) renderIRP(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>D && renderAll());
 load();
 </script>
