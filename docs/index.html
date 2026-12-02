@@ -190,6 +190,8 @@ const FLAG_KO = {
   F2R_PROXY_MOMENTUM: "F2R 공개값 없음 → 자체 모멘텀 순위로 대체 추정",
   ADAPTIVE_PROXY: "Adaptive 자체 대체 규칙(진단용)",
   UNRATE_CARRIED: "실업률 최신 월 미발표 → 직전 값 사용",
+  TFAA_PREVIEW: "TFAA 공식 목표 미공개 → 원작자 Preview 목표로 추정",
+  TFAA_UNAVAILABLE_BIL: "TFAA 공개값 없음 → TFAA 몫(15%)을 BIL로 임시 표시",
 };
 function flagView(data, which){
   const sc = data && data.flags_scoped;
@@ -327,9 +329,9 @@ function renderTrend(){
 
 function renderFoot(){
   const v = D.validation||{};
-  const val = v.months_checked ? `원작자 공개 Core와 대조: ${v.exact_matches}/${v.months_checked}개월 일치 (최대 오차 ${Number(v.max_abs_diff).toExponential(1)})` : (v.note||"");
+  const val = v.months_checked ? `원작자 공개 Core와 대조${v.definition?` (현재 정의 ${v.definition})`:""}: ${v.exact_matches}/${v.months_checked}개월 일치 (최대 오차 ${Number(v.max_abs_diff).toExponential(1)})` : (v.note||"");
   document.getElementById("foot").innerHTML =
-    `<p>${esc(val)}</p><p>Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4 · Adaptive = RB×Core + (1−RB)×BIL</p><p>${esc(D.disclaimer)}</p>`;
+    `<p>${esc(val)}</p><p>${esc((D.config&&D.config.core_definition_text)||"Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4")} · Adaptive = RB×Core + (1−RB)×BIL</p><p>${esc(D.disclaimer)}</p>`;
 }
 
 function renderAll(){ renderStatus(); renderUS(); renderIRP(); if(!document.getElementById("tab-trend").classList.contains("hidden")) renderTrend(); renderFoot(); }

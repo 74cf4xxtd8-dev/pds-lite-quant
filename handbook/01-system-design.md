@@ -92,6 +92,7 @@ flowchart LR
 | Yahoo 수정종가(배당·분할 조정), 18종, 2015-01-01부터 | `fetch_prices()` | 모든 신호 | 3회 재시도 후 실행 실패(아무것도 안 씀). 오늘 봉에 빠진 종목이 있으면 그 행을 버림 |
 | 실업률 UNRATE | `fetch_unrate()`: FRED CSV → BLS API(`LNS14000000`) → `docs/data/unrate_cache.csv` | LAA | 캐시까지 실패하면 실행 실패. 캐시를 쓰면 `UNRATE_FROM_CACHE` 경고, 수동 해제 거부 |
 | 원작자 F2R 공개 JSON (`F2R_STATE_URL`) | `fetch_f2r_state()`, `f2r_book()` | F2R Top-4 | `F2R_UNAVAILABLE` 경고. 그 달 F2R이 공식이 아니므로 잠그지 않음 |
+| 원작자 TFAA 대시보드 페이지 (`TFAA_PAGE_URL`, v2.0부터) | `fetch_tfaa_state()`(`parse_tfaa_page`), `tfaa_book()` | TFAA 목표 | 페이지 안 `const D=` 자료(스키마 `RAMA_PUBLIC_WORKSPACE_V1`)를 읽는다. 받지 못하거나 형식이 다르면 `TFAA_UNAVAILABLE`, 목표가 잘못됐으면(합≠1, 음수, 유니버스 밖) 그 달만 버리고 `TFAA_REJECTED_ENTRIES`. 어느 경우든 그 달은 잠그지 않음 |
 | 원작자 PDS 워크북 (`REF_WORKBOOK_URL`) | `fetch_reference_workbook()` | 원작자 Core 대조, 원작자 Adaptive 값 | 원작자 Core가 없으므로 실시간 달은 잠그지 않음. Adaptive는 RB = 1 |
 
 ### 2.4 실행 환경 [코드]
@@ -129,7 +130,7 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
 | FAA (17.5%), `legacy_v011` | `sleeve_faa` | 같은 12종. 모멘텀 M = 평균비율(3,6,12), 변동성 V = 최근 6개 월수익의 표준편차, 상관 C = 최근 6개 월수익과 12종 동일가중 평균(자기 포함)의 상관. 종합 = 순위(M 내림차순) + 0.5·순위(V) + 0.5·순위(C), 종합 순위 ≤ 6 선택(동점이면 5~7개), 모멘텀 ≥ 1인 것만 1/선택수. 나머지는 ADM과 같은 SHY/BIL |
 | LAA (25%) | `sleeve_laa` | 고정: SPY 17.5%, IEF 25%, GLD 25%, EEM 5%, EWY 2.5%. 전환 25%: **SPY/SMA11 > 1 또는 UNRATE(t−1)/SMA13(UNRATE) < 1이면 QQQ, 아니면 SHY**. 실업률은 신호월 직전 달 값을 쓰고, 미발표 달은 직전 값으로 채운다(`unrate_carry_calendar`, `UNRATE_CARRIED` 표시) |
 
-- 혼합: `SLEEVE_MIX = {HAA 0.25, BAA 0.15, ADM 0.175, FAA 0.175, LAA 0.25}`, `adaa_weights()`. 슬리브 하나라도 자료가 부족하면 그 달 계산은 실패한다.
+- 혼합(v1.5): `SLEEVE_MIX = {HAA 0.25, BAA 0.15, ADM 0.175, FAA 0.175, LAA 0.25}`, `adaa_weights()`. v2.0의 혼합은 3.5절. 슬리브 하나라도 자료가 부족하면 그 달 계산은 실패한다.
 - FAA 변형: `FAA_VARIANT`(환경변수, 기본 `legacy_v011`). 원작자 논문 수정판(`canonical_v016`)은 실데이터에서 77/116개월만 원작자 Core와 맞았고 legacy는 116/116이었다 [데이터: `portfolio_latest.json` `validation.faa_variant_match`]. 즉 원작자 운영본은 legacy FAA를 쓴다.
 - 모든 ADAA 비중은 1/2400 격자 위에 있다(테스트 `test_engine_invariants_on_synthetic`).
 
@@ -141,10 +142,24 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
 - 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20%)은 특징량이 비공개라 계산하지 않는다 [원작자].
 - **잠금에는 `F2R_PUBLISHED`만 쓴다**(5.2절).
 
-### 3.5 Core [코드: `core_weights`]
-**Core = 0.90 × ADAA + 0.10 × F2R** (`CORE_MIX`). 원작자 워크북 253개월에서 이 식이 최대 오차 5.6e-17로 맞았다 [원작자 워크북 대조, 역추적 문서 기준].
+### 3.4b TFAA 15% (v2.0) [코드: `tfaa_book`, `tfaa_weights`]
+- TFAA(Threefold Asset Allocation, 예전 이름 RAMA)는 원작자의 다른 전략이다. TIP 모멘텀으로 위험 노출을 정하고, 상대 모멘텀으로 고르고, 제약 최소분산(GMV)으로 비중을 정한다 [원작자]. PDS-Lite는 계산하지 않고 **원작자 공개 목표만** 쓴다.
+- 출처 표시: `TFAA_PUBLISHED`(GMV 이력 행 또는 `official.target`), `TFAA_PREVIEW`(`preview.target`, 월중 추정), `TFAA_UNAVAILABLE_BIL`(그 달 공개값 없음 → TFAA 몫을 BIL로 임시 표시. 화면 Preview에서만 보이고 절대 잠기지 않음).
+- 이력 행은 보유월 기준이라 신호월 = 보유월 − 1로 바꾼다. 같은 달에 공식과 Preview가 있으면 공식을 쓴다.
+- **잠금에는 `TFAA_PUBLISHED`만 쓴다**(`OFFICIAL_REQUIRES_TFAA_PUBLISHED`, 5.2절).
 
-계산 예(2026-10 신호월, 현재 Official) [데이터]:
+### 3.5 Core [코드: `core_from`, `core_weights`]
+Core 정의는 `CORE_DEFINITION`(기본 `v2_0`)이 정한다. **이미 잠긴 달은 정의가 바뀌어도 다시 계산하지 않는다.**
+
+| 정의 | 식 | 적용 | 근거 |
+|---|---|---|---|
+| `v2_0` (현재) | **Core = 3/20·HAA + 7/60·BAA + 7/60·ADM + 7/60·FAA + 1/4·LAA + 3/20·TFAA + 1/10·F2R** (`V2_MIX`) | 신호월 2026-11부터의 새 잠금 | 원작자 PDS 문서 v2.0(2026-12-01): Core = ADAA 7개 전략 합산, 비중 비공개. 원작자 ADAA 이력 115개월(2017-05~2026-11)에서 역산해 전부 1e-6 안에서 일치(PDS-Lite 기록의 소수 6자리 반올림 슬리브로 최대 2.9e-7) [역산, `claude/PDS_v2_대응분석.md`]. TFAA를 EW·60/40 정책으로 넣으면 맞지 않음 |
+| `v1_5` | **Core = 0.90 × ADAA + 0.10 × F2R** (`CORE_MIX`) | 잠금 2017-03~2026-10(116개월) | 원작자 v1.5 워크북 253개월에서 최대 오차 5.6e-17 [원작자 워크북 대조]. v1.5 워크북 마지막 판(slackquant-research `634ffce`)과 잠금 116개월이 일치(실데이터 테스트) |
+
+- v1.5 대비 실효 비중: HAA 22.5→15, BAA 13.5→11.67, ADM·FAA 15.75→11.67, LAA 22.5→25, TFAA 0→15, F2R 10→10(%).
+- 2026-11 신호월(12월 보유) 원작자 v2.0 Core [원작자 데이터]: BIL 53.33, SPY 8.82, QQQ 8.75, IEF 6.25, GLD 6.25, DBC 5.83, VNQ 3.89, EWY 3.13, IWM 2.5, EEM 1.25(%). TFAA가 위험회피(BIL 100%)라 TFAA 몫 15%가 전부 BIL이다.
+
+v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 - F2R Top-4: QQQ, SPY, EWY, DBC.
 - SPY = 0.9 × (HAA 0.25×1/6 + ADM 0.175×1/6 + FAA 0.175×1/6 + LAA 0.25×0.175) + 0.1 × 0.25 = 0.129375 + 0.025 = **15.4375%**
 - 전체: BIL 16.875, DBC 16.0, SPY 15.4375, QQQ 8.125, EWY 6.8125, VNQ 6.375, IEF 5.625, GLD 5.625, IWM 3.75, EFA 3.75, VGK·TIP·TLT·LQD 각 2.625, EEM 1.125(%).
@@ -256,7 +271,7 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
 | `history[]` | 잠금 전체의 자산군·RB 추이, `adaptive_source`, `record_class` |
 | `action` | `code`(FOLLOW_OFFICIAL / WAIT / HALTED), `month`, `in_force`, `reason`, `message` |
 | `flags`, `flags_scoped` | 경고 코드 전체, 그리고 official·preview·run 범위별 분리(PR #2) |
-| `validation` | 원작자 Core 대조, FAA 변형 진단, `new_official_locks` |
+| `validation` | **현재 정의 재계산 vs 원작자 공개 Core**(`validate_definition`: `definition`, `months_checked`, `exact_matches`, `max_abs_diff`, `mismatches`), 잠금 기록과 원작자 값 비교(`locked_vs_author`, 참고), FAA 변형 진단, `new_official_locks` |
 | `reference` | 원작자 Adaptive 참고값(공식 달·Preview·대기 달) |
 | `unlocked_gaps`, `official_events`(최근 12), `notify`, `manual_release`, `config` | 운영 정보 |
 
@@ -288,9 +303,10 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
 ### 5.2 잠금 조건 [코드: `official_hold_reason`]
 실시간 달은 다음을 **모두** 만족해야 잠긴다.
 1. 그 달 F2R 출처가 `F2R_PUBLISHED`(`OFFICIAL_REQUIRES_F2R_PUBLISHED=1`, 워크플로가 "1"로 고정).
-2. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
-3. 운영자 중지가 아님.
-4. 마감 안에 충족(5.3절).
+2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
+3. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
+4. 운영자 중지가 아님.
+5. 마감 안에 충족(5.3절).
 
 차이가 1e-6을 넘으면 `CORE_MISMATCH` 사건(월 1회 알림)과 함께 잠그지 않는다. 2026-09·10월은 원작자 F2R과 Core가 월말 2일 뒤 같은 날 공개됐다 [원작자, 검토서 기록].
 
@@ -394,11 +410,11 @@ flowchart TD
 | | Prevent self-review가 켜져 있으면 요청자 외 승인 | `prevent_self_review is on but …` |
 | 사유 | `release_reason` 입력 | `approval reason missing` |
 | 중지 | 운영자 중지 아님 | `operator halt is active` |
-| 입력 | F2R JSON·워크북 실시간 수신 | `F2R endpoint unavailable` / `author workbook unavailable` |
+| 입력 | F2R JSON·TFAA 페이지(v2.0)·워크북 실시간 수신 | `F2R endpoint unavailable` / `TFAA page unavailable` / `author workbook unavailable` |
 | | 실업률이 캐시가 아님 | `UNRATE from cache` |
 | | 최근 종가가 5일 이내(`RELEASE_MAX_PRICE_AGE_DAYS`) | `prices stale` |
-| | 원작자 Core 과거 이력이 잠금 전체와 일치 | `author Core history mismatch` |
-| 그 달 | F2R 공식, 원작자 Core 공개·일치(5.2절 1·2) | `F2R official not published` 등 |
+| | 원작자 Core 과거 이력을 엔진이 현재 정의로 그대로 재현(최신 잠금 달까지). v1.5까지는 "잠금 전체와 일치"였다 | `author Core history mismatch` |
+| 그 달 | F2R·TFAA(v2.0) 공식, 원작자 Core 공개·일치(5.2절 1·2) | `F2R official not published` / `TFAA official not published` 등 |
 | 상태 | 그 달이 잠금 대기 중인 실시간 달 | `signal month not complete yet, or not a month awaiting its lock` |
 
 - 기록: 요청마다(잠김·거부 모두) `manual_releases.json`에 요청 시각, 요청자, 실행 URL, 사유, 결과, 거부 사유, 승인 정보(요청자 권한, ref, `approval_type`, 승인자·코멘트, 환경 설정), 점검 결과를 추가한다. 잠긴 달 항목에는 `origin: MANUAL_RELEASE`와 `manual_release`(요청자·승인자·승인 형태·사유)가 붙는다. 감사 기록에는 `MANUAL_RELEASE` 또는 `MANUAL_RELEASE_REJECTED`가 남는다.
@@ -508,7 +524,7 @@ flowchart TD
 
 | 구분 | 내용 | 실패 시 |
 |---|---|---|
-| 필수 | fail-safe, 10일 마감, 수동 해제·승인, 운영자 중지, 추가 전용 기록, 커밋된 잠금 바이트 불변, 실데이터 원작자 Core 116/116, 워크플로 배선, 알림 전달 | 병합 불가(CI 실패) |
+| 필수 | fail-safe, 10일 마감, 수동 해제·승인, 운영자 중지, 추가 전용 기록, 커밋된 잠금 바이트 불변, 실데이터 원작자 Core(현재 정의 v2.0, 공개된 전 달 ≥ 115개월), 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(고정 사본), v2.0 혼합·TFAA 입력 fail-closed(`tests/test_core_v2.py`), 워크플로 배선, 알림 전달 | 병합 불가(CI 실패) |
 | 참고 | 비교 기준 코드 대비 Core·Adaptive·공식 목표·잠금 차이, 화면 JSON 키 변화(`regression_*.md`) | 실패 조건 아님 |
 | 조건부 | 롤백 검증(파이프라인 경로가 바뀐 PR만) | 바뀐 경우 필수 |
 | 옵션 | v1.0 전환 검증 7개(PR #1 근거) | 요청할 때만 |
@@ -604,9 +620,13 @@ flowchart TD
 
 | 이름 | 값 | 뜻 |
 |---|---|---|
-| `ENGINE_VERSION` | `pds-lite-1.2.0` | 엔진 버전(1.2.0: IRP 계좌별 대응표, 03 3.4절). `portfolio_latest.json`의 `engine`에만 기록되고 잠금 기록에는 없다 |
-| `SLEEVE_MIX` | HAA 0.25, BAA 0.15, ADM 0.175, FAA 0.175, LAA 0.25 | ADAA 혼합 |
-| `CORE_MIX` | ADAA 0.90, F2R 0.10 | Core 혼합 |
+| `ENGINE_VERSION` | `pds-lite-1.3.0` | 엔진 버전(1.3.0: Core 정의 v2.0, 03 3.5절. 1.2.0: IRP 계좌별 대응표). `portfolio_latest.json`의 `engine`에만 기록되고 잠금 기록에는 없다 |
+| `CORE_DEFINITION` | `v2_0` (환경변수, `v1_5` 가능) | Core 정의. 잠긴 달에는 영향 없음 |
+| `V2_MIX` | HAA 3/20, BAA·ADM·FAA 각 7/60, LAA 1/4, TFAA 3/20, F2R 1/10 | v2.0 Core 혼합 |
+| `SLEEVE_MIX` | HAA 0.25, BAA 0.15, ADM 0.175, FAA 0.175, LAA 0.25 | v1.5 ADAA 혼합 |
+| `CORE_MIX` | ADAA 0.90, F2R 0.10 | v1.5 Core 혼합 |
+| `TFAA_PAGE_URL` / `TFAA_SCHEMA` / `TFAA_POLICY` | slackquant-research `rama/index.html` / `RAMA_PUBLIC_WORKSPACE_V1` / `GMV` | TFAA 입력 |
+| `OFFICIAL_REQUIRES_TFAA_PUBLISHED` | 1 | v2.0 잠금에 TFAA 공식 필요 |
 | `FAA_VARIANT` | `legacy_v011` (환경변수) | FAA 변형 |
 | `ADAPTIVE_MODE` | `reference_only` (환경변수) | RB 결정 방식 |
 | `ADAPTIVE_FLOOR` | 0.55 | DEFENSIVE RB 하한 |

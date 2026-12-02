@@ -9,6 +9,8 @@ with PDS_V10_MIGRATION=1.  Real-data tests need network and PDS_LIVE_TEST=1.
 """
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import shutil
@@ -33,6 +35,27 @@ import rollback_check as ROLLBACK  # noqa: E402
 import send_alert  # noqa: E402,F401
 NOV1 = datetime(2026, 11, 1, 0, 0, tzinfo=timezone.utc)      # Oct-2026 complete -> last_off = 2026-10
 DEC1 = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+# The author's last v1.5 workbook (slackquant-research 634ffce, 2026-11-26): the publication our
+# 116 locked months (2017-03..2026-10) were checked against.  From 2026-12-02 the live workbook is
+# the v2.0 current-definition reconstruction, so the v1.5 checks read this pinned copy.
+V15_WORKBOOK_URL = ("https://raw.githubusercontent.com/slackquant80/slackquant-research/"
+                    "634ffcee4d0fb8f70af2cc35ee53be0972774ac3/public/assets/systems/pds/"
+                    "PDS_Portfolio_History_Current_Definition.xlsx")
+V15_WORKBOOK_SHA256 = "0f80d35b994bd47f8862cb5e372987ebfcc1bc1f177a7eb2cbcfec678235cea5"
+
+
+def _v15_workbook():
+    raw = NEW._http_get(V15_WORKBOOK_URL)
+    assert hashlib.sha256(raw).hexdigest() == V15_WORKBOOK_SHA256
+    return pd.read_excel(io.BytesIO(raw), sheet_name=None)
+
+
+@pytest.fixture(autouse=True)
+def _v15_definition_for_v10_migration(request):
+    """The v1.0 migration evidence compares with the v1.0 code, i.e. the v1_5 Core definition."""
+    if request.node.get_closest_marker("v10_migration"):
+        NEW.CORE_DEFINITION = "v1_5"
+    yield
 
 
 @pytest.fixture(scope="module")
@@ -590,7 +613,12 @@ def test_manual_release_needs_complete_official_data(dl_market, tmp_path, monkey
     assert [r["outcome"] for r in rel] == ["REJECTED", "REJECTED", "REJECTED", "LOCKED"]
     last = rel[-1]
     assert last["actor"] == "owner" and last["reason"] == OK_REASON and last["problems"] == []
-    assert last["checks"]["f2r_source"] == "F2R_PUBLISHED" and last["checks"]["author_core_max_abs_diff"] <= 1e-12
+    # locked weights are stored rounded to 10 decimals (Decision.to_json); v2_0 weights (7/60, TFAA
+    # GMV sizes) are not short decimals, so the stored Core differs from the author's by at most
+    # half a unit of the 10th decimal.  The lock itself requires <= 1e-6 (official_hold_reason).
+    assert last["checks"]["f2r_source"] == "F2R_PUBLISHED" and last["checks"]["author_core_max_abs_diff"] <= 5e-11
+    assert last["checks"]["tfaa_source"] == "TFAA_PUBLISHED" and last["checks"]["tfaa_endpoint"] is True
+    assert last["checks"]["core_definition"] == "v2_0"
     assert last["checks"]["unrate_source"] == "TEST" and last["checks"]["price_integrity"] == "passed"
     assert last["checks"]["author_core_history"] == "0/0" and last["locked"]["risk_budget"] == 0.7122398
     assert rel[1]["checks"]["author_core_max_abs_diff"] > 0.5
@@ -968,10 +996,10 @@ def test_preview_notes_are_scoped_to_the_preview(dl_market, tmp_path):
     assert p["official"]["signal_month"] == "2026-10" and p["preview"]["signal_month"] == "2026-11"
     assert p["preview"]["sources"]["f2r"] == "F2R_PREVIEW"
     assert "2026-11: F2R_PREVIEW" in p["flags"]                                      # legacy list unchanged
-    assert p["flags_scoped"] == {"official": [], "preview": ["F2R_PREVIEW"], "run": []}
+    assert p["flags_scoped"] == {"official": [], "preview": ["F2R_PREVIEW", "TFAA_PREVIEW"], "run": []}
     p2, _, _ = _run_at(dl, tmp_path / "noref", _utc(11, 13, 3, 0), dl["oct"], None, px_until="2026-11-12")
     assert "REFERENCE_UNAVAILABLE" in p2["flags_scoped"]["run"]                       # run-level: both tabs
-    assert p2["flags_scoped"]["preview"] == ["F2R_PREVIEW"]
+    assert p2["flags_scoped"]["preview"] == ["F2R_PREVIEW", "TFAA_PREVIEW"]
 
 
 def test_dashboard_flag_view_per_tab():
@@ -1281,8 +1309,8 @@ def test_workflow_defaults_and_schedule():
     live_cmd = next(x["run"] for x in tw["jobs"]["live"]["steps"] if "python -m pytest" in x.get("run", ""))
     assert "-k test_live_" in live_cmd             # the live job runs exactly the real-data tests
     assert sorted(n for n in dir(sys.modules[__name__]) if n.startswith("test_live_")) == [
-        "test_live_116_months_before_after", "test_live_new_code_on_the_committed_lock",
-        "test_live_regression_vs_pr_merge_base"]
+        "test_live_116_months_before_after", "test_live_committed_lock_equals_author_v15_publication",
+        "test_live_new_code_on_the_committed_lock", "test_live_regression_vs_pr_merge_base"]
     # the comparison base is pinned once per run and handed to both test jobs
     outs = tw["jobs"]["baseline"]["outputs"]
     assert set(outs) == {"target_sha", "merge_base", "compare_sha", "pipeline_changed", "v10"}
@@ -1505,7 +1533,7 @@ def test_live_116_months_before_after(base, tmp_path):
     assert daily.index[-1] >= pd.Timestamp.now().normalize() - pd.Timedelta(days=7)
     un, src = NEW.fetch_unrate()
     f2r = NEW.fetch_f2r_state()
-    ref = NEW.fetch_reference_workbook()
+    ref = _v15_workbook()                            # v1.5 publication (the live workbook is v2.0)
     assert f2r is not None and ref is not None
     now = datetime.now(timezone.utc)
     _, h_old, _ = H.run(base, "reference_then_proxy", now, tmp_path / "old", daily, un, f2r, ref)
@@ -1549,10 +1577,15 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
     else:
         assert written.startswith(committed[:-2])                          # existing entries' bytes kept
     v = p["validation"]
-    assert v["exact_matches"] == v["months_checked"] >= 116, v.get("mismatches")
+    # v2_0: the engine reproduces the author's current-definition Core on every published month
+    # (2017-05..; 115 months when v2.0 appeared).  The locked v1.5 months are checked against the
+    # author's v1.5 publication in test_live_committed_lock_equals_author_v15_publication.
+    assert v["definition"] == NEW.CORE_DEFINITION == "v2_0"
+    assert v["exact_matches"] == v["months_checked"] >= 115, v.get("mismatches")
+    assert v["locked_vs_author"]["months_checked"] >= 115
     assert p["action"]["code"] in ("FOLLOW_OFFICIAL", "WAIT", "HALTED")
-    # an official target is locked only with the published F2R, so no F2R estimate note can be scoped to it
-    assert not [c for c in p["flags_scoped"]["official"] if c.startswith("F2R")], p["flags_scoped"]
+    # an official target is locked only with the published F2R and TFAA, so no estimate note can be scoped to it
+    assert not [c for c in p["flags_scoped"]["official"] if c.startswith(("F2R", "TFAA"))], p["flags_scoped"]
     report = os.environ.get("PDS_TEST_REPORT_DIR")
     if report:
         out = Path(report)
@@ -1570,6 +1603,18 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
              "reference": {k: p["reference"].get(k) for k in ("official", "applied_to_official", "ledger_rows")},
              "events": json.loads(NEW.EVENTS_JSON.read_text()) if NEW.EVENTS_JSON.exists() else []},
             ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+@pytest.mark.skipif(os.environ.get("PDS_LIVE_TEST") != "1", reason="set PDS_LIVE_TEST=1 (network)")
+def test_live_committed_lock_equals_author_v15_publication():
+    """The 116 locked v1.5 months (2017-03..2026-10) equal the author's v1.5 publication: the check
+    the live validation made before v2.0, kept against the pinned v1.5 workbook."""
+    ref = _v15_workbook()
+    real = json.loads((H.ROOT / "docs" / "data" / "official_history.json").read_text(encoding="utf-8"))
+    v15 = [d for d in real if "core_definition" not in d.get("sources", {})]
+    assert len(v15) >= 116 and v15[0]["signal_month"] == "2017-03"
+    v = NEW.validate_against_reference(v15, ref)
+    assert v["months_checked"] == len(v15) and v["exact_matches"] == v["months_checked"], v.get("mismatches")
 
 
 def _write_weight_report(path: Path, before: list, after: list):

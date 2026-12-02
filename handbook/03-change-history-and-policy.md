@@ -29,10 +29,14 @@
 | 23:04 (11-27 08:04) | `e6b1822` | 소유자 승인 병합 | **PR #4 병합**(테스트만. update-portfolio 자동 실행 없음, Pages 재배포만) |
 | 2026-11-29 11:55 (20:55) | `cc24f0c` | 소유자 승인 병합 | **PR #9 병합**: IRP 계좌별 대응표(3.4절), `ENGINE_VERSION` 1.2.0. 커밋 `8f140f2`·`0d78ede`는 로컬 Claude Code 작성, 소유자 PC 로그인 문제로 Claude.ai 세션이 같은 커밋을 push |
 | 11:55 (20:55) | `6eada55` | 봇 | push 트리거 재계산: `portfolio_latest.json`에 `irp_accounts` 추가. `official_history.json` blob `241dd18` 그대로 |
+| 2026-11-29 21:53 (11-30 06:53) | `1247a95` | 소유자 승인 병합 | **PR #10 병합**: 에이전트용 운영 헌장 `CLAUDE.md`, handbook ③ 결재 범위 연결, README 링크(문서만. update-portfolio 자동 실행 없음, Pages 재배포만). 잠금 파일 blob 불변 |
+| 2026-11-30 | – | 소유자 | 병합된 원격 브랜치 `feat/irp-per-account`, `docs/operating-charter` 삭제(GitHub 화면. Claude 세션의 브랜치 삭제 요청은 프록시가 거부) |
+| 2026-12-02 08:47 (17:47) | – | 원작자 | slackquant-research `c8e2747`: PDS·ADAA 이력 파일을 **PDS v2.0 정의**로 교체(PDS 문서 v2.0, 12-01). PDS-Lite 정기 실행(12-02 17:51 UTC `45102a6`)에서 원작자 이력 일치 116/116 → 0/114, 11월 신호 `OFFICIAL_PENDING`(Core 차이 0.0136) |
+| 2026-12-03 | (이 PR) | Claude(브랜치 `feat/core-v2`) | **Core 정의 v2.0 대응**(3.5절), `ENGINE_VERSION` 1.3.0. 소유자 A안 승인(12-03) |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
-- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨), `feat/irp-per-account`(PR #9, 병합됨). 삭제 대상이다(삭제는 소유자 승인). 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
+- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨). 삭제 대상이다(삭제는 소유자 승인). `feat/irp-per-account`(PR #9)·`docs/operating-charter`(PR #10)는 2026-11-30 삭제됨. 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
 
 ---
 
@@ -57,6 +61,7 @@
 | 마지막① | 1인 승인은 **본인 재확인**(`self-confirmation`)으로 명시, 독립 승인과 구분 | 1인 저장소에서는 요청자 = 승인자 | 2인 승인으로 표기 | `approval_type` |
 | 마지막② | main 쓰기 경로를 **소유자 PR 병합 + 봇(`docs/data`만)** 두 가지로. "PR 필수" 규칙은 걸지 않음 | 봇이 main에 직접 push해야 하는데 GITHUB_TOKEN 봇은 규칙 우회 목록에 넣을 수 없다 | PR 필수 규칙, 데이터 별도 브랜치(나중 대안) | 커밋 단계 경로 검사, `ops_audit.py` |
 | 마지막③ | 결과 기록을 4곳(`run_status.json`, 작업 요약, 아티팩트 90일, Telegram)에 남기고, **잠금 알림은 커밋 성공 뒤에만**, 전달 확인·재전송 | 기존 `curl -s`는 실패를 숨겼고, 커밋 실패에도 "확정" 알림이 나갈 수 있었다 | – | `send_alert.py`, `update.yml` |
+| E (v2.0) | **원작자 Core 정의 v2.0을 따른다(A안).** 5개 슬리브는 계속 직접 계산, F2R·TFAA는 원작자 공개값, 섞는 비중은 역산한 v2.0 값, **원작자 Core 일치(≤1e-6)일 때만 잠금은 그대로.** 잠긴 v1.5 116개월은 재계산하지 않는다 | 원작자가 2026-12-01 정의를 바꿔 v1.5로는 원작자 대조가 영영 불가(12/10 보류). 역산이 115개월 전부 1e-6 이내로 맞음. 독립 재계산 일치 조건을 유지하는 유일한 안 | B 원작자 Core 그대로 추종(안전장치 약화), C v1.5 고정(원작자와 분리, 잠금 원칙 변경 필요), D 대기(12월 전환 1월로 밀림) | `CORE_DEFINITION`, `V2_MIX`, `core_from`, `tfaa_book`, `validate_definition` (PR feat/core-v2, 소유자 승인 2026-12-03) |
 | PR #2-① | Preview의 입력 메모(F2R 추정 등)는 **Preview 탭에서만 정보로** 표시 | Official 카드에 "F2R_PREVIEW" 경고가 떠 공식 목표에 문제가 있는 것처럼 보였다(iPhone 확인) | 메모 삭제 | `flags_scoped`, `flagView` |
 | PR #2-② | 회귀 비교 기준을 **PR마다 그 PR의 대상 커밋·분기점으로 고정**, v1.0 비교 7개는 옵션으로 보존 | 과거 버전(v1.0)과의 비교가 이후 모든 PR에 강제되면 정상적인 기능 변경도 막힌다 | v1.0 고정 비교 유지 | `tests.yml` `baseline`, `v10_migration` 표시 |
 | PR #4 | 커밋된 잠금 테스트는 **특정 잠금 월·개월 수를 고정하지 않고** 테스트 시점의 커밋된 잠금을 기준으로 검증 | 2026-10 고정 전제로는 첫 실시간 잠금(2026-11) 뒤 모든 CI가 실패한다 | 테스트 기대값을 달마다 수정 | `_assert_lock_extends` (tests) |
@@ -122,13 +127,27 @@
 | 검증 | `tests/test_irp_accounts.py` 신규: 18종 포함, 확인 목록·fail-safe, 잠금 전 월 × Core·Adaptive × 2계좌 합 1·음수 없음·위험 ≤ 68%(116개월 기준 232/232 통과, 상한 적용 삼성 141·농협 135), 2026-10 Adaptive 기대값 고정, 기존 `irp` 키 = 삼성, 분기점 대비 `docs/data` 차이 없음 |
 | 롤백 | 병합 전: 브랜치 삭제. 병합 후: 병합 커밋 revert(잠금 데이터 무관, IRP 표시만 원복) |
 
+### 3.5 Core 정의 v2.0 대응 (2026-12-03, 브랜치 `feat/core-v2`)
+
+| 항목 | 내용 |
+|---|---|
+| 배경 | 원작자 PDS 문서 v2.0(2026-12-01): Core = ADAA 7개 전략(HAA·BAA·ADM·FAA·LAA·TFAA·MVAR=F2R) 합산, 전략별 비중 비공개. 12-02 원작자 이력 파일 교체 → PDS-Lite 원작자 대조 0/114, 11월 신호 대기 |
+| 결정 | 2장 E. 비중은 원작자 ADAA 이력 115개월(2017-05~2026-11)에서 역산: HAA 3/20, BAA·ADM·FAA 각 7/60, LAA 1/4, TFAA(GMV 정책) 3/20, F2R 1/10. 전부 1e-6 이내(기록용 6자리 반올림 슬리브로 최대 2.9e-7). TFAA를 EW(최대 오차 0.025)·60/40(0.041)으로 넣으면 맞지 않음 [역산, 프로젝트 문서 `PDS_v2_대응분석.md`] |
+| 엔진 | `CORE_DEFINITION`(기본 `v2_0`, `v1_5` 유지·비트 동일), `V2_MIX`, `core_from()`. TFAA 입력 `fetch_tfaa_state()`/`parse_tfaa_page()`(원작자 TFAA 대시보드 페이지의 `const D=`, 스키마 검사), `tfaa_book()`(합 1·음수 없음·유니버스 검사, 잘못된 달은 버림), `tfaa_weights()`(없으면 BIL 임시값 `TFAA_UNAVAILABLE_BIL`, 잠금 불가). 잠금 조건에 `TFAA_PUBLISHED` 추가(`OFFICIAL_REQUIRES_TFAA_PUBLISHED`). 새 잠금 기록 `sources`에 `core_definition`, `tfaa`, `tfaa_target` 추가(v1.5 기록 형식은 그대로) |
+| 검증 지표 | `validation` = **현재 정의 재계산 vs 원작자 공개 Core**(`validate_definition`). 잠긴 기록 대조는 `validation.locked_vs_author`(참고). 수동 해제의 "원작자 Core 과거 이력" 점검도 현재 정의 재계산으로 바꾸고, 최신 잠금 달까지만 본다(해제하려는 달은 그 달 Core 비교로 판정, 종전과 같음) |
+| 화면 | 하단 계산식이 `config.core_definition_text`를 표시, 대조 문구에 정의 표시, TFAA 메모 2종(`TFAA_PREVIEW`, `TFAA_UNAVAILABLE_BIL`) |
+| 엔진 버전 | `pds-lite-1.2.0` → **`pds-lite-1.3.0`** |
+| 영향 | **11월 신호(12월 보유)부터 목표 비중 정의가 바뀐다.** 잠긴 116개월(v1.5)은 불변. IRP 대응표 변경 없음(TFAA ETF는 모두 기존 18종 안) |
+| 검증 | 오프라인: 기존 202 + `tests/test_core_v2.py` 17 = 219 통과(v1.0 전환 검증 6개도 `v1_5`로 통과). 테스트 조정: 합성 TFAA 입력을 하네스에 추가(모든 기존 테스트가 v2.0 경로로 실행), Preview 메모 기대값에 `TFAA_PREVIEW` 추가, 수동 해제 Core 차이 기대값 1e-12 → 5e-11(잠금 기록의 소수 10자리 반올림. 잠금 조건 1e-6은 그대로). 실데이터(CI live): 현재 정의 전 달 일치(≥115) + 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(slackquant-research `634ffce` 고정 사본, sha256 검사) |
+| 롤백 | 병합 전: 브랜치 삭제. 병합 후 v2.0 잠금이 생기기 전: revert. 생긴 뒤: revert해도 v2.0 잠금 기록은 남고(추가 전용), v1.5 코드는 원작자 v2 Core와 맞지 않아 새 달을 잠그지 않는다(보유 유지). 긴급 시 저장소 변수로 `CORE_DEFINITION=v1_5`는 쓰지 말 것(원작자와 불일치 → 잠금 불가일 뿐 이득 없음) |
+
 ---
 
 ## 4. 원작자 전략과 실제 구현의 차이
 
 | 항목 | 원작자 [원작자] | PDS-Lite [코드] |
 |---|---|---|
-| Core 규칙 | 0.9 ADAA + 0.1 F2R, ADAA 5종(FAA legacy) | 같은 규칙을 이식. 116/116개월 일치 |
+| Core 규칙 | v1.5: 0.9 ADAA + 0.1 F2R, ADAA 5종(FAA legacy). **v2.0(2026-12-01~): ADAA 7종 합산, 비중 비공개** | v1.5 이식(잠긴 116개월, 116/116 일치). v2.0은 역산 비중으로 이식(115개월 전부 일치), TFAA는 원작자 공개 목표를 받아 씀 |
 | 가격 자료 | 원작자 자체 자료(ETF 상장 전은 대체 지수 연결) | Yahoo 수정종가(2015년 이후). 그래서 잠금 시 원작자 Core와 대조한다 |
 | F2R | Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20%. 특징량 비공개 | **계산하지 않음.** 원작자 공개 Top-4를 받아 씀. 없으면 자체 모멘텀 대체(잠금에는 쓰지 않음) |
 | Adaptive | 5-시드 PPO 앙상블 + 변동성 확인 하이브리드. RB 하한 0.55로 추정 [추정]. 2026-09-18 배포 | **계산하지 않음.** 잠글 때 이미 공개된 원작자 공식값만 적용, 없으면 RB = 1(Core 100%) |
