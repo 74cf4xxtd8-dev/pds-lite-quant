@@ -4,31 +4,31 @@
   "code": "WAIT",
   "month": "2026-11",
   "in_force": "2026-10",
-  "reason": "author's Core for this month not published",
+  "reason": "Core differs from the author's published Core by 0.0136",
   "final_check_utc": "2026-12-10T22:00+00:00",
-  "message": "2026-11 잠금 대기: author's Core for this month not published. 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-10)."
+  "message": "2026-11 잠금 대기: Core differs from the author's published Core by 0.0136. 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-10)."
  },
  "operator_halt": false,
  "notify": [
   {
    "signal_month": "2026-11",
-   "event": "PENDING",
-   "at_utc": "2026-12-01T11:13:00+00:00",
-   "detail": "author's Core for this month not published"
+   "event": "CORE_MISMATCH",
+   "at_utc": "2026-12-02T17:51:01+00:00",
+   "detail": "Core differs from the author's published Core by 0.0136"
   }
  ],
  "notify_pending": [],
- "finished_utc": "2026-12-01T11:13:06Z",
+ "finished_utc": "2026-12-02T17:51:08Z",
  "event": "schedule",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46634203870",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46934796668",
  "log_tail": [
-  "[data] prices 2015-01-02..2026-11-30, UNRATE via FRED (last 2026-10)",
-  "[diag] FAA canonical_v016: 77/116 exact",
-  "[diag] FAA legacy_v011: 116/116 exact",
-  "[diag] FAA peer_rank: 84/116 exact",
-  "OK engine (reference_only): official 2026-10->2026-11 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=[\"OFFICIAL_PENDING 2026-11: author's Core for this month not published; previous official stays in force (final check 2026-12-10 22:00 UTC)\"]",
-  "ACTION WAIT 2026-11: 2026-11 잠금 대기: author's Core for this month not published. 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-10).",
-  "validation: 116/116 months exact, max diff 3.89e-16"
+  "[data] prices 2015-01-02..2026-12-02, UNRATE via FRED (last 2026-10)",
+  "[diag] FAA canonical_v016: 0/115 exact",
+  "[diag] FAA legacy_v011: 0/115 exact",
+  "[diag] FAA peer_rank: 0/115 exact",
+  "OK engine (reference_only): official 2026-10->2026-11 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=[\"OFFICIAL_PENDING 2026-11: Core differs from the author's published Core by 0.0136; previous official stays in force (final check 2026-12-10 22:00 UTC)\", 'REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676', 'REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390']",
+  "ACTION WAIT 2026-11: 2026-11 잠금 대기: Core differs from the author's published Core by 0.0136. 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-10).",
+  "validation: 0/114 months exact, max diff 7.51e-02"
  ],
  "recent": [
   {
@@ -128,6 +128,20 @@
     "PENDING 2026-11"
    ],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46634203870"
+  },
+  {
+   "at_utc": "2026-12-02T17:51:08+00:00",
+   "ok": true,
+   "event": "schedule",
+   "action": "WAIT",
+   "month": "2026-11",
+   "reason": "Core differs from the author's published Core by 0.0136",
+   "operator_halt": false,
+   "new_locks": 0,
+   "notified": [
+    "CORE_MISMATCH 2026-11"
+   ],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/46934796668"
   }
  ],
  "lock_manifest": {
@@ -143,7 +157,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "e49e389835360ae97c299b9a18334376d34cb8e5",
+  "download_commit": "f53ffc7b5011c96e8102a32982c7e65f44c52928",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }

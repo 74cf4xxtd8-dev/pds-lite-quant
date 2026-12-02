@@ -4,5 +4,11 @@
   "event": "PENDING",
   "at_utc": "2026-12-01T11:13:00+00:00",
   "detail": "author's Core for this month not published"
+ },
+ {
+  "signal_month": "2026-11",
+  "event": "CORE_MISMATCH",
+  "at_utc": "2026-12-02T17:51:01+00:00",
+  "detail": "Core differs from the author's published Core by 0.0136"
  }
 ]
