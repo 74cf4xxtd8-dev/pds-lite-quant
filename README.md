@@ -29,7 +29,7 @@ GitHub Actions(연산) → `docs/data/portfolio_latest.json` → GitHub Pages(`d
 ```
 ADAA(v1.5) = 0.25·HAA + 0.15·BAA공격형 + 0.175·ADM + 0.175·FAA(legacy v0.11) + 0.25·LAA
 Core(v2.0, 2026-11 신호월부터) = 3/20·HAA + 7/60·(BAA + ADM + FAA) + 1/4·LAA + 3/20·TFAA + 1/10·F2R(Top-4 × 25%)
-  - TFAA·F2R은 원작자 공개 목표만 쓴다(TFAA: 원작자 연구 사이트의 TFAA 대시보드 자료). 비중은 원작자가 공개하지 않아 이력 115개월에서 역산했다(전부 1e-6 이내 일치).
+  - 잠금에는 TFAA·F2R 모두 원작자 공개 목표만 쓴다(TFAA: 원작자 연구 사이트의 TFAA 대시보드 자료). 공개값이 없는 달의 Preview에서만 F2R은 자체 모멘텀 순위(`F2R_PROXY_MOMENTUM`), TFAA는 BIL 임시값(`TFAA_UNAVAILABLE_BIL`)으로 표시하며, 이런 달은 잠기지 않는다. 비중은 원작자가 공개하지 않아 이력 115개월에서 역산했다(전부 1e-6 이내 일치).
 Core(v1.5, 잠긴 2017-03~2026-10) = 0.90·ADAA + 0.10·F2R(Top-4 × 25%)
 Adaptive = RB·Core + (1−RB)·BIL        (NORMAL: RB=1, DEFENSIVE: 0.55 ≤ RB < 1)
 ```

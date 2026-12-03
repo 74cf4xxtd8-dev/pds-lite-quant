@@ -123,7 +123,7 @@ def test_tfaa_book_maps_holding_to_signal_month_and_rejects_bad_targets():
     assert book2["2026-10"]["w"] == H._tfaa_target("2026-10")
     st3 = H.tfaa_state(["2026-09"])
     st3["official"] = {"signalClose": "2026-10-30", "target": {"BIL": float("nan")}}
-    assert NEW.tfaa_book(st3)[1] == ["official 2026-10-30"]
+    assert NEW.tfaa_book(st3)[1] == ["official 2026-10-30: target or signal close invalid"]
     assert NEW.tfaa_book({"schema": NEW.TFAA_SCHEMA}) == ({}, ["policies.GMV.rows missing"])
     assert NEW.tfaa_book(None) == ({}, [])
 
@@ -229,3 +229,107 @@ def test_dashboard_reads_the_definition_text():
     html = (H.ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert "D.config&&D.config.core_definition_text" in html
     assert "TFAA_UNAVAILABLE_BIL" in html and "TFAA_PREVIEW" in html
+
+
+# ── 4. hardening after the independent review (2026-12-03) ─────────────────
+def _st():
+    return H.tfaa_state(["2026-07", "2026-08", "2026-09"], official="2026-10", preview="2026-11")
+
+
+@pytest.mark.parametrize("mutate, expect_bad", [
+    (lambda s: s["official"].pop("signalClose"), "official None: target or signal close invalid"),
+    (lambda s: s["official"].update(signalClose=20261030), "official 20261030: target or signal close invalid"),
+    (lambda s: s["official"].update(signalClose="2026/10/30"), "official 2026/10/30: target or signal close invalid"),
+    (lambda s: s.update(official=["BIL"]), "official malformed"),
+    (lambda s: s.update(preview="x"), "preview malformed"),
+    (lambda s: s["policies"]["GMV"].update(rows=None), "policies.GMV.rows missing"),
+    (lambda s: s.update(policies=[]), "policies.GMV.rows missing"),
+    (lambda s: s["policies"]["GMV"]["rows"].__setitem__(0, {"hold": "2026-08"}), "row {'hold': '2026-08'}"),
+    (lambda s: s["policies"]["GMV"]["rows"].__setitem__(0, ["2026-8", 1, 2, 3, {"BIL": 1.0}, 0, "FROZEN"]),
+     "row " + str(["2026-8", 1, 2, 3, {"BIL": 1.0}, 0, "FROZEN"])[:40]),
+])
+def test_tfaa_book_never_raises_and_never_files_a_bad_entry(mutate, expect_bad):
+    st = _st()
+    mutate(st)
+    book, bad = NEW.tfaa_book(st)                       # must not raise
+    assert expect_bad in bad, bad
+    assert "1970-01" not in book
+    if "official" in expect_bad:
+        assert book.get("2026-10", {}).get("src") != "TFAA_PUBLISHED"
+
+
+def test_tfaa_book_wrapper_turns_any_exception_into_an_empty_book(monkeypatch):
+    def boom(state):
+        raise ZeroDivisionError("x")
+    monkeypatch.setattr(NEW, "_tfaa_book", boom)
+    assert NEW.tfaa_book(_st()) == ({}, ["TFAA state malformed (ZeroDivisionError: x)"])
+    assert NEW.tfaa_book(["not", "a", "dict"]) == ({}, ["TFAA state malformed (ZeroDivisionError: x)"])
+    monkeypatch.undo()
+    assert NEW.tfaa_book(["not", "a", "dict"]) == ({}, ["TFAA state is not an object"])
+
+
+def test_history_rows_need_a_published_status_and_a_closed_clock():
+    st = _st()
+    rows = st["policies"]["GMV"]["rows"]
+    rows[0][6] = "PREVIEW"                                            # signal 2026-07
+    st["historyClock"]["2026-09"]["state"] = "PENDING"                # signal 2026-08: not closed
+    st["historyClock"]["2026-10"]["signalMonth"] = "2026-08"          # signal 2026-09: clock disagrees
+    book, bad = NEW.tfaa_book(st)
+    assert bad == ["history 2026-07 status PREVIEW", "history 2026-08 clock", "history 2026-09 clock"]
+    assert set(book) == {"2026-10", "2026-11"} and book["2026-10"]["src"] == "TFAA_PUBLISHED"
+
+
+@pytest.mark.parametrize("case", ["page_signal", "no_open_clock", "open_clock_other_month", "partial_differs",
+                                  "partial_other_month", "history_conflict"])
+def test_official_needs_a_consistent_page(case):
+    st = _st()
+    if case == "page_signal":
+        st["signal"] = "2026-11-02"                                   # e.g. switched to the execution date
+    elif case == "no_open_clock":
+        st["historyClock"]["2026-11"]["state"] = "CLOSED"
+    elif case == "open_clock_other_month":
+        st["historyClock"]["2026-11"]["signalClose"] = "2026-09-28"
+    elif case == "partial_differs":
+        st["policies"]["GMV"]["partial"][4] = {"BIL": 1.0} if st["official"]["target"] != {"BIL": 1.0} \
+            else {"SPY": 1.0}
+    elif case == "partial_other_month":
+        st["policies"]["GMV"]["partial"][0] = "2026-10"
+    elif case == "history_conflict":                                   # the same month as a history row too
+        rows = st["policies"]["GMV"]["rows"]
+        rows.append(["2026-11", "2026-11-01", "2026-11-28", 0.0, {"BIL": 1.0} if st["official"]["target"] !=
+                     {"BIL": 1.0} else {"SPY": 1.0}, 0.0, "FROZEN"])
+        st["historyClock"]["2026-11"]["state"] = "CLOSED"             # the history row is closed ...
+        st["historyClock"]["2026-12"] = {"holdingMonth": "2026-12", "signalMonth": "2026-10",
+                                         "signalClose": "2026-10-28", "state": "OPEN"}   # ... and still open
+    book, bad = NEW.tfaa_book(st)
+    assert any(b.startswith("official 2026-10-28:") for b in bad), bad
+    assert "2026-10" not in book                                       # neither the official nor a history row
+    assert book["2026-11"]["src"] == "TFAA_PREVIEW"
+
+
+def test_malformed_tfaa_page_holds_the_month_without_aborting_the_run(market, tmp_path):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    tf = H.tfaa_for(f2r)
+    tf["official"].pop("signalClose")
+    ref = _wb(daily, un, f2r, ["2026-10"])
+    p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, ref, tfaa=tf)
+    assert p["action"]["code"] == "WAIT" and h[-1]["signal_month"] != "2026-10"
+    assert any(f.startswith("TFAA_REJECTED_ENTRIES") and "signal close invalid" in f for f in p["flags"])
+
+
+def test_duplicate_author_rows_that_disagree_never_lock_and_count_as_mismatch(market, tmp_path):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    ref = _wb(daily, un, f2r, ["2026-09", "2026-10"])
+    core = ref["Core Portfolio"]
+    dup = core[core["Signal Month"].astype(str) == "2026-10"].copy()
+    dup["SPY"] = dup["SPY"] + 0.01
+    dup["BIL"] = dup["BIL"] - 0.01
+    ref["Core Portfolio"] = pd.concat([core, dup], ignore_index=True)
+    p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, ref)
+    assert h[-1]["signal_month"] != "2026-10" and p["action"]["code"] == "WAIT"
+    assert "author's Core rows for this month disagree" in p["action"]["reason"]
+    v = p["validation"]
+    assert v["exact_matches"] < v["months_checked"]
+    assert {"signal_month": "2026-10", "max_abs_diff": None, "reason": "author rows disagree"} in v["mismatches"]

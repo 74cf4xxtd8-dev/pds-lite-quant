@@ -138,7 +138,8 @@
 | 화면 | 하단 계산식이 `config.core_definition_text`를 표시, 대조 문구에 정의 표시, TFAA 메모 2종(`TFAA_PREVIEW`, `TFAA_UNAVAILABLE_BIL`) |
 | 엔진 버전 | `pds-lite-1.2.0` → **`pds-lite-1.3.0`** |
 | 영향 | **11월 신호(12월 보유)부터 목표 비중 정의가 바뀐다.** 잠긴 116개월(v1.5)은 불변. IRP 대응표 변경 없음(TFAA ETF는 모두 기존 18종 안) |
-| 검증 | 오프라인: 기존 202 + `tests/test_core_v2.py` 17 = 219 통과(v1.0 전환 검증 6개도 `v1_5`로 통과). 테스트 조정: 합성 TFAA 입력을 하네스에 추가(모든 기존 테스트가 v2.0 경로로 실행), Preview 메모 기대값에 `TFAA_PREVIEW` 추가, 수동 해제 Core 차이 기대값 1e-12 → 5e-11(잠금 기록의 소수 10자리 반올림. 잠금 조건 1e-6은 그대로). 실데이터(CI live): 현재 정의 전 달 일치(≥115) + 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(slackquant-research `634ffce` 고정 사본, sha256 검사) |
+| 독립 검토(새 맥락) | 판정 "수정 후 승인": 잘못된 잠금 경로 없음. 반영한 것 — ① 자료 모양이 다른 TFAA 페이지가 실행 전체를 멈추던 경우(신호 종가 누락·숫자, 행이 객체 등)를 빈 목록 + 경고로, ② 공개값 인정 조건 강화(이력 행 상태·`historyClock` CLOSED, 공식 블록의 `signal`·OPEN 시계·GMV `partial` 일치, 같은 달 이력 행과 다르면 둘 다 버림), ③ 원작자 워크북에 같은 달 Core 행이 여럿이고 값이 다르면 잠그지 않음(`author's Core rows for this month disagree`)·검증에서 불일치로 셈, ④ 검증에서 계산 못 한 달(`skipped`)을 대조 개월 수에 넣어 '전부 일치'로 읽히지 않게 함, ⑤ 대기·중지 메시지에 TFAA 명시, ⑥ 문서 표기 수정. 미반영(후속): `TFAA_UNAVAILABLE`이 이틀 이상 이어지면 알림 |
+| 검증 | 오프라인: 기존 202 + `tests/test_core_v2.py` 36 = 238 통과(v1.0 전환 검증 6개도 `v1_5`로 통과). 테스트 조정: 합성 TFAA 입력을 하네스에 추가(모든 기존 테스트가 v2.0 경로로 실행. 독립 검토 반영 뒤에는 `historyClock`·`signal`·GMV `partial`도 실제 페이지 모양대로 만든다), 잘못된 공식 블록의 거부 사유 문구를 구체화(`…: target or signal close invalid`), Preview 메모 기대값에 `TFAA_PREVIEW` 추가, 수동 해제 Core 차이 기대값 1e-12 → 5e-11(잠금 기록의 소수 10자리 반올림. 잠금 조건 1e-6은 그대로). 실데이터(CI live): 현재 정의 전 달 일치(≥115) + 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(slackquant-research `634ffce` 고정 사본, sha256 검사) |
 | 롤백 | 병합 전: 브랜치 삭제. 병합 후 v2.0 잠금이 생기기 전: revert. 생긴 뒤: revert해도 v2.0 잠금 기록은 남고(추가 전용), v1.5 코드는 원작자 v2 Core와 맞지 않아 새 달을 잠그지 않는다(보유 유지). `CORE_DEFINITION=v1_5`로 되돌리는 것도 같은 결과라 이득이 없다(워크플로는 이 값을 받지 않으며, 바꾸려면 코드 PR이 필요) |
 
 ---

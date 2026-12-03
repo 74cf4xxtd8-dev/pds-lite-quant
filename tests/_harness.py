@@ -80,16 +80,24 @@ def _tfaa_target(sm: str) -> dict:
 def tfaa_state(signal_months, official: str | None = None, preview: str | None = None) -> dict:
     """Shaped like the data object of the TFAA dashboard page: GMV history rows keyed by holding
     month for every signal month in `signal_months`, an official block and an optional preview."""
-    rows = []
+    rows, clock = [], {}
     for sm in sorted(str(x) for x in signal_months):
         if official and sm == official:
             continue                                     # the official month is not a history row yet
         hold = str(pd.Period(sm, "M") + 1)
         rows.append([hold, f"{hold}-01", f"{hold}-28", 0.0, _tfaa_target(sm), 0.0, "FROZEN"])
+        clock[hold] = {"holdingMonth": hold, "signalMonth": sm, "signalClose": f"{sm}-28", "state": "CLOSED"}
     st = {"schema": NEW.TFAA_SCHEMA, "policies": {NEW.TFAA_POLICY: {"rows": rows}}, "official": None,
-          "preview": None}
+          "preview": None, "historyClock": clock, "signal": None}
     if official:
-        st["official"] = {"signalClose": f"{official}-28", "target": _tfaa_target(official)}
+        hold = str(pd.Period(official, "M") + 1)
+        tgt = _tfaa_target(official)
+        st["official"] = {"signalClose": f"{official}-28", "target": tgt}
+        st["signal"] = f"{official}-28"
+        clock[hold] = {"holdingMonth": hold, "signalMonth": official, "signalClose": f"{official}-28",
+                       "state": "OPEN"}
+        st["policies"][NEW.TFAA_POLICY]["partial"] = [hold, f"{hold}-01", f"{hold}-02", 0.0, dict(tgt), 0.0,
+                                                      "CURRENT_VINTAGE_RECONSTRUCTION"]
     if preview:
         st["preview"] = {"signalClose": f"{preview}-28", "target": _tfaa_target(preview)}
     return st

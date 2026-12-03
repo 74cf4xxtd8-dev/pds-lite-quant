@@ -671,46 +671,108 @@ def _tfaa_target(w) -> dict | None:
     return out
 
 
+TFAA_ROW_STATUSES = ("FROZEN", "CURRENT_VINTAGE_RECONSTRUCTION")   # history rows we accept as published
+_TFAA_DATE = re.compile(r"\d{4}-(0[1-9]|1[0-2])-\d{2}")
+_TFAA_MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+
+
 def _tfaa_signal_month(close) -> str | None:
+    """'YYYY-MM-DD' -> 'YYYY-MM'.  Anything else (missing, NaT, numbers, other formats) -> None."""
+    if not isinstance(close, str) or not _TFAA_DATE.fullmatch(close):
+        return None
     try:
         return str(pd.Timestamp(close).to_period("M"))
     except (TypeError, ValueError):
         return None
 
 
+def _same_target(a: dict, b: dict) -> bool:
+    return max(abs(a.get(k, 0.0) - b.get(k, 0.0)) for k in set(a) | set(b)) <= 1e-12
+
+
 def tfaa_book(state: dict | None) -> tuple[dict[str, dict], list[str]]:
     """signal_month -> {'w': {ticker: weight}, 'src': ...} and a list of rejected entries.
-    History rows are keyed by holding month (signal month = holding month - 1)."""
+    Never raises: a page that does not have the expected shape gives an empty book (every month
+    holds, TFAA_REJECTED_ENTRIES flag) instead of aborting the run."""
+    try:
+        return _tfaa_book(state)
+    except Exception as e:  # noqa: BLE001
+        return {}, [f"TFAA state malformed ({type(e).__name__}: {str(e)[:60]})"]
+
+
+def _tfaa_book(state) -> tuple[dict[str, dict], list[str]]:
+    """History rows are keyed by holding month (signal month = holding month - 1) and are accepted
+    only with a published status and a CLOSED historyClock entry for that signal month.  The
+    official block is accepted only if its signal close equals D.signal and the OPEN historyClock
+    entry, and (when present) the GMV policy's current `partial` row holds the same target.  An
+    official target that disagrees with a history row of the same month drops both."""
+    if not state:
+        return {}, []
+    if not isinstance(state, dict):
+        return {}, ["TFAA state is not an object"]
+    pols = state.get("policies")
+    pol = pols.get(TFAA_POLICY) if isinstance(pols, dict) else None
+    rows = pol.get("rows") if isinstance(pol, dict) else None
+    if not isinstance(rows, list):
+        return {}, [f"policies.{TFAA_POLICY}.rows missing"]
+    clock = state.get("historyClock") if isinstance(state.get("historyClock"), dict) else {}
     out: dict[str, dict] = {}
     bad: list[str] = []
-    if not state:
-        return out, bad
-    try:
-        rows = state["policies"][TFAA_POLICY]["rows"]
-    except (KeyError, TypeError):
-        return out, [f"policies.{TFAA_POLICY}.rows missing"]
     for r in rows:
-        try:
-            sm = str(pd.Period(r[0], "M") - 1)
-        except (TypeError, ValueError, IndexError):
-            bad.append(f"row {r!r:.40}")
+        if not isinstance(r, list) or len(r) < 7 or not isinstance(r[0], str) or not _TFAA_MONTH.fullmatch(r[0]):
+            bad.append(f"row {str(r)[:40]}")
             continue
-        w = _tfaa_target(r[4] if len(r) > 4 else None)
+        sm = str(pd.Period(r[0], "M") - 1)
+        if r[6] not in TFAA_ROW_STATUSES:
+            bad.append(f"history {sm} status {str(r[6])[:20]}")
+            continue
+        c = clock.get(r[0])
+        if not isinstance(c, dict) or c.get("state") != "CLOSED" or c.get("signalMonth") != sm:
+            bad.append(f"history {sm} clock")
+            continue
+        w = _tfaa_target(r[4])
         if w is None:
             bad.append(f"history {sm}")
             continue
         out[sm] = {"w": w, "src": "TFAA_PUBLISHED"}
-    for key, src in (("official", "TFAA_PUBLISHED"), ("preview", "TFAA_PREVIEW")):
-        blk = state.get(key) or {}
-        if not blk.get("target"):
-            continue
-        sm = _tfaa_signal_month(blk.get("signalClose"))
-        w = _tfaa_target(blk.get("target"))
+
+    off = state.get("official")
+    if off is not None and not isinstance(off, dict):
+        bad.append("official malformed")
+    elif off and off.get("target"):
+        close = off.get("signalClose")
+        sm = _tfaa_signal_month(close)
+        w = _tfaa_target(off.get("target"))
+        open_c = [c for c in clock.values() if isinstance(c, dict) and c.get("state") == "OPEN"]
+        part = pol.get("partial")
+        why = None
         if sm is None or w is None:
-            bad.append(f"{key} {blk.get('signalClose')}")
-            continue
-        if key == "official" or sm not in out:
-            out[sm] = {"w": w, "src": src}
+            why = "target or signal close invalid"
+        elif state.get("signal") != close:
+            why = f"signal close {close} != page signal {state.get('signal')}"
+        elif len(open_c) != 1 or open_c[0].get("signalClose") != close or open_c[0].get("signalMonth") != sm:
+            why = "no matching OPEN historyClock entry"
+        elif part is not None and not (isinstance(part, list) and len(part) > 4 and part[0] == str(pd.Period(sm, "M") + 1)
+                                       and _tfaa_target(part[4]) is not None and _same_target(_tfaa_target(part[4]), w)):
+            why = f"differs from the {TFAA_POLICY} current-period target"
+        elif sm in out and not _same_target(out[sm]["w"], w):
+            why = "differs from the history row of the same month"
+            out.pop(sm)
+        if why:
+            bad.append(f"official {close}: {why}")
+        else:
+            out[sm] = {"w": w, "src": "TFAA_PUBLISHED"}
+
+    pv = state.get("preview")
+    if pv is not None and not isinstance(pv, dict):
+        bad.append("preview malformed")
+    elif pv and pv.get("target"):
+        sm = _tfaa_signal_month(pv.get("signalClose"))
+        w = _tfaa_target(pv.get("target"))
+        if sm is None or w is None:
+            bad.append(f"preview {pv.get('signalClose')}")
+        elif sm not in out:                                   # a preview never overrides a published month
+            out[sm] = {"w": w, "src": "TFAA_PREVIEW"}
     return out, bad
 
 
@@ -1071,20 +1133,25 @@ def validate_against_reference(decisions: list[dict], ref) -> dict:
     if not ref or "Core Portfolio" not in ref:
         return {"available": False}
     df = ref["Core Portfolio"]
-    df = df[df["Status"] != "PREVIEW"].set_index("Signal Month")
+    months = set(df[df["Status"] != "PREVIEW"]["Signal Month"].astype(str))
     diffs, mism = [], []
     for d in decisions:
         sm = d["signal_month"]
-        if sm not in df.index:
+        if sm not in months:
             continue
-        ref_w = df.loc[sm, UNIVERSE].astype(float)
+        ref_w = _author_core(ref, sm)
+        if ref_w is None:                                 # duplicate author rows that disagree
+            diffs.append(float("inf"))
+            mism.append({"signal_month": sm, "max_abs_diff": None, "reason": "author rows disagree"})
+            continue
         diff = float((series_from(d["core"]) - ref_w).abs().max())
         diffs.append(diff)
         if diff > 1e-6:
             mism.append({"signal_month": sm, "max_abs_diff": diff})
+    finite = [x for x in diffs if math.isfinite(x)]
     return {"available": True, "months_checked": len(diffs),
             "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
-            "max_abs_diff": max(diffs) if diffs else None, "mismatches": mism[-12:]}
+            "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:]}
 
 
 def validate_definition(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off, through: str | None = None) -> dict:
@@ -1099,13 +1166,16 @@ def validate_definition(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off,
     df = ref["Core Portfolio"]
     df = df[df["Status"] != "PREVIEW"].copy()
     df["Signal Month"] = df["Signal Month"].astype(str)
-    df = df.set_index("Signal Month")
     diffs, mism, skipped = [], [], []
-    for sm in sorted(df.index):
+    for sm in sorted(set(df["Signal Month"])):
         p = pd.Period(sm, "M")
         if sm < backfill_from or p > last_off or p not in m.index or (through and sm > through):
             continue
         i = m.index.get_loc(p)
+        if _author_core_conflict(ref, sm):                    # duplicate author rows that disagree
+            diffs.append(float("inf"))
+            mism.append({"signal_month": sm, "max_abs_diff": None, "reason": "author rows disagree"})
+            continue
         try:
             _, sl, _ = adaa_weights(m, i, unrate)
         except RuntimeError:
@@ -1113,15 +1183,18 @@ def validate_definition(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off,
             continue
         f2w, _ = f2r_weights(f2r, m, i)
         tfw, tfsrc = tfaa_weights(tfaa or {}, m, i) if CORE_DEFINITION == "v2_0" else (None, None)
-        diff = float((core_from(sl, f2w, tfw) - df.loc[sm, UNIVERSE].astype(float)).abs().max())
+        diff = float((core_from(sl, f2w, tfw) - _author_core(ref, sm)).abs().max())
         diffs.append(diff)
         if diff > 1e-6:
             mism.append({"signal_month": sm, "max_abs_diff": diff,
                          **({"tfaa": tfsrc} if tfsrc and tfsrc != "TFAA_PUBLISHED" else {})})
+    finite = [x for x in diffs if math.isfinite(x)]
+    # skipped = author months our engine could not compute (sleeve data too short): they count as
+    # unchecked, and a non-empty list keeps the check from reading as complete.
     return {"available": True, "definition": CORE_DEFINITION,
             "basis": "engine recomputation of the current Core definition vs the author's published Core",
-            "months_checked": len(diffs), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
-            "max_abs_diff": max(diffs) if diffs else None, "mismatches": mism[-12:], "skipped": skipped}
+            "months_checked": len(diffs) + len(skipped), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
+            "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:], "skipped": skipped}
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -1260,7 +1333,9 @@ def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off, tfaa: di
             continue
         f2w = f2r_weights(f2r, m, i)[0]
         tfw = tfaa_weights(tfaa or {}, m, i)[0] if CORE_DEFINITION == "v2_0" else None
-        refw = df.loc[sm, UNIVERSE].astype(float)
+        refw = _author_core(ref, sm)
+        if refw is None:                                  # duplicate author rows that disagree
+            continue
         for v in FAA_VARIANTS:
             faa = sleeve_faa(m, i, v)
             if faa is None:
@@ -1277,12 +1352,25 @@ def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off, tfaa: di
     return out
 
 
-def _author_core(ref, sm: str) -> pd.Series | None:
+def _author_core_rows(ref, sm: str) -> pd.DataFrame | None:
     if not ref or "Core Portfolio" not in ref:
         return None
     df = ref["Core Portfolio"]
-    df = df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)]
-    return None if df.empty else df.iloc[0][UNIVERSE].astype(float)
+    return df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)][UNIVERSE].astype(float)
+
+
+def _author_core_conflict(ref, sm: str) -> bool:
+    """True if the author's workbook has more than one non-preview Core row for sm and they differ."""
+    rows = _author_core_rows(ref, sm)
+    return rows is not None and len(rows) > 1 and float((rows - rows.iloc[0]).abs().max().max()) > 1e-12
+
+
+def _author_core(ref, sm: str) -> pd.Series | None:
+    """The author's Core row for sm; None if missing or if duplicate rows disagree."""
+    rows = _author_core_rows(ref, sm)
+    if rows is None or rows.empty or _author_core_conflict(ref, sm):
+        return None
+    return rows.iloc[0]
 
 
 def lock_deadlines(sm: str) -> tuple[datetime, datetime]:
@@ -1411,7 +1499,7 @@ def rebalance_action(live, official: dict) -> dict:
     else:
         out["message"] = (f"⛔ {sm} 자동 리밸런싱 중지: {why}. 현재 보유 자산을 그대로 유지하세요. "
                           f"직접 확인한 뒤 release_month={sm}, release_reason을 넣어 실행해야만 해제되며, "
-                          f"공식 F2R·원작자 Core 일치·입력 데이터 정상일 때만 잠깁니다.")
+                          f"공식 F2R·TFAA(v2.0)·원작자 Core 일치·입력 데이터 정상일 때만 잠깁니다.")
     return out
 
 
@@ -1424,6 +1512,8 @@ def official_hold_reason(d: dict, ref, sm: str, live: bool) -> str | None:
         return f"TFAA official not published ({d['sources'].get('tfaa')})"
     if not live:
         return None
+    if _author_core_conflict(ref, sm):
+        return "author's Core rows for this month disagree"
     acore = _author_core(ref, sm)
     if acore is None:
         return "author's Core for this month not published" if OFFICIAL_REQUIRES_AUTHOR_CORE else None
@@ -1581,7 +1671,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                 live = ("HALTED", d, why, final_check)
                 flags.append(f"REBALANCE_HALTED {sm}: {why}. Keep current holdings; no automatic lock after "
                              f"day {LOCK_DEADLINE_DAY}. Manual release (workflow input release_month={sm}) "
-                             f"locks it only once official F2R and the author's Core are complete and match.")
+                             f"locks it only once official F2R (and TFAA, v2.0) and the author's Core are complete and match.")
                 _event(oev, sm, "BLOCKED", now_utc, why)
                 continue
         d["locked_at_utc"] = now_utc.isoformat(timespec="seconds")
@@ -1600,7 +1690,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                 rel["authorization"]["approval_type"], "?")
             _event(oev, sm, "MANUAL_RELEASE", now_utc,
                    f"by {rel['actor']}, {kind_ko} {d['manual_release']['approved_by']}: {rel['reason']}; "
-                   f"official F2R and author Core verified", once=False)
+                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified", once=False)
         else:
             d["origin"] = "LIVE"
         if kind == "LIVE":

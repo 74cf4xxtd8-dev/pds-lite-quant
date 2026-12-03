@@ -92,7 +92,7 @@ flowchart LR
 | Yahoo 수정종가(배당·분할 조정), 18종, 2015-01-01부터 | `fetch_prices()` | 모든 신호 | 3회 재시도 후 실행 실패(아무것도 안 씀). 오늘 봉에 빠진 종목이 있으면 그 행을 버림 |
 | 실업률 UNRATE | `fetch_unrate()`: FRED CSV → BLS API(`LNS14000000`) → `docs/data/unrate_cache.csv` | LAA | 캐시까지 실패하면 실행 실패. 캐시를 쓰면 `UNRATE_FROM_CACHE` 경고, 수동 해제 거부 |
 | 원작자 F2R 공개 JSON (`F2R_STATE_URL`) | `fetch_f2r_state()`, `f2r_book()` | F2R Top-4 | `F2R_UNAVAILABLE` 경고. 그 달 F2R이 공식이 아니므로 잠그지 않음 |
-| 원작자 TFAA 대시보드 페이지 (`TFAA_PAGE_URL`, v2.0부터) | `fetch_tfaa_state()`(`parse_tfaa_page`), `tfaa_book()` | TFAA 목표 | 페이지 안 `const D=` 자료(스키마 `RAMA_PUBLIC_WORKSPACE_V1`)를 읽는다. 받지 못하거나 형식이 다르면 `TFAA_UNAVAILABLE`, 목표가 잘못됐으면(합≠1, 음수, 유니버스 밖) 그 달만 버리고 `TFAA_REJECTED_ENTRIES`. 어느 경우든 그 달은 잠그지 않음 |
+| 원작자 TFAA 대시보드 페이지 (`TFAA_PAGE_URL`, v2.0부터) | `fetch_tfaa_state()`(`parse_tfaa_page`), `tfaa_book()` | TFAA 목표 | 페이지 안 `const D=` 자료(스키마 `RAMA_PUBLIC_WORKSPACE_V1`)를 읽는다. 받지 못하거나 스키마가 다르면 `TFAA_UNAVAILABLE`. 자료 모양이 예상과 다르면 실행을 멈추지 않고 TFAA 전체를 비우며(`TFAA state malformed`), 목표·날짜·상태가 잘못된 항목은 그 항목만 버린다(`TFAA_REJECTED_ENTRIES`). 어느 경우든 그 달은 잠그지 않음 |
 | 원작자 PDS 워크북 (`REF_WORKBOOK_URL`) | `fetch_reference_workbook()` | 원작자 Core 대조, 원작자 Adaptive 값 | 원작자 Core가 없으므로 실시간 달은 잠그지 않음. Adaptive는 RB = 1 |
 
 ### 2.4 실행 환경 [코드]
@@ -145,7 +145,9 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
 ### 3.4b TFAA 15% (v2.0) [코드: `tfaa_book`, `tfaa_weights`]
 - TFAA(Threefold Asset Allocation, 예전 이름 RAMA)는 원작자의 다른 전략이다. TIP 모멘텀으로 위험 노출을 정하고, 상대 모멘텀으로 고르고, 제약 최소분산(GMV)으로 비중을 정한다 [원작자]. PDS-Lite는 계산하지 않고 **원작자 공개 목표만** 쓴다.
 - 출처 표시: `TFAA_PUBLISHED`(GMV 이력 행 또는 `official.target`), `TFAA_PREVIEW`(`preview.target`, 월중 추정), `TFAA_UNAVAILABLE_BIL`(그 달 공개값 없음 → TFAA 몫을 BIL로 임시 표시. 화면 Preview에서만 보이고 절대 잠기지 않음).
-- 이력 행은 보유월 기준이라 신호월 = 보유월 − 1로 바꾼다. 같은 달에 공식과 Preview가 있으면 공식을 쓴다.
+- 이력 행은 보유월 기준이라 신호월 = 보유월 − 1로 바꾼다. 상태가 `FROZEN`·`CURRENT_VINTAGE_RECONSTRUCTION`이고 `historyClock`의 그 보유월이 `CLOSED`·같은 신호월일 때만 공개값으로 인정한다.
+- 공식 블록(`official`)은 다음을 모두 만족할 때만 `TFAA_PUBLISHED`다: 신호 종가 날짜가 `YYYY-MM-DD` 형식, 페이지의 `signal`과 같음, `historyClock`의 OPEN 항목(하나뿐)과 신호 종가·신호월이 같음, GMV 정책의 현재 기간 행(`partial`)이 있으면 그 목표와 같음. 같은 달 이력 행과 목표가 다르면 둘 다 버린다. 2026-10(위험선호)·2026-11(위험회피) 실제 페이지 판에서 모두 통과 확인.
+- Preview는 공개값이 없는 달에만 쓰고, 공개값을 덮어쓰지 않는다.
 - **잠금에는 `TFAA_PUBLISHED`만 쓴다**(`OFFICIAL_REQUIRES_TFAA_PUBLISHED`, 5.2절).
 
 ### 3.5 Core [코드: `core_from`, `core_weights`]
@@ -414,7 +416,7 @@ flowchart TD
 | | 실업률이 캐시가 아님 | `UNRATE from cache` |
 | | 최근 종가가 5일 이내(`RELEASE_MAX_PRICE_AGE_DAYS`) | `prices stale` |
 | | 원작자 Core 과거 이력을 엔진이 현재 정의로 그대로 재현(최신 잠금 달까지). v1.5까지는 "잠금 전체와 일치"였다 | `author Core history mismatch` |
-| 그 달 | F2R·TFAA(v2.0) 공식, 원작자 Core 공개·일치(5.2절 1·2) | `F2R official not published` / `TFAA official not published` 등 |
+| 그 달 | F2R·TFAA(v2.0) 공식, 원작자 Core 공개·일치(5.2절 1~3) | `F2R official not published` / `TFAA official not published` 등 |
 | 상태 | 그 달이 잠금 대기 중인 실시간 달 | `signal month not complete yet, or not a month awaiting its lock` |
 
 - 기록: 요청마다(잠김·거부 모두) `manual_releases.json`에 요청 시각, 요청자, 실행 URL, 사유, 결과, 거부 사유, 승인 정보(요청자 권한, ref, `approval_type`, 승인자·코멘트, 환경 설정), 점검 결과를 추가한다. 잠긴 달 항목에는 `origin: MANUAL_RELEASE`와 `manual_release`(요청자·승인자·승인 형태·사유)가 붙는다. 감사 기록에는 `MANUAL_RELEASE` 또는 `MANUAL_RELEASE_REJECTED`가 남는다.
