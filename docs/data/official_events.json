@@ -10,5 +10,11 @@
   "event": "CORE_MISMATCH",
   "at_utc": "2026-12-02T17:51:01+00:00",
   "detail": "Core differs from the author's published Core by 0.0136"
+ },
+ {
+  "signal_month": "2026-11",
+  "event": "LOCKED",
+  "at_utc": "2026-12-03T04:06:07+00:00",
+  "detail": "LIVE NORMAL RB 1.0000 (REFERENCE_OFFICIAL_AT_LOCK)"
  }
 ]

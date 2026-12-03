@@ -11285,5 +11285,106 @@
   },
   "locked_at_utc": "2026-11-25T15:58:18+00:00",
   "origin": "LIVE"
+ },
+ {
+  "status": "OFFICIAL",
+  "signal_month": "2026-11",
+  "holding_month": "2026-12",
+  "state": "NORMAL",
+  "risk_budget": 1.0,
+  "core": {
+   "QQQ": 0.0875,
+   "SPY": 0.0881944444,
+   "IWM": 0.025,
+   "EEM": 0.0125,
+   "EFA": 0.0,
+   "EWY": 0.03125,
+   "VGK": 0.0,
+   "AGG": 0.0,
+   "TIP": 0.0,
+   "DBC": 0.0583333333,
+   "IEF": 0.0625,
+   "TLT": 0.0,
+   "LQD": 0.0,
+   "VNQ": 0.0388888889,
+   "GLD": 0.0625,
+   "HYG": 0.0,
+   "SHY": 0.0,
+   "BIL": 0.5333333333
+  },
+  "adaptive": {
+   "QQQ": 0.0875,
+   "SPY": 0.0881944444,
+   "IWM": 0.025,
+   "EEM": 0.0125,
+   "EFA": 0.0,
+   "EWY": 0.03125,
+   "VGK": 0.0,
+   "AGG": 0.0,
+   "TIP": 0.0,
+   "DBC": 0.0583333333,
+   "IEF": 0.0625,
+   "TLT": 0.0,
+   "LQD": 0.0,
+   "VNQ": 0.0388888889,
+   "GLD": 0.0625,
+   "HYG": 0.0,
+   "SHY": 0.0,
+   "BIL": 0.5333333333
+  },
+  "sources": {
+   "f2r": "F2R_PUBLISHED",
+   "adaptive": "REFERENCE_OFFICIAL_AT_LOCK",
+   "adaptive_mode": "reference_only",
+   "unrate_carried": false,
+   "asof": "2026-11-30",
+   "reference_seen": {
+    "status": "OFFICIAL",
+    "state": "NORMAL",
+    "rb": 1.0,
+    "problems": []
+   },
+   "proxy": {
+    "state": "NORMAL",
+    "rb": 1.0,
+    "sigma": 0.079656,
+    "vol_budget": 1.0,
+    "trend12_excess": 0.045561
+   },
+   "sleeves": {
+    "HAA": {
+     "BIL": 1.0
+    },
+    "BAA": {
+     "DBC": 0.333333,
+     "BIL": 0.666667
+    },
+    "ADM": {
+     "VNQ": 0.166667,
+     "BIL": 0.833333
+    },
+    "FAA": {
+     "SPY": 0.166667,
+     "DBC": 0.166667,
+     "VNQ": 0.166667,
+     "BIL": 0.5
+    },
+    "LAA": {
+     "QQQ": 0.25,
+     "SPY": 0.175,
+     "EEM": 0.05,
+     "EWY": 0.025,
+     "IEF": 0.25,
+     "GLD": 0.25
+    }
+   },
+   "core_definition": "v2_0",
+   "tfaa": "TFAA_PUBLISHED",
+   "tfaa_target": {
+    "BIL": 1.0
+   }
+  },
+  "locked_at_utc": "2026-12-03T04:06:07+00:00",
+  "origin": "LIVE"
  }
 ]
