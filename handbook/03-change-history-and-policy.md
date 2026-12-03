@@ -133,13 +133,13 @@
 |---|---|
 | 배경 | 원작자 PDS 문서 v2.0(2026-12-01): Core = ADAA 7개 전략(HAA·BAA·ADM·FAA·LAA·TFAA·MVAR=F2R) 합산, 전략별 비중 비공개. 12-02 원작자 이력 파일 교체 → PDS-Lite 원작자 대조 0/114, 11월 신호 대기 |
 | 결정 | 2장 E. 비중은 원작자 ADAA 이력 115개월(2017-05~2026-11)에서 역산: HAA 3/20, BAA·ADM·FAA 각 7/60, LAA 1/4, TFAA(GMV 정책) 3/20, F2R 1/10. 전부 1e-6 이내(기록용 6자리 반올림 슬리브로 최대 2.9e-7). TFAA를 EW(최대 오차 0.025)·60/40(0.041)으로 넣으면 맞지 않음 [역산, 프로젝트 문서 `PDS_v2_대응분석.md`] |
-| 엔진 | `CORE_DEFINITION`(기본 `v2_0`, `v1_5` 유지·비트 동일), `V2_MIX`, `core_from()`. TFAA 입력 `fetch_tfaa_state()`/`parse_tfaa_page()`(원작자 TFAA 대시보드 페이지의 `const D=`, 스키마 검사), `tfaa_book()`(합 1·음수 없음·유니버스 검사, 잘못된 달은 버림), `tfaa_weights()`(없으면 BIL 임시값 `TFAA_UNAVAILABLE_BIL`, 잠금 불가). 잠금 조건에 `TFAA_PUBLISHED` 추가(`OFFICIAL_REQUIRES_TFAA_PUBLISHED`). 새 잠금 기록 `sources`에 `core_definition`, `tfaa`, `tfaa_target` 추가(v1.5 기록 형식은 그대로) |
+| 엔진 | `CORE_DEFINITION`(기본 `v2_0`, `v1_5` 유지·비트 동일), `V2_MIX`, `core_from()`. TFAA 입력 `fetch_tfaa_state()`/`parse_tfaa_page()`(원작자 TFAA 대시보드 페이지의 `const D=`, 스키마 검사), `tfaa_book()`(합 1·음수 없음·유니버스 검사, 잘못된 달은 버림), `tfaa_weights()`(없으면 BIL 임시값 `TFAA_UNAVAILABLE_BIL`, 잠금 불가). 잠금 조건에 `TFAA_PUBLISHED` 추가(`OFFICIAL_REQUIRES_TFAA_PUBLISHED`, `update.yml`이 F2R·원작자 Core 조건과 함께 "1"로 고정. `CORE_DEFINITION`은 워크플로에서 받지 않음). 새 잠금 기록 `sources`에 `core_definition`, `tfaa`, `tfaa_target` 추가(v1.5 기록 형식은 그대로) |
 | 검증 지표 | `validation` = **현재 정의 재계산 vs 원작자 공개 Core**(`validate_definition`). 잠긴 기록 대조는 `validation.locked_vs_author`(참고). 수동 해제의 "원작자 Core 과거 이력" 점검도 현재 정의 재계산으로 바꾸고, 최신 잠금 달까지만 본다(해제하려는 달은 그 달 Core 비교로 판정, 종전과 같음) |
 | 화면 | 하단 계산식이 `config.core_definition_text`를 표시, 대조 문구에 정의 표시, TFAA 메모 2종(`TFAA_PREVIEW`, `TFAA_UNAVAILABLE_BIL`) |
 | 엔진 버전 | `pds-lite-1.2.0` → **`pds-lite-1.3.0`** |
 | 영향 | **11월 신호(12월 보유)부터 목표 비중 정의가 바뀐다.** 잠긴 116개월(v1.5)은 불변. IRP 대응표 변경 없음(TFAA ETF는 모두 기존 18종 안) |
 | 검증 | 오프라인: 기존 202 + `tests/test_core_v2.py` 17 = 219 통과(v1.0 전환 검증 6개도 `v1_5`로 통과). 테스트 조정: 합성 TFAA 입력을 하네스에 추가(모든 기존 테스트가 v2.0 경로로 실행), Preview 메모 기대값에 `TFAA_PREVIEW` 추가, 수동 해제 Core 차이 기대값 1e-12 → 5e-11(잠금 기록의 소수 10자리 반올림. 잠금 조건 1e-6은 그대로). 실데이터(CI live): 현재 정의 전 달 일치(≥115) + 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(slackquant-research `634ffce` 고정 사본, sha256 검사) |
-| 롤백 | 병합 전: 브랜치 삭제. 병합 후 v2.0 잠금이 생기기 전: revert. 생긴 뒤: revert해도 v2.0 잠금 기록은 남고(추가 전용), v1.5 코드는 원작자 v2 Core와 맞지 않아 새 달을 잠그지 않는다(보유 유지). 긴급 시 저장소 변수로 `CORE_DEFINITION=v1_5`는 쓰지 말 것(원작자와 불일치 → 잠금 불가일 뿐 이득 없음) |
+| 롤백 | 병합 전: 브랜치 삭제. 병합 후 v2.0 잠금이 생기기 전: revert. 생긴 뒤: revert해도 v2.0 잠금 기록은 남고(추가 전용), v1.5 코드는 원작자 v2 Core와 맞지 않아 새 달을 잠그지 않는다(보유 유지). `CORE_DEFINITION=v1_5`로 되돌리는 것도 같은 결과라 이득이 없다(워크플로는 이 값을 받지 않으며, 바꾸려면 코드 PR이 필요) |
 
 ---
 

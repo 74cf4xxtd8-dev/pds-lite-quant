@@ -303,7 +303,7 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 ### 5.2 잠금 조건 [코드: `official_hold_reason`]
 실시간 달은 다음을 **모두** 만족해야 잠긴다.
 1. 그 달 F2R 출처가 `F2R_PUBLISHED`(`OFFICIAL_REQUIRES_F2R_PUBLISHED=1`, 워크플로가 "1"로 고정).
-2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
+2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`, 워크플로가 "1"로 고정). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
 3. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
 4. 운영자 중지가 아님.
 5. 마감 안에 충족(5.3절).

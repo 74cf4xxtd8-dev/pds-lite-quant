@@ -1265,6 +1265,8 @@ def test_workflow_defaults_and_schedule():
     assert "'reference_only'" in step["env"]["ADAPTIVE_MODE"]
     assert NEW.ADAPTIVE_MODES[0] == "reference_only" and os.environ.get("ADAPTIVE_MODE") in (None, "", "reference_only")
     assert step["env"]["OFFICIAL_REQUIRES_F2R_PUBLISHED"] == "1" and step["env"]["OFFICIAL_REQUIRES_AUTHOR_CORE"] == "1"
+    assert step["env"]["OFFICIAL_REQUIRES_TFAA_PUBLISHED"] == "1"
+    assert "CORE_DEFINITION" not in step["env"]          # the definition comes from the code, never a variable
     assert "release_month" in step["env"]["MANUAL_RELEASE_MONTH"]
     assert "release_reason" in step["env"]["MANUAL_RELEASE_REASON"] and "vars.PDS_HALT" in step["env"]["PDS_HALT"]
     assert on["workflow_dispatch"]["inputs"]["release_month"]["default"] == ""

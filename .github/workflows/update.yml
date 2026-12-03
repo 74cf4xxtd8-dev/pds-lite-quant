@@ -96,6 +96,7 @@ jobs:
           ADAPTIVE_MODE: ${{ github.event.inputs.adaptive_mode || 'reference_only' }}
           OFFICIAL_REQUIRES_F2R_PUBLISHED: "1"   # keep "1": a live month locks only with official F2R
           OFFICIAL_REQUIRES_AUTHOR_CORE: "1"     # keep "1": ... and only when the author's Core matches ours
+          OFFICIAL_REQUIRES_TFAA_PUBLISHED: "1"  # keep "1": ... and (Core v2.0) only with the author's official TFAA
           MANUAL_RELEASE_MONTH: ${{ github.event.inputs.release_month || '' }}
           MANUAL_RELEASE_REASON: ${{ github.event.inputs.release_reason || '' }}
           PDS_HALT: ${{ vars.PDS_HALT || '' }}     # repository variable: operator halt (read-only run)
