@@ -37,7 +37,7 @@
 | ℹ 추정 근거 | 회색 상자. Preview 탭에서만. 추정에 쓴 입력 설명 | 정상 안내(경고 아님) |
 | Official / Preview 전환 | 두 버튼 | 아래 표 전체가 고른 쪽으로 바뀐다 |
 | 탭 | 미국 직투 / 국내 IRP / 추이 | 1.7~1.9절 |
-| 하단 | 원작자 Core 대조 결과, 계산식, 면책 문구 | "116/116개월 일치"가 정상 |
+| 하단 | 원작자 Core 대조 결과(현재 정의), 계산식, 면책 문구 | "원작자 공개 Core와 대조 (현재 정의 v2_0): N/N개월 일치"가 정상(2026-12 기준 115/115부터 매달 1씩 늘어남) |
 
 ### 1.3 상단 배너
 | 배너 | 뜻 | 할 일 |
@@ -144,10 +144,13 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 | `MANUAL_RELEASE_REJECTED <월>: <사유>` | 수동 해제 거부 | 사유 확인 |
 | `UNRATE_FROM_CACHE` | 실업률을 FRED·BLS에서 못 받아 캐시 사용 | 다음 실행에서 대개 해소. 수동 해제는 거부됨 |
 | `F2R_UNAVAILABLE` | 원작자 F2R JSON 수신 실패 | 잠금 불가. 계속되면 원작자 주소·형식 변경 의심 |
+| `TFAA_UNAVAILABLE` | 원작자 TFAA 대시보드 페이지 수신·해석 실패(v2.0) | 잠금 불가. 계속되면 원작자 페이지 주소·형식(`const D=`, 스키마) 변경 의심 → 코드 수정 PR 필요 |
+| `TFAA_REJECTED_ENTRIES: …` | TFAA 목표 일부가 형식 검사(합 1, 음수 없음, 유니버스 안)에 실패 | 그 달은 잠금 불가. 원작자 자료 확인 |
 | `REFERENCE_UNAVAILABLE` | 원작자 워크북 수신 실패 | 잠금 불가(원작자 Core 없음) |
 | `REFERENCE_REVISED <월|상태> -> …` | 원작자가 이미 공개한 Adaptive 값을 수정 | 참고. 잠금은 그대로 |
 | `<월>: AUTHOR_REFERENCE <상태> RB … (published after lock, not applied)` | 잠근 뒤 공개된 원작자 값이 잠금과 다름 | 참고. 잠금은 그대로 |
 | `<월>: F2R_PREVIEW` / `F2R_PROXY_MOMENTUM` | 그 블록의 F2R이 공식이 아님 | Preview면 정상(ℹ). Official이면 이상 |
+| `<월>: TFAA_PREVIEW` / `TFAA_UNAVAILABLE_BIL` | 그 블록의 TFAA가 공식이 아님(원작자 Preview, 또는 공개값이 없어 TFAA 몫 15%를 BIL로 임시 표시) | Preview면 정상(ℹ). Official이면 이상 |
 | `<월>: UNRATE_CARRIED` | 실업률 최신 달 미발표, 직전 값 사용 | 참고 |
 | `<월>: ADAPTIVE_PROXY` | 자체 대체 규칙 사용(진단 모드) | 운영 모드에서는 나오지 않아야 함 |
 | `BACKFILL_SKIPPED <월>: …` | 백필 중 F2R 공식이 없는 달을 건너뜀 | 최초 설치 때만 |
@@ -197,7 +200,7 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 - [ ] 12/1 아침 ⏳ 알림이 한 번만 왔는가(Telegram 설정 후). 배너와 Preview 라벨 "잠금 대기"가 보이는가.
 - [ ] 대기 중 매일 실행이 성공하고 추가 알림이 없는가(`run_status.json` `recent`).
 - [ ] 확정 아침 ✅ 알림, `official_history.json`에 2026-11이 `origin: LIVE`로 추가됐는가. 기존 116개월은 그대로인가.
-- [ ] 화면 하단 원작자 Core 대조가 117/117인가.
+- [ ] 화면 하단 원작자 Core 대조가 N/N(현재 정의 v2_0)인가.
 - [ ] 확정된 달의 `sources.adaptive`가 무엇인가(`CORE_DEFAULT_REFERENCE_NOT_PUBLISHED`이면 RB 100% = Core 그대로).
 - [ ] 확정 뒤 `record_class`가 LIVE인가(컷오프 14일 이내 잠금).
 - [ ] 원작자 F2R·Core 공개 시각과 확정 시각의 차이(다음 달 운영 판단에 사용).

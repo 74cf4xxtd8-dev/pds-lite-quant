@@ -7,9 +7,14 @@ Reverse-engineered from the public SlackQuant releases:
                     04_EXPORT_G3_CANONICAL_FAA_ONLY_v0_16.R      (canonical FAA, optional variant)
                     build_independent_decision_panel_v0_11.py    (LAA carry_calendar)
   * ADAA mix      : 05_OPEN_G6_PERFORMANCE_EVIDENCE_v0_17.py  alpha_hist = 25/15/17.5/17.5/25
-  * PDS Core      : 0.90 x ADAA + 0.10 x F2R(Top-4 equal weight)
-                    (fitted exactly, max error 5.6e-17 on all 253 months of
-                     PDS_Portfolio_History_Current_Definition.xlsx)
+  * PDS Core v1.5 : 0.90 x ADAA + 0.10 x F2R(Top-4 equal weight)
+                    (fitted exactly, max error 5.6e-17 on all 253 months of the v1.5
+                     PDS_Portfolio_History_Current_Definition.xlsx; locks through signal 2026-10)
+  * PDS Core v2.0 : integrated ADAA of seven strategies (PDS doc v2.0, 2026-12-01):
+                    HAA 3/20, BAA/ADM/FAA 7/60 each, LAA 1/4, TFAA(GMV) 3/20, F2R 1/10
+                    (allocations undisclosed; identified exactly on all 115 months 2017-05..2026-11
+                     of ADAA_Portfolio_Target_History.xlsx).  TFAA = slackquant-research
+                     public/assets/systems/rama/index.html data object (author-published only).
   * PDS Adaptive  : RB x Core + (1 - RB) x BIL  (PDS doc v1.5, Appendix D).  The author's
                     PPO ensemble and thresholds are private.  Operational RB policy
                     (ADAPTIVE_MODE=reference_only, default): RB = 1.0 (Core 100%) unless the
@@ -51,7 +56,7 @@ import pandas as pd
 # ════════════════════════════════════════════════════════════════════════════
 # 1. CONFIG
 # ════════════════════════════════════════════════════════════════════════════
-ENGINE_VERSION = "pds-lite-1.2.0"
+ENGINE_VERSION = "pds-lite-1.3.0"
 ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "docs" / "data"
 LATEST_JSON = OUT_DIR / "portfolio_latest.json"
@@ -78,6 +83,20 @@ ASSET_CLASS = {
 SLEEVE_MIX = {"HAA": 0.25, "BAA": 0.15, "ADM": 0.175, "FAA": 0.175, "LAA": 0.25}
 CORE_MIX = {"ADAA": 0.90, "F2R": 0.10}
 F2R_UNIVERSE = ["SPY", "QQQ", "IWM", "EFA", "EEM", "VNQ", "DBC", "IEF", "TLT", "EWY", "GLD"]
+# Core definition.  v1_5 (PDS doc v1.5, locks through signal 2026-10): 0.9 x ADAA(5) + 0.1 x F2R.
+# v2_0 (PDS doc v2.0, author's workbooks from 2026-12-02): Core = integrated ADAA of seven strategies.
+# The author does not disclose the strategic allocations; they were identified exactly (all 115
+# months 2017-05..2026-11 of ADAA_Portfolio_Target_History.xlsx) as the fractions below, with TFAA
+# (formerly RAMA) = its constrained-minimum-variance (GMV) policy and F2R (renamed MVAR) = Top-4.
+# Locked months are never recomputed; new locks use CORE_DEFINITION.
+V2_MIX = {"HAA": 3 / 20, "BAA": 7 / 60, "ADM": 7 / 60, "FAA": 7 / 60, "LAA": 1 / 4,
+          "TFAA": 3 / 20, "F2R": 1 / 10}
+CORE_DEFINITIONS = ("v2_0", "v1_5")
+CORE_DEFINITION = os.environ.get("CORE_DEFINITION", "v2_0")
+CORE_DEFINITION_TEXT = {
+    "v2_0": "Core = ADAA 통합(HAA 15·BAA 11.67·ADM 11.67·FAA 11.67·LAA 25·TFAA 15·F2R 10)",
+    "v1_5": "Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4",
+}
 
 # Adaptive modes
 #   reference_only        (default, operational) RB = 1.0 unless the author's official row for the
@@ -101,6 +120,8 @@ FROZEN_ONE_DAYS = 10             # one ticker unchanged this many days in a row 
 # month-end in 2026-08..10).  Locking a preview/proxy F2R would freeze a Core that differs from the
 # author's.  Set to "0" only as an emergency override.
 OFFICIAL_REQUIRES_F2R_PUBLISHED = os.environ.get("OFFICIAL_REQUIRES_F2R_PUBLISHED", "1") != "0"
+# v2_0: the same for the author's TFAA target (read from the TFAA dashboard page).  "0" = emergency only.
+OFFICIAL_REQUIRES_TFAA_PUBLISHED = os.environ.get("OFFICIAL_REQUIRES_TFAA_PUBLISHED", "1") != "0"
 # ... and until the author's own Core row for that month is published AND equals ours (<= 1e-6).
 # The author's Core OFFICIAL row appeared the same day as F2R (2026-09: 10/02, 2026-10: 11/02).
 OFFICIAL_REQUIRES_AUTHOR_CORE = os.environ.get("OFFICIAL_REQUIRES_AUTHOR_CORE", "1") != "0"
@@ -187,6 +208,11 @@ REF_WORKBOOK_URL = ("https://raw.githubusercontent.com/slackquant80/slackquant-r
                     "public/assets/systems/pds/PDS_Portfolio_History_Current_Definition.xlsx")
 F2R_STATE_URL = ("https://raw.githubusercontent.com/slackquant80/f2r-forecast-to-rank-allocation/main/"
                  "src/dashboard/public_data/f2r_public_state.json")
+# TFAA has no data endpoint: its public dashboard embeds the data object as `const D={...}`.
+TFAA_PAGE_URL = ("https://raw.githubusercontent.com/slackquant80/slackquant-research/main/"
+                 "public/assets/systems/rama/index.html")
+TFAA_SCHEMA = "RAMA_PUBLIC_WORKSPACE_V1"
+TFAA_POLICY = "GMV"
 UNRATE_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE"
 US_CLOSE_SAFE_UTC = 21 * 60 + 30   # treat a daily bar as final only after 21:30 UTC
 KST = timezone(timedelta(hours=9))
@@ -321,6 +347,26 @@ def fetch_f2r_state() -> dict | None:
         return json.loads(_http_get(F2R_STATE_URL))
     except Exception as e:  # noqa: BLE001
         print(f"[warn] F2R state unavailable: {e}")
+        return None
+
+
+def parse_tfaa_page(html: str) -> dict:
+    """The data object embedded in the TFAA dashboard page.  Raises on anything unexpected."""
+    key = "const D="
+    i = html.find(key)
+    if i < 0:
+        raise ValueError("TFAA data object not found in the page")
+    state, _ = json.JSONDecoder().raw_decode(html[i + len(key):])
+    if not isinstance(state, dict) or state.get("schema") != TFAA_SCHEMA:
+        raise ValueError(f"unexpected TFAA schema {state.get('schema') if isinstance(state, dict) else None!r}")
+    return state
+
+
+def fetch_tfaa_state() -> dict | None:
+    try:
+        return parse_tfaa_page(_http_get(TFAA_PAGE_URL).decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] TFAA state unavailable: {e}")
         return None
 
 
@@ -608,10 +654,159 @@ def f2r_weights(book, m, i):
 
 
 # ════════════════════════════════════════════════════════════════════════════
+# 5b. TFAA (v2_0, 15%): the author's published target only; no estimate is ever locked
+# ════════════════════════════════════════════════════════════════════════════
+def _tfaa_target(w) -> dict | None:
+    """A published TFAA target if it is a valid long-only weight vector on our universe, else None."""
+    if not isinstance(w, dict) or not w:
+        return None
+    try:
+        out = {str(a): float(v) for a, v in w.items()}
+    except (TypeError, ValueError):
+        return None
+    if any(a not in UNIVERSE for a in out) or any(not math.isfinite(v) or v < -TOL for v in out.values()):
+        return None
+    if abs(sum(out.values()) - 1.0) > 1e-9:
+        return None
+    return out
+
+
+TFAA_ROW_STATUSES = ("FROZEN", "CURRENT_VINTAGE_RECONSTRUCTION")   # history rows we accept as published
+_TFAA_DATE = re.compile(r"\d{4}-(0[1-9]|1[0-2])-\d{2}")
+_TFAA_MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+
+
+def _tfaa_signal_month(close) -> str | None:
+    """'YYYY-MM-DD' -> 'YYYY-MM'.  Anything else (missing, NaT, numbers, other formats) -> None."""
+    if not isinstance(close, str) or not _TFAA_DATE.fullmatch(close):
+        return None
+    try:
+        return str(pd.Timestamp(close).to_period("M"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _same_target(a: dict, b: dict) -> bool:
+    return max(abs(a.get(k, 0.0) - b.get(k, 0.0)) for k in set(a) | set(b)) <= 1e-12
+
+
+def tfaa_book(state: dict | None) -> tuple[dict[str, dict], list[str]]:
+    """signal_month -> {'w': {ticker: weight}, 'src': ...} and a list of rejected entries.
+    Never raises: a page that does not have the expected shape gives an empty book (every month
+    holds, TFAA_REJECTED_ENTRIES flag) instead of aborting the run."""
+    try:
+        return _tfaa_book(state)
+    except Exception as e:  # noqa: BLE001
+        return {}, [f"TFAA state malformed ({type(e).__name__}: {str(e)[:60]})"]
+
+
+def _tfaa_book(state) -> tuple[dict[str, dict], list[str]]:
+    """History rows are keyed by holding month (signal month = holding month - 1) and are accepted
+    only with a published status and a CLOSED historyClock entry for that signal month.  The
+    official block is accepted only if its signal close equals D.signal and the OPEN historyClock
+    entry, and (when present) the GMV policy's current `partial` row holds the same target.  An
+    official target that disagrees with a history row of the same month drops both."""
+    if not state:
+        return {}, []
+    if not isinstance(state, dict):
+        return {}, ["TFAA state is not an object"]
+    pols = state.get("policies")
+    pol = pols.get(TFAA_POLICY) if isinstance(pols, dict) else None
+    rows = pol.get("rows") if isinstance(pol, dict) else None
+    if not isinstance(rows, list):
+        return {}, [f"policies.{TFAA_POLICY}.rows missing"]
+    clock = state.get("historyClock") if isinstance(state.get("historyClock"), dict) else {}
+    out: dict[str, dict] = {}
+    bad: list[str] = []
+    for r in rows:
+        if not isinstance(r, list) or len(r) < 7 or not isinstance(r[0], str) or not _TFAA_MONTH.fullmatch(r[0]):
+            bad.append(f"row {str(r)[:40]}")
+            continue
+        sm = str(pd.Period(r[0], "M") - 1)
+        if r[6] not in TFAA_ROW_STATUSES:
+            bad.append(f"history {sm} status {str(r[6])[:20]}")
+            continue
+        c = clock.get(r[0])
+        if not isinstance(c, dict) or c.get("state") != "CLOSED" or c.get("signalMonth") != sm:
+            bad.append(f"history {sm} clock")
+            continue
+        w = _tfaa_target(r[4])
+        if w is None:
+            bad.append(f"history {sm}")
+            continue
+        out[sm] = {"w": w, "src": "TFAA_PUBLISHED"}
+
+    off = state.get("official")
+    if off is not None and not isinstance(off, dict):
+        bad.append("official malformed")
+    elif off and off.get("target"):
+        close = off.get("signalClose")
+        sm = _tfaa_signal_month(close)
+        w = _tfaa_target(off.get("target"))
+        open_c = [c for c in clock.values() if isinstance(c, dict) and c.get("state") == "OPEN"]
+        part = pol.get("partial")
+        why = None
+        if sm is None or w is None:
+            why = "target or signal close invalid"
+        elif state.get("signal") != close:
+            why = f"signal close {close} != page signal {state.get('signal')}"
+        elif len(open_c) != 1 or open_c[0].get("signalClose") != close or open_c[0].get("signalMonth") != sm:
+            why = "no matching OPEN historyClock entry"
+        elif part is not None and not (isinstance(part, list) and len(part) > 4 and part[0] == str(pd.Period(sm, "M") + 1)
+                                       and _tfaa_target(part[4]) is not None and _same_target(_tfaa_target(part[4]), w)):
+            why = f"differs from the {TFAA_POLICY} current-period target"
+        elif sm in out and not _same_target(out[sm]["w"], w):
+            why = "differs from the history row of the same month"
+            out.pop(sm)
+        if why:
+            bad.append(f"official {close}: {why}")
+        else:
+            out[sm] = {"w": w, "src": "TFAA_PUBLISHED"}
+
+    pv = state.get("preview")
+    if pv is not None and not isinstance(pv, dict):
+        bad.append("preview malformed")
+    elif pv and pv.get("target"):
+        sm = _tfaa_signal_month(pv.get("signalClose"))
+        w = _tfaa_target(pv.get("target"))
+        if sm is None or w is None:
+            bad.append(f"preview {pv.get('signalClose')}")
+        elif sm not in out:                                   # a preview never overrides a published month
+            out[sm] = {"w": w, "src": "TFAA_PREVIEW"}
+    return out, bad
+
+
+def tfaa_weights(book: dict, m, i):
+    """(weights, source).  A month without a published target gets a BIL placeholder marked
+    TFAA_UNAVAILABLE_BIL: such a month can be shown as a preview but never locked."""
+    key = str(m.index[i])
+    s = _zero()
+    if key in book:
+        for a, v in book[key]["w"].items():
+            s[a] += v
+        return s, book[key]["src"]
+    s["BIL"] = 1.0
+    return s, "TFAA_UNAVAILABLE_BIL"
+
+
+# ════════════════════════════════════════════════════════════════════════════
 # 6. CORE, ADAPTIVE, ASSET CLASS, IRP
 # ════════════════════════════════════════════════════════════════════════════
 def core_weights(adaa, f2r):
+    """v1_5 Core from the 5-sleeve ADAA mix and F2R."""
     return CORE_MIX["ADAA"] * adaa + CORE_MIX["F2R"] * f2r
+
+
+def core_from(sleeves: dict, f2r, tfaa, definition: str | None = None):
+    """Core of the given definition from the five ADAA sleeves, F2R and (v2_0) TFAA.
+    v1_5 keeps the exact float operations of the earlier releases (bit-identical locks)."""
+    definition = definition or CORE_DEFINITION
+    if definition == "v1_5":
+        return core_weights(sum(SLEEVE_MIX[k] * sleeves[k] for k in SLEEVE_MIX), f2r)
+    if definition == "v2_0":
+        return (sum(V2_MIX[k] * sleeves[k] for k in SLEEVE_MIX)
+                + V2_MIX["TFAA"] * tfaa + V2_MIX["F2R"] * f2r)
+    raise RuntimeError(f"unknown CORE_DEFINITION {definition!r}")
 
 
 def apply_risk_budget(core, rb):
@@ -795,11 +990,17 @@ def adaptive_rule(mode: str, status: str, kind: str, sm: str, ref_adapt: dict,
 
 
 def decide(status, m, i, daily, unrate, f2r, ref_adapt, asof, kind: str = "LIVE",
-           mode: str | None = None) -> Decision:
+           mode: str | None = None, tfaa: dict | None = None) -> Decision:
     mode = mode or ADAPTIVE_MODE
-    adaa, sleeves, carried = adaa_weights(m, i, unrate)
+    if CORE_DEFINITION not in CORE_DEFINITIONS:
+        raise RuntimeError(f"unknown CORE_DEFINITION {CORE_DEFINITION!r}")
+    _, sleeves, carried = adaa_weights(m, i, unrate)
     f2w, f2src = f2r_weights(f2r, m, i)
-    core = core_weights(adaa, f2w)
+    if CORE_DEFINITION == "v2_0":
+        tfw, tfsrc = tfaa_weights(tfaa or {}, m, i)
+    else:
+        tfw, tfsrc = None, "NOT_USED_V1_5"
+    core = core_from(sleeves, f2w, tfw)
     sm = str(m.index[i])
     p_state, p_rb, diag = adaptive_proxy(core, daily, asof, m, i)
     state, rb, asrc, seen = adaptive_rule(mode, status, kind, sm, ref_adapt, (p_state, p_rb))
@@ -818,6 +1019,9 @@ def decide(status, m, i, daily, unrate, f2r, ref_adapt, asof, kind: str = "LIVE"
         "proxy": {"state": p_state, "rb": p_rb, **{k: (round(v, 6) if isinstance(v, float) else v)
                                                    for k, v in diag.items()}},
         "sleeves": {k: {a: round(float(x), 6) for a, x in v.items() if x > TOL} for k, v in sleeves.items()},
+        **({} if CORE_DEFINITION == "v1_5" else {
+            "core_definition": CORE_DEFINITION, "tfaa": tfsrc,
+            "tfaa_target": {a: round(float(x), 6) for a, x in tfw.items() if x > TOL}}),
     })
 
 
@@ -929,20 +1133,68 @@ def validate_against_reference(decisions: list[dict], ref) -> dict:
     if not ref or "Core Portfolio" not in ref:
         return {"available": False}
     df = ref["Core Portfolio"]
-    df = df[df["Status"] != "PREVIEW"].set_index("Signal Month")
+    months = set(df[df["Status"] != "PREVIEW"]["Signal Month"].astype(str))
     diffs, mism = [], []
     for d in decisions:
         sm = d["signal_month"]
-        if sm not in df.index:
+        if sm not in months:
             continue
-        ref_w = df.loc[sm, UNIVERSE].astype(float)
+        ref_w = _author_core(ref, sm)
+        if ref_w is None:                                 # duplicate author rows that disagree
+            diffs.append(float("inf"))
+            mism.append({"signal_month": sm, "max_abs_diff": None, "reason": "author rows disagree"})
+            continue
         diff = float((series_from(d["core"]) - ref_w).abs().max())
         diffs.append(diff)
         if diff > 1e-6:
             mism.append({"signal_month": sm, "max_abs_diff": diff})
+    finite = [x for x in diffs if math.isfinite(x)]
     return {"available": True, "months_checked": len(diffs),
             "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
-            "max_abs_diff": max(diffs) if diffs else None, "mismatches": mism[-12:]}
+            "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:]}
+
+
+def validate_definition(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off, through: str | None = None) -> dict:
+    """Does this engine reproduce the author's published Core of the CURRENT definition?  Every
+    non-preview author month is recomputed from our sleeves + published F2R (+ TFAA) and compared.
+    Locked months are not involved: a lock is never recomputed, and months locked under an earlier
+    definition (v1_5) are expected to differ from the author's current-definition reconstruction.
+    through: only months up to this signal month (the manual-release check uses the latest lock, so
+    the month being released is judged by its own Core comparison, as before)."""
+    if not ref or "Core Portfolio" not in ref:
+        return {"available": False}
+    df = ref["Core Portfolio"]
+    df = df[df["Status"] != "PREVIEW"].copy()
+    df["Signal Month"] = df["Signal Month"].astype(str)
+    diffs, mism, skipped = [], [], []
+    for sm in sorted(set(df["Signal Month"])):
+        p = pd.Period(sm, "M")
+        if sm < backfill_from or p > last_off or p not in m.index or (through and sm > through):
+            continue
+        i = m.index.get_loc(p)
+        if _author_core_conflict(ref, sm):                    # duplicate author rows that disagree
+            diffs.append(float("inf"))
+            mism.append({"signal_month": sm, "max_abs_diff": None, "reason": "author rows disagree"})
+            continue
+        try:
+            _, sl, _ = adaa_weights(m, i, unrate)
+        except RuntimeError:
+            skipped.append(sm)
+            continue
+        f2w, _ = f2r_weights(f2r, m, i)
+        tfw, tfsrc = tfaa_weights(tfaa or {}, m, i) if CORE_DEFINITION == "v2_0" else (None, None)
+        diff = float((core_from(sl, f2w, tfw) - _author_core(ref, sm)).abs().max())
+        diffs.append(diff)
+        if diff > 1e-6:
+            mism.append({"signal_month": sm, "max_abs_diff": diff,
+                         **({"tfaa": tfsrc} if tfsrc and tfsrc != "TFAA_PUBLISHED" else {})})
+    finite = [x for x in diffs if math.isfinite(x)]
+    # skipped = author months our engine could not compute (sleeve data too short): they count as
+    # unchecked, and a non-empty list keeps the check from reading as complete.
+    return {"available": True, "definition": CORE_DEFINITION,
+            "basis": "engine recomputation of the current Core definition vs the author's published Core",
+            "months_checked": len(diffs) + len(skipped), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
+            "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:], "skipped": skipped}
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -1014,7 +1266,10 @@ def build_payload(history: list[dict], preview: dict | None, validation: dict, m
         "official": _block(official, prev),
         "preview": _block(preview, official["adaptive"]) if preview else None,
         "history": trend, "validation": validation,
-        "config": {"sleeve_mix": SLEEVE_MIX, "core_mix": CORE_MIX, "adaptive_mode": ADAPTIVE_MODE,
+        "config": {"sleeve_mix": SLEEVE_MIX, "core_mix": CORE_MIX, "core_definition": CORE_DEFINITION,
+                   "core_definition_text": CORE_DEFINITION_TEXT.get(CORE_DEFINITION),
+                   "v2_mix": V2_MIX, "official_requires_tfaa_published": OFFICIAL_REQUIRES_TFAA_PUBLISHED,
+                   "adaptive_mode": ADAPTIVE_MODE,
                    "adaptive_floor": ADAPTIVE_FLOOR, "irp_cap": IRP_RISK_CAP,
                    "irp_cap_buffer": IRP_CAP_BUFFER,
                    "official_requires_f2r_published": OFFICIAL_REQUIRES_F2R_PUBLISHED,
@@ -1060,7 +1315,7 @@ def run_reference(ref) -> dict:
                          "reference", asof, ["REFERENCE_MODE"])
 
 
-def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off) -> dict:
+def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off, tfaa: dict | None = None) -> dict:
     """Core match rate vs the published workbook for each FAA variant (other sleeves fixed)."""
     if not ref or "Core Portfolio" not in ref:
         return {}
@@ -1077,13 +1332,16 @@ def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off) -> dict:
         if any(v is None for v in base.values()):
             continue
         f2w = f2r_weights(f2r, m, i)[0]
-        refw = df.loc[sm, UNIVERSE].astype(float)
+        tfw = tfaa_weights(tfaa or {}, m, i)[0] if CORE_DEFINITION == "v2_0" else None
+        refw = _author_core(ref, sm)
+        if refw is None:                                  # duplicate author rows that disagree
+            continue
         for v in FAA_VARIANTS:
             faa = sleeve_faa(m, i, v)
             if faa is None:
                 continue
             sl = dict(base, FAA=faa)
-            core = core_weights(sum(SLEEVE_MIX[k] * sl[k] for k in SLEEVE_MIX), f2w)
+            core = core_from(sl, f2w, tfw)
             ok = float((core - refw).abs().max()) <= 1e-6
             out[v]["checked"] += 1
             out[v]["exact"] += int(ok)
@@ -1094,12 +1352,25 @@ def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off) -> dict:
     return out
 
 
-def _author_core(ref, sm: str) -> pd.Series | None:
+def _author_core_rows(ref, sm: str) -> pd.DataFrame | None:
     if not ref or "Core Portfolio" not in ref:
         return None
     df = ref["Core Portfolio"]
-    df = df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)]
-    return None if df.empty else df.iloc[0][UNIVERSE].astype(float)
+    return df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)][UNIVERSE].astype(float)
+
+
+def _author_core_conflict(ref, sm: str) -> bool:
+    """True if the author's workbook has more than one non-preview Core row for sm and they differ."""
+    rows = _author_core_rows(ref, sm)
+    return rows is not None and len(rows) > 1 and float((rows - rows.iloc[0]).abs().max().max()) > 1e-12
+
+
+def _author_core(ref, sm: str) -> pd.Series | None:
+    """The author's Core row for sm; None if missing or if duplicate rows disagree."""
+    rows = _author_core_rows(ref, sm)
+    if rows is None or rows.empty or _author_core_conflict(ref, sm):
+        return None
+    return rows.iloc[0]
 
 
 def lock_deadlines(sm: str) -> tuple[datetime, datetime]:
@@ -1167,10 +1438,12 @@ def approval_type(auth: dict | None) -> str | None:
 
 
 def release_input_problems(daily, now_utc: datetime, unrate_src: str, f2r_state, ref,
-                           lock_before: list[dict]) -> list[str]:
-    """Checks a manual release needs on top of official F2R + matching author Core: the approval
-    reason, every public input fetched live, fresh prices (integrity was already checked in
-    fetch_prices) and the author's published Core history still equal to our locked Core."""
+                           lock_before: list[dict], parity: dict | None = None,
+                           tfaa_state: dict | None = None) -> list[str]:
+    """Checks a manual release needs on top of official F2R (+TFAA) + matching author Core: the
+    approval reason, every public input fetched live, fresh prices (integrity was already checked
+    in fetch_prices) and the author's published Core history reproduced by this engine (current
+    definition, `parity` = validate_definition(); before v2_0 this compared the locked Core)."""
     probs = release_auth_problems(load_release_auth(), MANUAL_RELEASE_MONTH)
     if not MANUAL_RELEASE_REASON:
         probs.append("approval reason missing (workflow input release_reason)")
@@ -1178,6 +1451,8 @@ def release_input_problems(daily, now_utc: datetime, unrate_src: str, f2r_state,
         probs.append("operator halt is active (PDS_HALT)")
     if f2r_state is None:
         probs.append("F2R endpoint unavailable")
+    if CORE_DEFINITION == "v2_0" and tfaa_state is None:
+        probs.append("TFAA page unavailable")
     if not ref:
         probs.append("author workbook unavailable")
     if unrate_src == "CACHE":
@@ -1186,7 +1461,7 @@ def release_input_problems(daily, now_utc: datetime, unrate_src: str, f2r_state,
     if age > RELEASE_MAX_PRICE_AGE_DAYS:
         probs.append(f"prices stale: last close {daily.index[-1].date()} ({age} days old)")
     if ref:
-        v = validate_against_reference(lock_before, ref)
+        v = parity if parity is not None else validate_against_reference(lock_before, ref)
         if v.get("months_checked") and v["exact_matches"] != v["months_checked"]:
             probs.append(f"author Core history mismatch: {v['exact_matches']}/{v['months_checked']} months")
     return probs
@@ -1224,7 +1499,7 @@ def rebalance_action(live, official: dict) -> dict:
     else:
         out["message"] = (f"⛔ {sm} 자동 리밸런싱 중지: {why}. 현재 보유 자산을 그대로 유지하세요. "
                           f"직접 확인한 뒤 release_month={sm}, release_reason을 넣어 실행해야만 해제되며, "
-                          f"공식 F2R·원작자 Core 일치·입력 데이터 정상일 때만 잠깁니다.")
+                          f"공식 F2R·TFAA(v2.0)·원작자 Core 일치·입력 데이터 정상일 때만 잠깁니다.")
     return out
 
 
@@ -1232,8 +1507,13 @@ def official_hold_reason(d: dict, ref, sm: str, live: bool) -> str | None:
     """Why this month may not be locked yet (None = complete and verified)."""
     if OFFICIAL_REQUIRES_F2R_PUBLISHED and d["sources"]["f2r"] != "F2R_PUBLISHED":
         return f"F2R official not published ({d['sources']['f2r']})"
+    if CORE_DEFINITION == "v2_0" and OFFICIAL_REQUIRES_TFAA_PUBLISHED and \
+            d["sources"].get("tfaa") != "TFAA_PUBLISHED":
+        return f"TFAA official not published ({d['sources'].get('tfaa')})"
     if not live:
         return None
+    if _author_core_conflict(ref, sm):
+        return "author's Core rows for this month disagree"
     acore = _author_core(ref, sm)
     if acore is None:
         return "author's Core for this month not published" if OFFICIAL_REQUIRES_AUTHOR_CORE else None
@@ -1268,12 +1548,17 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
     unrate, unrate_src = fetch_unrate()
     print(f"[data] prices {daily.index[0].date()}..{daily.index[-1].date()}, UNRATE via {unrate_src} "
           f"(last {unrate.dropna().index.max()})")
+    if CORE_DEFINITION not in CORE_DEFINITIONS:
+        raise RuntimeError(f"unknown CORE_DEFINITION {CORE_DEFINITION!r}")
     f2r_state = fetch_f2r_state()
     f2r = f2r_book(f2r_state)
+    tfaa_state = fetch_tfaa_state() if CORE_DEFINITION == "v2_0" else None
+    tfaa, tfaa_bad = tfaa_book(tfaa_state)
     ref = fetch_reference_workbook()
     ref_adapt = reference_adaptive(ref)
     m = month_end_frame(daily)
     last_off, prev_p = split_clock(daily, now_utc)
+    parity = validate_definition(m, unrate, f2r, tfaa, ref, backfill_from, last_off)
 
     lock_before = load_lock()
     lock = {d["signal_month"]: d for d in lock_before}
@@ -1282,6 +1567,10 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
     flags: list[str] = [] if unrate_src != "CACHE" else ["UNRATE_FROM_CACHE"]
     if f2r_state is None:
         flags.append("F2R_UNAVAILABLE")
+    if CORE_DEFINITION == "v2_0" and tfaa_state is None:
+        flags.append("TFAA_UNAVAILABLE")
+    if tfaa_bad:
+        flags.append(f"TFAA_REJECTED_ENTRIES: {', '.join(tfaa_bad[:6])}")
     earliest = lock_before[0]["signal_month"] if lock_before else None
     latest = lock_before[-1]["signal_month"] if lock_before else None
     rel_before = load_releases()
@@ -1291,7 +1580,10 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
     if release:
         if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", release):
             raise RuntimeError(f"MANUAL_RELEASE_MONTH must be YYYY-MM, got {release!r}")
-        probs = release_input_problems(daily, now_utc, unrate_src, f2r_state, ref, lock_before)
+        parity_hist = validate_definition(m, unrate, f2r, tfaa, ref, backfill_from, last_off,
+                                          through=latest or "0000-00")
+        probs = release_input_problems(daily, now_utc, unrate_src, f2r_state, ref, lock_before,
+                                       parity=parity_hist, tfaa_state=tfaa_state)
         if latest and release <= latest:
             probs.insert(0, f"not newer than the latest official {latest}")
         run_url = (f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/"
@@ -1307,10 +1599,13 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                                  "environment": auth.get("environment")},
                "checks": {"price_integrity": "passed", "prices_last_close": str(daily.index[-1].date()),
                           "unrate_source": unrate_src, "f2r_endpoint": f2r_state is not None,
-                          "author_workbook": bool(ref), "author_core_history": None}}
+                          "author_workbook": bool(ref), "author_core_history": None,
+                          "core_definition": CORE_DEFINITION}}
+        if CORE_DEFINITION == "v2_0":
+            rel["checks"]["tfaa_endpoint"] = tfaa_state is not None
         if ref:
-            v = validate_against_reference(lock_before, ref)
-            rel["checks"]["author_core_history"] = f"{v.get('exact_matches')}/{v.get('months_checked')}"
+            rel["checks"]["author_core_history"] = (f"{parity_hist.get('exact_matches')}/"
+                                                    f"{parity_hist.get('months_checked')}")
         if probs:
             release = None
     months = [p for p in m.index if str(p) >= backfill_from and p <= last_off]
@@ -1338,7 +1633,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         i = m.index.get_loc(p)
         asof = daily.index[daily.index.to_period("M") == p][-1]
         try:
-            d = decide("OFFICIAL", m, i, daily, unrate, f2r, ref_adapt, asof, kind=kind, mode=mode).to_json()
+            d = decide("OFFICIAL", m, i, daily, unrate, f2r, ref_adapt, asof, kind=kind, mode=mode,
+                       tfaa=tfaa).to_json()
         except RuntimeError as e:
             if kind == "LIVE":
                 raise                                   # live month must succeed (fail closed)
@@ -1349,7 +1645,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
             _event(oev, sm, "CORE_MISMATCH", now_utc, hold)
         if rel is not None and rel["signal_month"] == sm:
             acore = _author_core(ref, sm)
-            rel["checks"].update({"f2r_source": d["sources"]["f2r"], "author_core_published": acore is not None,
+            rel["checks"].update({"f2r_source": d["sources"]["f2r"], "tfaa_source": d["sources"].get("tfaa"),
+                                  "author_core_published": acore is not None,
                                   "author_core_max_abs_diff": None if acore is None else
                                   float((series_from(d["core"]) - acore).abs().max())})
         if kind == "BACKFILL":
@@ -1374,7 +1671,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                 live = ("HALTED", d, why, final_check)
                 flags.append(f"REBALANCE_HALTED {sm}: {why}. Keep current holdings; no automatic lock after "
                              f"day {LOCK_DEADLINE_DAY}. Manual release (workflow input release_month={sm}) "
-                             f"locks it only once official F2R and the author's Core are complete and match.")
+                             f"locks it only once official F2R (and TFAA, v2.0) and the author's Core are complete and match.")
                 _event(oev, sm, "BLOCKED", now_utc, why)
                 continue
         d["locked_at_utc"] = now_utc.isoformat(timespec="seconds")
@@ -1393,7 +1690,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                 rel["authorization"]["approval_type"], "?")
             _event(oev, sm, "MANUAL_RELEASE", now_utc,
                    f"by {rel['actor']}, {kind_ko} {d['manual_release']['approved_by']}: {rel['reason']}; "
-                   f"official F2R and author Core verified", once=False)
+                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified", once=False)
         else:
             d["origin"] = "LIVE"
         if kind == "LIVE":
@@ -1429,7 +1726,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         i = m.index.get_loc(prev_p)
         try:
             preview = decide("PREVIEW", m, i, daily, unrate, f2r, ref_adapt, daily.index[-1],
-                             kind="PREVIEW", mode=mode).to_json()
+                             kind="PREVIEW", mode=mode, tfaa=tfaa).to_json()
         except RuntimeError as e:
             flags.append(f"PREVIEW_UNAVAILABLE: {e}")
     # Input notes of one block (which estimate it rests on).  They stay in `flags` as before and are
@@ -1440,6 +1737,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         codes = []
         if d["sources"]["f2r"] != "F2R_PUBLISHED":
             codes.append(d["sources"]["f2r"])
+        if d["sources"].get("tfaa") not in (None, "TFAA_PUBLISHED"):
+            codes.append(d["sources"]["tfaa"])
         if d["sources"]["adaptive"].startswith("PROXY"):
             codes.append("ADAPTIVE_PROXY")
         if d["sources"]["unrate_carried"]:
@@ -1469,9 +1768,12 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         "ledger_rows": len(ledger.get("rows", {})), "last_fetch_ok": ledger.get("last_fetch_ok"),
         "events": events,
     }
-    validation = validate_against_reference(history, ref)
+    validation = dict(parity)
+    lv = validate_against_reference(history, ref)        # information: locks are never recomputed
+    validation["locked_vs_author"] = {k: lv.get(k) for k in ("months_checked", "exact_matches", "max_abs_diff")}
     validation["faa_variant"] = FAA_VARIANT
-    validation["faa_variant_match"] = diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off)
+    validation["faa_variant_match"] = diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off,
+                                                            tfaa=tfaa)
     validation["new_official_locks"] = n_new
     scoped["run"] = [f for f in flags if f not in block_flags]   # run-level: apply to both tabs
     payload = build_payload(history, preview, validation, "engine", str(daily.index[-1].date()), flags,

@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -59,6 +60,64 @@ def f2r_state(months, official: str | None, preview: str | None = None, seed: in
     return st
 
 
+TFAA_ROSTER = ["DBC", "EEM", "EFA", "GLD", "IEF", "IWM", "QQQ", "SPY", "TLT", "VNQ"]
+
+
+def _tfaa_target(sm: str) -> dict:
+    """Deterministic per signal month (independent of call order): risk-off BIL 100% or six
+    roster ETFs with unequal weights summing to 1."""
+    rng = np.random.default_rng(zlib.crc32(sm.encode()))
+    if rng.random() < 0.3:
+        return {"BIL": 1.0}
+    pick = list(rng.choice(TFAA_ROSTER, size=6, replace=False))
+    w = rng.uniform(0.05, 0.25, 6)
+    w = w / w.sum()
+    out = {a: float(x) for a, x in zip(pick[:-1], w[:-1])}
+    out[pick[-1]] = 1.0 - sum(out.values())
+    return out
+
+
+def tfaa_state(signal_months, official: str | None = None, preview: str | None = None) -> dict:
+    """Shaped like the data object of the TFAA dashboard page: GMV history rows keyed by holding
+    month for every signal month in `signal_months`, an official block and an optional preview."""
+    rows, clock = [], {}
+    for sm in sorted(str(x) for x in signal_months):
+        if official and sm == official:
+            continue                                     # the official month is not a history row yet
+        hold = str(pd.Period(sm, "M") + 1)
+        rows.append([hold, f"{hold}-01", f"{hold}-28", 0.0, _tfaa_target(sm), 0.0, "FROZEN"])
+        clock[hold] = {"holdingMonth": hold, "signalMonth": sm, "signalClose": f"{sm}-28", "state": "CLOSED"}
+    st = {"schema": NEW.TFAA_SCHEMA, "policies": {NEW.TFAA_POLICY: {"rows": rows}}, "official": None,
+          "preview": None, "historyClock": clock, "signal": None}
+    if official:
+        hold = str(pd.Period(official, "M") + 1)
+        tgt = _tfaa_target(official)
+        st["official"] = {"signalClose": f"{official}-28", "target": tgt}
+        st["signal"] = f"{official}-28"
+        clock[hold] = {"holdingMonth": hold, "signalMonth": official, "signalClose": f"{official}-28",
+                       "state": "OPEN"}
+        st["policies"][NEW.TFAA_POLICY]["partial"] = [hold, f"{hold}-01", f"{hold}-02", 0.0, dict(tgt), 0.0,
+                                                      "CURRENT_VINTAGE_RECONSTRUCTION"]
+    if preview:
+        st["preview"] = {"signalClose": f"{preview}-28", "target": _tfaa_target(preview)}
+    return st
+
+
+def tfaa_for(f2r: dict | None) -> dict | None:
+    """Default TFAA input of a test: published for exactly the months the F2R input publishes
+    (history = official), a TFAA preview where F2R has a preview; None if F2R is unavailable."""
+    if f2r is None:
+        return None
+    months = [r["month"] for r in f2r.get("historical_targets", {}).get("full_history", [])]
+    off = (f2r.get("live_state", {}).get("official") or {}).get("signal_period")
+    if off:
+        months.append(off)
+    pv = f2r.get("live_state", {}).get("preview") or {}
+    last = max(months) if months else None
+    return tfaa_state(months if not last else [x for x in months if x != last], official=last,
+                      preview=pv.get("signal_period") if pv.get("available") else None)
+
+
 def author_workbook(adaptive_rows: list[tuple], core_rows: dict | None = None) -> dict:
     """adaptive_rows: (status, signal_month, state, rb). core_rows: {(status, sm): weights dict}."""
     a = pd.DataFrame([{"Status": s, "Signal Month": sm, "Holding Month": str(pd.Period(sm, "M") + 1),
@@ -82,18 +141,25 @@ def release_auth(month: str, **over) -> dict:
     return auth
 
 
-def engine_core(daily, un, f2r: dict | None, sm: str) -> dict:
+_DEFAULT = object()
+
+
+def engine_core(daily, un, f2r: dict | None, sm: str, tfaa=_DEFAULT) -> dict:
     """Core weights the engine computes for signal month sm (what the author publishes when the
-    reconstruction is exact) - used to build an author workbook whose Core row matches."""
+    reconstruction is exact) - used to build an author workbook whose Core row matches.  Follows
+    NEW.CORE_DEFINITION; TFAA defaults to tfaa_for(f2r), the same input feed() gives the engine."""
     m = NEW.month_end_frame(daily)
     i = m.index.get_loc(pd.Period(sm, "M"))
-    adaa, _, _ = NEW.adaa_weights(m, i, un)
+    _, sleeves, _ = NEW.adaa_weights(m, i, un)
     f2w, _ = NEW.f2r_weights(NEW.f2r_book(f2r), m, i)
-    return NEW.core_weights(adaa, f2w).to_dict()
+    tf = tfaa_for(f2r) if tfaa is _DEFAULT else tfaa
+    tfw = NEW.tfaa_weights(NEW.tfaa_book(tf)[0], m, i)[0] if NEW.CORE_DEFINITION == "v2_0" else None
+    return NEW.core_from(sleeves, f2w, tfw).to_dict()
 
 
-def author_core_rows(daily, un, f2r: dict | None, months: list[str], status: str = "OFFICIAL") -> dict:
-    return {(status, sm): engine_core(daily, un, f2r, sm) for sm in months}
+def author_core_rows(daily, un, f2r: dict | None, months: list[str], status: str = "OFFICIAL",
+                     tfaa=_DEFAULT) -> dict:
+    return {(status, sm): engine_core(daily, un, f2r, sm, tfaa) for sm in months}
 
 
 def default_adaptive_rows(official_2026_10: tuple | None = None) -> list[tuple]:
@@ -209,8 +275,9 @@ def point(mod, tmp: Path, lock_init: list | None = None):
     return out
 
 
-def feed(mod, daily, un, f2r, ref, check_prices: bool = True):
-    """Replace every network call with the given inputs.  NEW keeps its price integrity check."""
+def feed(mod, daily, un, f2r, ref, check_prices: bool = True, tfaa=_DEFAULT):
+    """Replace every network call with the given inputs.  NEW keeps its price integrity check.
+    TFAA (v2_0 code only) defaults to tfaa_for(f2r)."""
     def prices():
         if check_prices and hasattr(mod, "check_price_integrity"):
             mod.check_price_integrity(daily)
@@ -219,15 +286,18 @@ def feed(mod, daily, un, f2r, ref, check_prices: bool = True):
     mod.fetch_unrate = lambda: (un.copy(), "TEST")
     mod.fetch_f2r_state = lambda: (json.loads(json.dumps(f2r)) if f2r is not None else None)
     mod.fetch_reference_workbook = lambda: ({k: v.copy() for k, v in ref.items()} if ref is not None else None)
+    if hasattr(mod, "fetch_tfaa_state"):
+        tf = tfaa_for(f2r) if tfaa is _DEFAULT else tfaa
+        mod.fetch_tfaa_state = lambda: (json.loads(json.dumps(tf)) if tf is not None else None)
 
 
 def run(mod, mode: str, now: datetime, tmp: Path, daily, un, f2r, ref, lock_init=None, write=True,
-        after_feed=None):
+        after_feed=None, tfaa=_DEFAULT):
     """Run one engine pass.  Returns (payload, history list).  For NEW, files are written only
     when write=True (what main() does after a successful run).  after_feed(mod) may override an
     input (e.g. the UNRATE source) after the standard feed."""
     point(mod, tmp, lock_init)
-    feed(mod, daily, un, f2r, ref)
+    feed(mod, daily, un, f2r, ref, tfaa=tfaa)
     if after_feed:
         after_feed(mod)
     mod.ADAPTIVE_MODE = mode
