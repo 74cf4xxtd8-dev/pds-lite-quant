@@ -1493,13 +1493,15 @@ def test_live_regression_vs_pr_merge_base(pr_merge_base, tmp_path):
     daily = NEW.fetch_prices()
     un, _ = NEW.fetch_unrate()
     f2r = NEW.fetch_f2r_state()
+    tfaa = NEW.fetch_tfaa_state()                    # the real TFAA page, never the harness default
     ref = NEW.fetch_reference_workbook()
     now = datetime.now(timezone.utc)
     real = json.loads((H.ROOT / "docs" / "data" / "official_history.json").read_text(encoding="utf-8"))
-    p_b, h_b, _ = H.run(pr_merge_base, "reference_only", now, tmp_path / "b0", daily, un, f2r, ref)
-    p_n, h_n, _ = H.run(NEW, "reference_only", now, tmp_path / "n0", daily, un, f2r, ref)
-    q_b, k_b, _ = H.run(pr_merge_base, "reference_only", now, tmp_path / "b1", daily, un, f2r, ref, lock_init=real)
-    q_n, k_n, _ = H.run(NEW, "reference_only", now, tmp_path / "n1", daily, un, f2r, ref, lock_init=real)
+    p_b, h_b, _ = H.run(pr_merge_base, "reference_only", now, tmp_path / "b0", daily, un, f2r, ref, tfaa=tfaa)
+    p_n, h_n, _ = H.run(NEW, "reference_only", now, tmp_path / "n0", daily, un, f2r, ref, tfaa=tfaa)
+    q_b, k_b, _ = H.run(pr_merge_base, "reference_only", now, tmp_path / "b1", daily, un, f2r, ref, lock_init=real,
+                        tfaa=tfaa)
+    q_n, k_n, _ = H.run(NEW, "reference_only", now, tmp_path / "n1", daily, un, f2r, ref, lock_init=real, tfaa=tfaa)
     rep = regression_report(
         "live (real data, rebuilt from scratch)", pr_merge_base.__base_ref__, p_b, h_b, p_n, h_n,
         {"on_committed_lock: lock entries identical": f"{sum(canon(a) == canon(b) for a, b in zip(k_b, k_n))}/"
@@ -1565,9 +1567,11 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
     assert daily.index[-1] >= pd.Timestamp.now().normalize() - pd.Timedelta(days=7)
     un, _ = NEW.fetch_unrate()
     f2r = NEW.fetch_f2r_state()
+    tfaa = NEW.fetch_tfaa_state()                    # the real TFAA page, never the harness default
+    assert tfaa is not None and tfaa["schema"] == NEW.TFAA_SCHEMA
     ref = NEW.fetch_reference_workbook()
     now = datetime.now(timezone.utc)
-    p, h, files = H.run(NEW, "reference_only", now, tmp_path, daily, un, f2r, ref, lock_init=real)
+    p, h, files = H.run(NEW, "reference_only", now, tmp_path, daily, un, f2r, ref, lock_init=real, tfaa=tfaa)
     for a, b in zip(real, h):
         assert canon(a) == canon(b), a["signal_month"]                    # committed lock untouched
     committed = (H.ROOT / "docs" / "data" / "official_history.json").read_bytes()
