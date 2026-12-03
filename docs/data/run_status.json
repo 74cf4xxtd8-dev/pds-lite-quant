@@ -5,29 +5,21 @@
   "month": "2026-11",
   "in_force": "2026-11",
   "reason": null,
-  "final_check_utc": "2026-12-10T22:00+00:00",
-  "message": "2026-11 공식 목표 확정(2026-12 보유). 이 목표로만 리밸런싱."
+  "message": "공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음."
  },
  "operator_halt": false,
- "notify": [
-  {
-   "signal_month": "2026-11",
-   "event": "LOCKED",
-   "at_utc": "2026-12-03T04:06:07+00:00",
-   "detail": "LIVE NORMAL RB 1.0000 (REFERENCE_OFFICIAL_AT_LOCK)"
-  }
- ],
+ "notify": [],
  "notify_pending": [],
- "finished_utc": "2026-12-03T04:06:15Z",
- "event": "push",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47032649976",
+ "finished_utc": "2026-12-03T21:48:42Z",
+ "event": "schedule",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47210540911",
  "log_tail": [
-  "[data] prices 2015-01-02..2026-12-02, UNRATE via FRED (last 2026-10)",
+  "[data] prices 2015-01-02..2026-12-03, UNRATE via FRED (last 2026-10)",
   "[diag] FAA canonical_v016: 76/115 exact",
   "[diag] FAA legacy_v011: 115/115 exact",
   "[diag] FAA peer_rank: 83/115 exact",
-  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW', '2026-12: UNRATE_CARRIED']",
-  "ACTION FOLLOW_OFFICIAL 2026-11: 2026-11 공식 목표 확정(2026-12 보유). 이 목표로만 리밸런싱.",
+  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW', '2026-12: UNRATE_CARRIED', 'REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676', 'REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390']",
+  "ACTION FOLLOW_OFFICIAL 2026-11: 공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음.",
   "validation: 115/115 months exact, max diff 1.67e-16"
  ],
  "recent": [
@@ -156,6 +148,18 @@
     "LOCKED 2026-11"
    ],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47032649976"
+  },
+  {
+   "at_utc": "2026-12-03T21:48:42+00:00",
+   "ok": true,
+   "event": "schedule",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47210540911"
   }
  ],
  "lock_manifest": {
@@ -169,9 +173,9 @@
   "last": "2026-11",
   "last_locked_at_utc": "2026-12-03T04:06:07+00:00",
   "last_origin": "LIVE",
-  "changed_this_run": true,
-  "backup_due": true,
-  "download_commit": null,
+  "changed_this_run": false,
+  "backup_due": false,
+  "download_commit": "22ef01481f9b59aa55fd07853e1054c6c58a28d4",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }
