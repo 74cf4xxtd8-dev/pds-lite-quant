@@ -425,9 +425,22 @@ def test_the_real_link_form_is_accepted(monkeypatch):
     url = LM.raw_url("74cf4xxtd8-dev/pds-lite-quant", "88decb746f5776209724e1c6aeef1be1b8910675", LOCK_PATH)
     assert url == ("https://raw.githubusercontent.com/74cf4xxtd8-dev/pds-lite-quant/"
                    "88decb746f5776209724e1c6aeef1be1b8910675/docs/data/official_history.json")
+    # The link pins commit 88decb7, whose lock held the first 116 months (2017-03..2026-10).  Later live
+    # locks are appended after them (append-only), so the bytes served at that link are the committed
+    # lock's first 116 entries written in the pipeline's own format (`save_json`: indent=1,
+    # ensure_ascii=False).  Rebuilding them here keeps this check valid after every new monthly lock
+    # instead of failing on the first one (2026-11 signal, locked 2026-12-03).
+    committed = json.loads(REAL_LOCK.read_text(encoding="utf-8"))
+    assert len(committed) >= 116 and committed[0]["signal_month"] == "2017-03"
+    assert committed[115]["signal_month"] == "2026-10"
+    at_88decb7 = json.dumps(committed[:116], ensure_ascii=False, indent=1).encode("utf-8")
     v = LM.verify_link(url, "1750dd4adcc74ce5832193a8a87da73c1ab401d36b242dea3b4fe5a3510e709e",
-                       getter=lambda u, t: REAL_LOCK.read_bytes())
+                       getter=lambda u, t: at_88decb7)
     assert v["result"] == "match"              # the committed lock under the real link form
+    tampered = at_88decb7.replace(b'"2026-10"', b'"2026-09"', 1)
+    bad = LM.verify_link(url, "1750dd4adcc74ce5832193a8a87da73c1ab401d36b242dea3b4fe5a3510e709e",
+                         getter=lambda u, t: tampered)
+    assert bad["result"] == "mismatch"         # one changed byte in the 116 months is still caught
 
 
 @pytest.mark.parametrize("expected", [None, "", "abc", "Z" * 64, 5])
