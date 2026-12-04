@@ -4,25 +4,24 @@ schema: pm-status/v1
 project: pds-lite
 name: PDS-Lite
 priority: 1
-updated: 2026-12-03
+updated: 2026-12-04
 updated_by: PDS agent (Claude.ai project session)
 phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
 health: yellow
-health_reason: "12월 목표 잠금 완료, 계좌별 주문 진행 중(삼성 IRP 12-04). main 테스트 1건 실패 → PR #12 검토 대기"
+health_reason: "12월 전환: 한투 완료, 삼성 IRP 329750·농협 매수만 12-07 남음. main 테스트 1건 실패 → PR #12 검토 대기"
 owner_time:
   period: A
   blocks: "월·화·목 저녁 + 토·일 오전 (금 휴식)"
   planned_s_per_week: 3
   used_s_last_week: null
 next_milestones:
-  - {id: M5, title: "12월 전환 완료 (3계좌 체결)", due: 2026-12-04, status: in_progress}
+  - {id: M5, title: "12월 전환 완료 (3계좌 체결)", due: 2026-12-07, status: in_progress}
   - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
   - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned}
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
 this_week:
-  - {task: "한국투자증권 12월 주문", who: owner, when: "2026-12-03 23:30 KST 이후"}
-  - {task: "삼성 IRP 12월 주문 (당일 가격으로 수량 재계산)", who: owner, when: "2026-12-04 장중"}
-  - {task: "농협 매수 체결 확인", who: owner, when: "2026-12-04"}
+  - {task: "삼성 IRP 329750 매수 (나머지는 12-04 체결)", who: owner, when: "2026-12-07 장중"}
+  - {task: "농협 교체매수의 매수 체결 확인 (매도는 12-04 체결)", who: owner, when: "2026-12-07"}
   - {task: "12월 실행 기록", who: agent, when: "2026-12-05"}
   - {task: "PR #12·문서 PR 검토", who: owner, when: "2026-12-06"}
   - {task: "총괄PM 1단계: Claude.ai '총괄PM' 프로젝트 생성·지침 붙여넣기 (D-P1 채택 2026-12-03)", who: owner, when: "2026-12-07 ~ 12-13"}
