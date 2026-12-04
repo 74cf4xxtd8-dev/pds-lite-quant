@@ -5,6 +5,17 @@ GitHub Actions(연산) → `docs/data/portfolio_latest.json` → GitHub Pages(`d
 > 운영 문서: [handbook/](handbook/README.md) — ① 시스템 분석·설계서, ② 사용자·운영자 매뉴얼, ③ 변경 이력 및 운영 정책서.
 > AI 에이전트 운영 헌장(결재 범위·깨지 않는 원칙): [CLAUDE.md](CLAUDE.md).
 > 이 README와 실제 구현이 다른 곳은 handbook ③ 7장(차이 목록)에 정리돼 있습니다.
+> 개념서(역추적 절차·플랫폼·서버·DB 결정): [Concept.md](Concept.md) · 이번 주 할 일: [ToDo.md](ToDo.md) · 사업관리 문서: [pm/](pm/PM-12_산출물목록.md)
+
+## 로컬에서 바로 실행
+| Windows (PowerShell) | macOS·Linux | 내용 |
+|---|---|---|
+| `powershell -ExecutionPolicy Bypass -File .\setup.ps1` | `./setup.sh` | `.venv` 생성, 의존성 설치, 오프라인 테스트 |
+| `.\run.ps1 dashboard` | `./run.sh dashboard` | 커밋된 데이터로 대시보드 `http://localhost:8000` (읽기 전용) |
+| `.\run.ps1 sandbox` | `./run.sh sandbox` | 임시 복사본에서 운영 설정으로 파이프라인 실행 → `http://localhost:8001`. 저장소의 `docs/data`는 바뀌지 않음 |
+| `.\run.ps1 test` | `./run.sh test` | `python -m pytest tests -q` |
+
+판정 기준은 Linux CI다. Windows에서는 기존 테스트 6건이 CRLF·네트워크 오류 분류 차이로 실패할 수 있다.
 
 ## 설치 (10분)
 1. 이 폴더로 **public** 저장소를 만든다 (무료 Pages는 public 저장소에서만 가능. JSON에는 비중만 있고 계좌 금액은 없음).
