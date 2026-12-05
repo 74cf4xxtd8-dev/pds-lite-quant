@@ -47,8 +47,8 @@
     - [ ] 저장소 폴더에서 `powershell -ExecutionPolicy Bypass -File .\setup.ps1` → `[setup] Done.` 확인
     - [ ] `.\run.ps1 dashboard` → `http://localhost:8000`에서 Official 2026-11 → 2026-12 화면 확인
     - [ ] 알려진 Windows 실패 6건 외에 다른 실패가 나오면 화면을 캡처해 PDS 세션에 전달
-  - 저장소 정리안 (0.5 S) — PDS 에이전트가 목록을 만들고 사용자가 결정(건별 승인)
-    - [ ] 남은 원격 브랜치(병합된 것) 삭제 목록
+  - 저장소 정리안 (0.5 S) — PDS 에이전트(G-07: head가 main에 포함된 브랜치 정리는 ③, 그 밖과 열린 PR 처리는 ② 소유자 결정)
+    - [ ] 원격 브랜치 목록: `git branch -r --merged origin/main` → ③ 정리, 나머지(`probe-token-permissions` 등) → ② 목록
     - [ ] 열린 PR #5·#8 처리안(닫기·갱신)
 - [ ] **12-11(금) 12:17 KST · ops-audit 자동 실행** → 토 오전에 결과 확인
 - [ ] **토 오전 · handbook ③ 8장 미해결 과제 현황 갱신** (0.5 S) — PDS 에이전트, 문서 PR

@@ -43,7 +43,7 @@
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
-- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨). 삭제 대상이다(삭제는 소유자 승인). `feat/irp-per-account`(PR #9)·`docs/operating-charter`(PR #10)는 2026-11-30 삭제됨. 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
+- 원격에 남은 임시 브랜치: `probe-token-permissions`(권한 확인용), `reference-only-failsafe`(PR #1, 병합됨), `fix-flag-scope`(PR #2, 병합됨), `fix-lock-test-generalize`(PR #4, 병합됨). 삭제 대상이다. G-07 이후 ③ 정리는 head가 main에 포함된 브랜치만(`git branch -r --merged origin/main`) 하고, 그 밖(예: `probe-token-permissions`)은 ②다(삭제는 소유자 승인). `feat/irp-per-account`(PR #9)·`docs/operating-charter`(PR #10)는 2026-11-30 삭제됨. 문서 PR 브랜치(`docs-handbook`, `docs-lock-backup-restore`)는 병합 뒤 삭제한다.
 
 ---
 
@@ -280,7 +280,7 @@
 | 2 | Actions 실패 이메일 알림 | 소유자 | 미확인 |
 | 3 | Ruleset `main-protect`, 환경 `pds-manual-release` | 소유자 | 미설정 |
 | 4 | Actions 기본 권한 읽기 전용 + 설정 뒤 봇 커밋 확인 | 소유자 | 미확인 |
-| 5 | 임시 브랜치 4개 삭제(1장) | 소유자 | 남아 있음 |
+| 5 | 임시 브랜치 4개 삭제(1장). G-07: main에 병합된 3개는 ③(에이전트), `probe-token-permissions`는 ②(소유자) | 에이전트 / 소유자 | 남아 있음 |
 | 6 | `ops-audit` 수동 실행, 전체 ✅ 확인 | 소유자 | – |
 | 7 | 첫 실제 운영 검증 12/1~12/11(② 3.2절 체크리스트) | 소유자 | 예정 |
 | 8 | 7장 차이 R1~R8, D1~D2, C1~C3 정정 여부 결정(정정하면 별도 PR) | 소유자 결정 | 미결 |

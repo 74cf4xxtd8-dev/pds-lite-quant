@@ -138,10 +138,11 @@ Adaptive = RB·Core + (1−RB)·BIL        (NORMAL: RB=1, DEFENSIVE: 0.55 ≤ RB
 8. **실패 알림**: 계정 Settings → Notifications → Actions에서 "실패한 워크플로만" 이메일 알림을 켠다. 예약 실행의 알림은 워크플로를 처음 만든 사람(또는 다시 켠 사람)에게 간다. Telegram이 실패해도 이 경로로 실패가 보인다.
 
 ### main 쓰기 경로 최소화 (운영 기준)
-main에 쓸 수 있는 경로는 두 가지만 둔다.
+main에 쓸 수 있는 경로는 세 가지만 둔다(G-07, 2026-12-06).
 | 경로 | 무엇을 | 통제 |
 |---|---|---|
-| 소유자의 PR 병합 | 코드·워크플로·README | 브랜치 → PR → `tests` CI 통과 → diff 확인 → 병합. main에 직접 push하지 않는다 |
+| 소유자 승인 PR 병합 | 코드·워크플로·화면·README 등 | 브랜치 → PR → `tests` CI 통과 → diff 확인 → 소유자 승인 → 병합. main에 직접 push하지 않는다 |
+| 에이전트의 PR 병합 | 기록성 문서(변경 이력·결정 기록·상태·ToDo·일정)와 새 테스트 파일만 | `CLAUDE.md` 결재 ③ 경계 기준을 모두 만족하고 CI 성공 뒤 병합, 사후 보고. 애매하면 소유자 승인 |
 | update-portfolio 봇(GITHUB_TOKEN) | `docs/data`만 | 워크플로 기본 권한 `{}`, `run` 작업만 `contents: write`. 커밋 단계가 `docs/data` 밖 파일이 스테이징되면 커밋을 거부한다 |
 
 그 밖의 쓰기 수단은 없애거나 줄인다.
