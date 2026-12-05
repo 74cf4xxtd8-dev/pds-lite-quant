@@ -35,7 +35,7 @@
    - `tests/` 아래의 `conftest.py`(하위 폴더 포함)·`__init__.py`·설정 파일·데이터 파일
    - 모듈 수준에서 다른 모듈·`conftest`·환경변수·`sys.modules`를 바꾸는 코드, `pytest_plugins`·훅
    - skip·xfail 표시
-   - PR 본문에 병합 전후 `pytest --collect-only -q`의 수집 수와 skip 수를 적는다. 줄었으면 ②다.
+   - PR 본문에 병합 전후 `pytest --collect-only -q`의 수집 수와 skip 수를 적는다. 수집 수가 줄거나 skip 수가 늘면 ②다.
 3. **문서**는 기록성 변경만 ③이다. 다음만 해당한다:
    - handbook ③ 1장(변경 이력)·`pm/decisions.md`에 행 추가
    - `pm/status.yaml`, `ToDo.md`, `pm/reports/`
