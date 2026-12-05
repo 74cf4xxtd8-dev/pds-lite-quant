@@ -1,0 +1,38 @@
+# PDS-Lite project status for the portfolio PM (schema pm-status/v1, see pm/PM-14 section 6).
+# Public repository: no amounts, account numbers or personal data here.
+schema: pm-status/v1
+project: pds-lite
+name: PDS-Lite
+priority: 1
+updated: 2026-12-05
+updated_by: PDS agent (Claude.ai project session)
+phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
+health: yellow
+health_reason: "12월 전환: 한투 완료, 삼성 IRP 329750·농협 매수만 12-07 남음. PR #12·#13 병합(12-05)"
+owner_time:
+  period: A
+  blocks: "월·화·목 저녁 + 토·일 오전 (금 휴식)"
+  planned_s_per_week: 3
+  used_s_last_week: null
+next_milestones:
+  - {id: M5, title: "12월 전환 완료 (3계좌 체결)", due: 2026-12-07, status: in_progress}
+  - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
+  - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned}
+  - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
+this_week:
+  - {task: "삼성 IRP 329750 매수 (나머지는 12-04 체결)", who: owner, when: "2026-12-07 장중"}
+  - {task: "농협 교체매수의 매수 체결 확인 (매도는 12-04 체결)", who: owner, when: "2026-12-07"}
+  - {task: "12월 실행 기록", who: agent, when: "2026-12-05"}
+decisions_pending:
+  - {id: D-P2, title: "주문표 계산기 착수", due: 2026-12-17, recommended: "1월 전 구현"}
+blocked: []
+risks_top:
+  - {id: R-04, note: "주문 입력 실수 (12월 농협 좌수 반대 입력을 접수 전에 발견)"}
+  - {id: R-01, note: "원작자 정의·형식 변경 (12월에 실제 발생, 대응 완료)"}
+  - {id: R-02, note: "GitHub 예약 지연으로 10일 마감 초과 위험"}
+links:
+  todo: ToDo.md
+  wbs: pm/PM-03_WBS.md
+  milestones: pm/PM-04_공정마일스톤.md
+  dashboard: https://74cf4xxtd8-dev.github.io/pds-lite-quant/
+  open_prs: []
