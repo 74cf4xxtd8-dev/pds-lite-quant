@@ -2,14 +2,12 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-05T03:47:58+00:00",
- "generated_at_kst": "2026-12-05 12:47 KST",
+ "generated_at_utc": "2026-12-05T03:49:02+00:00",
+ "generated_at_kst": "2026-12-05 12:49 KST",
  "market_asof": "2026-12-04",
  "flags": [
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW",
-  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
-  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
+  "2026-12: TFAA_PREVIEW"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -4156,11 +4154,7 @@
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": [
-   "REFERENCE_NEW 2026-12|PREVIEW NORMAL 1.0000",
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
-  ]
+  "events": []
  },
  "flags_scoped": {
   "official": [],
@@ -4168,10 +4162,7 @@
    "F2R_PREVIEW",
    "TFAA_PREVIEW"
   ],
-  "run": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
-  ]
+  "run": []
  },
  "action": {
   "code": "FOLLOW_OFFICIAL",
