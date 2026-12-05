@@ -22,7 +22,8 @@ next_milestones:
 this_week:
   - {task: "삼성 IRP 329750 매수 (나머지는 12-04 체결)", who: owner, when: "2026-12-07 장중"}
   - {task: "농협 교체매수의 매수 체결 확인 (매도는 12-04 체결)", who: owner, when: "2026-12-07"}
-  - {task: "12월 실행 기록", who: agent, when: "2026-12-05"}
+  - {task: "12월 실행 기록: 세 계좌 차이표·1월 기준 보유 확정 (G-04 이동)", who: agent, when: "2026-12-07 저녁"}
+  - {task: "로컬 설치 확인 (setup.ps1 → run.ps1 dashboard) + 저장소 정리안 (G-04 이동)", who: owner, when: "2026-12-10 저녁"}
 decisions_pending:
   - {id: D-P2, title: "주문표 계산기 착수", due: 2026-12-17, recommended: "1월 전 구현"}
 blocked: []
