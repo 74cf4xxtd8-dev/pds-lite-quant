@@ -36,6 +36,7 @@
 | 2026-12-03 | `16b90c0` | 소유자 승인 병합 | **PR #11 병합**(Core v2.0). push 트리거 실행 |
 | 2026-12-03 04:06 (13:06) | `22ef014` | 봇 | **첫 v2.0 실시간 잠금**: 신호 2026-11 → 보유 2026-12 OFFICIAL(F2R·TFAA 공식, 원작자 대조 115/115), `origin` LIVE. 잠금 117개월, 기존 116개월 바이트 불변 |
 | 2026-12-03 | `c8c759a` (PR #12) | Claude(브랜치 `fix/lock-backup-real-link-test`) | 117번째 잠금 뒤 실패하던 `test_the_real_link_form_is_accepted`를 커밋 `88decb7` 시점 파일(앞 116개 항목) 기준으로 수정. 테스트만 바뀜 |
+| 2026-12-05 | `c449e3e` | 소유자 승인 병합(D-P0, 12-03 총괄PM 경유) | **PR #12 병합**. 테스트 파일만 바뀜. 잠금 파일 바이트 불변(sha256 `bb7004b1…`), main에서 237 passed·11 skipped |
 | 2026-12-03 | (이 PR) | Claude(브랜치 `docs/pm-concept-setup`) | 개념서 `Concept.md`, `ToDo.md`, 사업관리 문서 `pm/`(PM-01~14, 결정 기록, 상태 파일), 로컬 설치·실행 스크립트(`setup.*`, `run.*`, `.gitattributes`), ② 5.1 계좌별 주문 방법. 파이프라인·워크플로·`docs/data` 변경 없음 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
