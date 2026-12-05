@@ -8,7 +8,7 @@ updated: 2026-12-05
 updated_by: PDS agent (Claude.ai project session)
 phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
 health: yellow
-health_reason: "12월 전환: 한투 완료, 삼성 IRP 329750·농협 매수만 12-07 남음. PR #12 병합(12-05), PR #13 검토 대기"
+health_reason: "12월 전환: 한투 완료, 삼성 IRP 329750·농협 매수만 12-07 남음. PR #12·#13 병합(12-05)"
 owner_time:
   period: A
   blocks: "월·화·목 저녁 + 토·일 오전 (금 휴식)"
@@ -23,9 +23,7 @@ this_week:
   - {task: "삼성 IRP 329750 매수 (나머지는 12-04 체결)", who: owner, when: "2026-12-07 장중"}
   - {task: "농협 교체매수의 매수 체결 확인 (매도는 12-04 체결)", who: owner, when: "2026-12-07"}
   - {task: "12월 실행 기록", who: agent, when: "2026-12-05"}
-  - {task: "PR #13 검토·병합 승인 (D-P6)", who: owner, when: "2026-12-06"}
 decisions_pending:
-  - {id: D-P6, title: "Concept·ToDo·PM 문서·setup 스크립트 PR 병합", due: 2026-12-06, recommended: "검토 후 병합"}
   - {id: D-P2, title: "주문표 계산기 착수", due: 2026-12-17, recommended: "1월 전 구현"}
 blocked: []
 risks_top:
@@ -37,4 +35,4 @@ links:
   wbs: pm/PM-03_WBS.md
   milestones: pm/PM-04_공정마일스톤.md
   dashboard: https://74cf4xxtd8-dev.github.io/pds-lite-quant/
-  open_prs: [13]
+  open_prs: []
