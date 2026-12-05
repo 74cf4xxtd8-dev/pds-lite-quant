@@ -38,6 +38,7 @@
 | 2026-12-03 | `c8c759a` (PR #12) | Claude(브랜치 `fix/lock-backup-real-link-test`) | 117번째 잠금 뒤 실패하던 `test_the_real_link_form_is_accepted`를 커밋 `88decb7` 시점 파일(앞 116개 항목) 기준으로 수정. 테스트만 바뀜 |
 | 2026-12-05 | `c449e3e` | 소유자 승인 병합(D-P0, 12-03 총괄PM 경유) | **PR #12 병합**. 테스트 파일만 바뀜. 잠금 파일 바이트 불변(sha256 `bb7004b1…`), main에서 237 passed·11 skipped |
 | 2026-12-05 | PR #13 | 소유자 승인 병합(D-P6, 12-05 23:29 KST), 작성 Claude(브랜치 `docs/pm-concept-setup`) | 개념서 `Concept.md`, `ToDo.md`, 사업관리 문서 `pm/`(PM-01~14, 결정 기록, 상태 파일), 로컬 설치·실행 스크립트(`setup.*`, `run.*`, `.gitattributes`), ② 5.1 계좌별 주문 방법. 파이프라인·워크플로·`docs/data` 변경 없음 |
+| 2026-12-06 | PR #17 | 소유자 승인 병합(D-P7, 12-05 23:57 KST, 총괄PM 경유), 작성 Claude(브랜치 `docs/g04-block-schedule`) | G-04 일정 조정(12월 실행 기록 12-07, 로컬 설치 확인 12-10)과 D-P2·D-P4·D-P5 결정 기록. 문서만 바뀜 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
