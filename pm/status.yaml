@@ -4,7 +4,7 @@ schema: pm-status/v1
 project: pds-lite
 name: PDS-Lite
 priority: 1
-updated: 2026-12-05
+updated: 2026-12-06
 updated_by: PDS agent (Claude.ai project session)
 phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
 health: yellow
@@ -19,6 +19,7 @@ next_milestones:
   - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
   - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned}
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
+  - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
 this_week:
   - {task: "삼성 IRP 329750 매수 (나머지는 12-04 체결)", who: owner, when: "2026-12-07 장중"}
   - {task: "농협 교체매수의 매수 체결 확인 (매도는 12-04 체결)", who: owner, when: "2026-12-07"}
