@@ -2,12 +2,14 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-07T03:48:22+00:00",
- "generated_at_kst": "2026-12-07 12:48 KST",
- "market_asof": "2026-12-04",
+ "generated_at_utc": "2026-12-08T07:52:58+00:00",
+ "generated_at_kst": "2026-12-08 16:52 KST",
+ "market_asof": "2026-12-07",
  "flags": [
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW"
+  "2026-12: TFAA_PREVIEW",
+  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
+  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -823,7 +825,7 @@
    "adaptive": "CORE_DEFAULT_PREVIEW",
    "adaptive_mode": "reference_only",
    "unrate_carried": false,
-   "asof": "2026-12-04",
+   "asof": "2026-12-07",
    "reference_seen": {
     "status": "PREVIEW",
     "state": "NORMAL",
@@ -833,9 +835,9 @@
    "proxy": {
     "state": "NORMAL",
     "rb": 1.0,
-    "sigma": 0.077916,
+    "sigma": 0.080558,
     "vol_budget": 1.0,
-    "trend12_excess": 0.043926
+    "trend12_excess": 0.033863
    },
    "sleeves": {
     "HAA": {
@@ -846,9 +848,10 @@
      "BIL": 0.666667
     },
     "ADM": {
+     "VGK": 0.166667,
      "DBC": 0.166667,
      "VNQ": 0.166667,
-     "BIL": 0.666667
+     "BIL": 0.5
     },
     "FAA": {
      "VGK": 0.166667,
@@ -871,15 +874,15 @@
     "BIL": 1.0
    }
   },
-  "turnover_one_way": 0.03888888885000002,
-  "est_cost": 7.777777770000003e-05,
+  "turnover_one_way": 0.05833333334999999,
+  "est_cost": 0.00011666666669999997,
   "us": [
    {
     "ticker": "BIL",
     "name": "T-Bill 1-3M",
-    "core": 0.5138888889,
-    "adaptive": 0.5138888889,
-    "delta": -0.019444444400000038,
+    "core": 0.4944444444,
+    "adaptive": 0.4944444444,
+    "delta": -0.038888888899999974,
     "class": "Cash"
    },
    {
@@ -923,6 +926,14 @@
     "class": "Real Assets / Other"
    },
    {
+    "ticker": "VGK",
+    "name": "FTSE Europe",
+    "core": 0.0388888889,
+    "adaptive": 0.0388888889,
+    "delta": 0.0388888889,
+    "class": "Equity"
+   },
+   {
     "ticker": "VNQ",
     "name": "US REIT",
     "core": 0.0388888889,
@@ -947,14 +958,6 @@
     "class": "Equity"
    },
    {
-    "ticker": "VGK",
-    "name": "FTSE Europe",
-    "core": 0.0194444444,
-    "adaptive": 0.0194444444,
-    "delta": 0.0194444444,
-    "class": "Equity"
-   },
-   {
     "ticker": "EEM",
     "name": "MSCI EM",
     "core": 0.0125,
@@ -965,16 +968,16 @@
   ],
   "asset_class": {
    "core": {
-    "Equity": 0.24444444440000002,
+    "Equity": 0.2638888889,
     "Fixed Income": 0.0625,
     "Real Assets / Other": 0.1791666667,
-    "Cash": 0.5138888889
+    "Cash": 0.4944444444
    },
    "adaptive": {
-    "Equity": 0.24444444440000002,
+    "Equity": 0.2638888889,
     "Fixed Income": 0.0625,
     "Real Assets / Other": 0.1791666667,
-    "Cash": 0.5138888889
+    "Cash": 0.4944444444
    }
   },
   "irp_accounts": {
@@ -985,7 +988,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5138888889,
+       "weight": 0.4944444444,
        "from": [
         "BIL"
        ],
@@ -1040,6 +1043,16 @@
        "notes": []
       },
       {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
@@ -1060,16 +1073,6 @@
        "notes": []
       },
       {
-       "code": "195930",
-       "name": "TIGER 유로스탁스50(합성 H)",
-       "class": "RISK",
-       "weight": 0.0194444444,
-       "from": [
-        "VGK"
-       ],
-       "notes": []
-      },
-      {
        "code": "195980",
        "name": "PLUS 신흥국MSCI(합성 H)",
        "class": "RISK",
@@ -1080,8 +1083,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.4236111111,
-     "risk_after_cap": 0.4236111111,
+     "risk_before_cap": 0.4430555556,
+     "risk_after_cap": 0.4430555556,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1094,7 +1097,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5138888889,
+       "weight": 0.4944444444,
        "from": [
         "BIL"
        ],
@@ -1149,6 +1152,16 @@
        "notes": []
       },
       {
+       "code": "195930",
+       "name": "TIGER 유로스탁스50(합성 H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "VGK"
+       ],
+       "notes": []
+      },
+      {
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
@@ -1169,16 +1182,6 @@
        "notes": []
       },
       {
-       "code": "195930",
-       "name": "TIGER 유로스탁스50(합성 H)",
-       "class": "RISK",
-       "weight": 0.0194444444,
-       "from": [
-        "VGK"
-       ],
-       "notes": []
-      },
-      {
        "code": "195980",
        "name": "PLUS 신흥국MSCI(합성 H)",
        "class": "RISK",
@@ -1189,8 +1192,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.4236111111,
-     "risk_after_cap": 0.4236111111,
+     "risk_before_cap": 0.4430555556,
+     "risk_after_cap": 0.4430555556,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1205,7 +1208,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5138888889,
+       "weight": 0.4944444444,
        "from": [
         "BIL"
        ],
@@ -1260,6 +1263,18 @@
        "notes": []
       },
       {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
@@ -1282,18 +1297,6 @@
        "notes": []
       },
       {
-       "code": "379790",
-       "name": "RISE 유로스탁스50(H)",
-       "class": "RISK",
-       "weight": 0.0194444444,
-       "from": [
-        "VGK"
-       ],
-       "notes": [
-        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
-       ]
-      },
-      {
        "code": "195980",
        "name": "PLUS 신흥국MSCI(합성 H)",
        "class": "RISK",
@@ -1304,8 +1307,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.4236111111,
-     "risk_after_cap": 0.4236111111,
+     "risk_before_cap": 0.4430555556,
+     "risk_after_cap": 0.4430555556,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1318,7 +1321,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5138888889,
+       "weight": 0.4944444444,
        "from": [
         "BIL"
        ],
@@ -1373,6 +1376,18 @@
        "notes": []
       },
       {
+       "code": "379790",
+       "name": "RISE 유로스탁스50(H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "VGK"
+       ],
+       "notes": [
+        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
+       ]
+      },
+      {
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
@@ -1395,18 +1410,6 @@
        "notes": []
       },
       {
-       "code": "379790",
-       "name": "RISE 유로스탁스50(H)",
-       "class": "RISK",
-       "weight": 0.0194444444,
-       "from": [
-        "VGK"
-       ],
-       "notes": [
-        "VGK: 농협 대체: 같은 지수 Euro Stoxx 50"
-       ]
-      },
-      {
        "code": "195980",
        "name": "PLUS 신흥국MSCI(합성 H)",
        "class": "RISK",
@@ -1417,8 +1420,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.4236111111,
-     "risk_after_cap": 0.4236111111,
+     "risk_before_cap": 0.4430555556,
+     "risk_after_cap": 0.4430555556,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1434,7 +1437,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5138888889,
+      "weight": 0.4944444444,
       "from": [
        "BIL"
       ],
@@ -1489,6 +1492,16 @@
       "notes": []
      },
      {
+      "code": "195930",
+      "name": "TIGER 유로스탁스50(합성 H)",
+      "class": "RISK",
+      "weight": 0.0388888889,
+      "from": [
+       "VGK"
+      ],
+      "notes": []
+     },
+     {
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
@@ -1509,16 +1522,6 @@
       "notes": []
      },
      {
-      "code": "195930",
-      "name": "TIGER 유로스탁스50(합성 H)",
-      "class": "RISK",
-      "weight": 0.0194444444,
-      "from": [
-       "VGK"
-      ],
-      "notes": []
-     },
-     {
       "code": "195980",
       "name": "PLUS 신흥국MSCI(합성 H)",
       "class": "RISK",
@@ -1529,8 +1532,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.4236111111,
-    "risk_after_cap": 0.4236111111,
+    "risk_before_cap": 0.4430555556,
+    "risk_after_cap": 0.4430555556,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -1543,7 +1546,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5138888889,
+      "weight": 0.4944444444,
       "from": [
        "BIL"
       ],
@@ -1598,6 +1601,16 @@
       "notes": []
      },
      {
+      "code": "195930",
+      "name": "TIGER 유로스탁스50(합성 H)",
+      "class": "RISK",
+      "weight": 0.0388888889,
+      "from": [
+       "VGK"
+      ],
+      "notes": []
+     },
+     {
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
@@ -1618,16 +1631,6 @@
       "notes": []
      },
      {
-      "code": "195930",
-      "name": "TIGER 유로스탁스50(합성 H)",
-      "class": "RISK",
-      "weight": 0.0194444444,
-      "from": [
-       "VGK"
-      ],
-      "notes": []
-     },
-     {
       "code": "195980",
       "name": "PLUS 신흥국MSCI(합성 H)",
       "class": "RISK",
@@ -1638,8 +1641,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.4236111111,
-    "risk_after_cap": 0.4236111111,
+    "risk_before_cap": 0.4430555556,
+    "risk_after_cap": 0.4430555556,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -4154,7 +4157,10 @@
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": []
+  "events": [
+   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
+   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
+  ]
  },
  "flags_scoped": {
   "official": [],
@@ -4162,7 +4168,10 @@
    "F2R_PREVIEW",
    "TFAA_PREVIEW"
   ],
-  "run": []
+  "run": [
+   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676",
+   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390"
+  ]
  },
  "action": {
   "code": "FOLLOW_OFFICIAL",

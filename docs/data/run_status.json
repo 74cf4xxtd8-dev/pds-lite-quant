@@ -10,15 +10,15 @@
  "operator_halt": false,
  "notify": [],
  "notify_pending": [],
- "finished_utc": "2026-12-07T03:48:23Z",
+ "finished_utc": "2026-12-08T07:52:58Z",
  "event": "schedule",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47744826120",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/48014393965",
  "log_tail": [
-  "[data] prices 2015-01-02..2026-12-04, UNRATE via FRED (last 2026-11)",
+  "[data] prices 2015-01-02..2026-12-07, UNRATE via FRED (last 2026-11)",
   "[diag] FAA canonical_v016: 76/115 exact",
   "[diag] FAA legacy_v011: 115/115 exact",
   "[diag] FAA peer_rank: 83/115 exact",
-  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW']",
+  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW', 'REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.5676', 'REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.6390']",
   "ACTION FOLLOW_OFFICIAL 2026-11: 공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음.",
   "validation: 115/115 months exact, max diff 1.67e-16"
  ],
@@ -220,6 +220,18 @@
    "new_locks": 0,
    "notified": [],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/47744826120"
+  },
+  {
+   "at_utc": "2026-12-08T07:52:58+00:00",
+   "ok": true,
+   "event": "schedule",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/48014393965"
   }
  ],
  "lock_manifest": {
@@ -235,7 +247,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "80678bfb340a404aaf0a7640a88b5f6dd79a4630",
+  "download_commit": "21d69f84b0ad94f2cf40ed7e6466cc777a207aad",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }
