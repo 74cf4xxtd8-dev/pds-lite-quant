@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import zlib
 from datetime import datetime
 from pathlib import Path
@@ -236,7 +237,7 @@ def load_ref(ref: str | None, name: str):
     r = _git("show", f"{ref}:run_pipeline.py")
     if r.returncode != 0 or "def run_engine" not in r.stdout:
         return None
-    tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"{name}_{ref[:12]}.py"
+    tmp = Path(tempfile.gettempdir()) / f"{name}_{ref[:12]}.py"   # honours TMPDIR; works on Windows
     tmp.write_text(r.stdout, encoding="utf-8")
     spec = importlib.util.spec_from_file_location(name, tmp)
     mod = importlib.util.module_from_spec(spec)
