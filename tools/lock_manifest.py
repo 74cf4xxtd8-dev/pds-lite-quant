@@ -191,7 +191,7 @@ def main(argv=None) -> int:
         if due:
             print("\n```\n" + checklist(m, slug, commit) + "\n```")
             if a.verify_link and m.get("readable") and slug and commit:
-                v = verify_link(raw_url(slug, commit, str(LOCK)), m["sha256"], tries=3, wait=10)
+                v = verify_link(raw_url(slug, commit, LOCK.as_posix()), m["sha256"], tries=3, wait=10)
                 print(f"- {link_line(v)}")
     else:
         print(checklist(m, slug, commit) if due else line(m))
