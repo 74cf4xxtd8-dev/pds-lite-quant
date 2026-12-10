@@ -41,6 +41,7 @@
 | 2026-12-06 | PR #17 | 소유자 승인 병합(D-P7, 12-05 23:57 KST, 총괄PM 경유), 작성 Claude(브랜치 `docs/g04-block-schedule`) | G-04 일정 조정(12월 실행 기록 12-07, 로컬 설치 확인 12-10)과 D-P2·D-P4·D-P5 결정 기록. 문서만 바뀜 |
 | 2026-12-06 | PR #21 `40a2282` | 소유자 승인 병합(12-06), 작성 Claude(브랜치 `docs/g07-approval-layers`), 소유자 결정 G-07(이슈 #20) | **결재 범위 3층(G-07)·금융 판단 위임(G-05)**, 소유자 창구 = 총괄PM, `CLAUDE.md`·handbook ③ 5.1·2장, PM-02·06·07·08·11·13·14, `Concept.md` 7장 |
 | 2026-12-10 | PR #25 `f52aed2` | 소유자 승인 진행(12-10 22:00 KST), 병합 승인 12-10 23:01, 작성 Claude(브랜치 `fix/save-json-lf`) | **`save_json`을 바이트 쓰기로** 바꿔 Windows에서도 LF로 쓴다(Linux 출력 바이트 불변). `setup.ps1`·`run.ps1`에 프로세스 한정 `PYTHONUTF8=1`. Windows 알려진 실패 6건 → 1건으로 문구 정정. 새 테스트 `tests/test_save_json_bytes.py` |
+| 2026-12-11 | (이 PR) | 작성 Claude(브랜치 `fix/windows-test-harness`), 소유자 PC 실측 12-10·12-11 | Windows 로컬 실패 4건 중 3건 수정. **`tools/lock_manifest.py` `--verify-link`가 링크 경로를 `str(LOCK)`으로 만들어 Windows에서 역슬래시가 들어가 `bad_url`** → `LOCK.as_posix()`(Linux 출력 불변). `tests/_harness.py` 임시 폴더를 `tempfile.gettempdir()`로(Windows에 `/tmp` 없음). 새 테스트 `tests/test_link_path_posix.py`. 남은 Windows 실패는 `test_network_failure_is_unknown` 1건(닫힌 포트 연결이 Windows에서 timeout으로 분류, 두 결과 모두 ok=None)으로 수용 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
