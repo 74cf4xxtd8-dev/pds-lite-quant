@@ -14,8 +14,11 @@ param(
     [string]$Python = ""
 )
 $ErrorActionPreference = "Stop"
-# Korean Windows defaults to cp949; the tools print Korean and emoji. UTF-8 mode for this process only.
+# Korean Windows defaults to cp949; the tools print Korean and emoji. Python UTF-8 mode while this
+# script runs; the previous value is restored at the end (also when started as .\setup.ps1 in your shell).
+$prevPythonUtf8 = $env:PYTHONUTF8
 $env:PYTHONUTF8 = "1"
+try {
 Set-Location -Path $PSScriptRoot
 
 function Resolve-BasePython {
@@ -66,3 +69,7 @@ Write-Host "  .\run.ps1 dashboard   # committed dashboard at http://localhost:80
 Write-Host "  .\run.ps1 sandbox     # run the pipeline on a temporary copy, view at http://localhost:8001"
 Write-Host "  .\run.ps1 test        # offline tests"
 exit $testRc
+}
+finally {
+    $env:PYTHONUTF8 = $prevPythonUtf8
+}

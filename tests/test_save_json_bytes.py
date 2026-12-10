@@ -27,7 +27,8 @@ def test_save_json_reproduces_the_committed_lock_byte_for_byte(tmp_path):
 
 
 def test_save_json_does_not_use_text_mode(tmp_path, monkeypatch):
-    """Text mode is what translates newlines on Windows; forbid it so Linux CI catches a regression."""
+    """Guards the current implementation against Path.write_text (text mode translates newlines on
+    Windows). Limit: a switch to open(..., "w") would not be caught on Linux CI."""
     def boom(*a, **k):
         raise AssertionError("save_json must not use Path.write_text")
     monkeypatch.setattr(Path, "write_text", boom)
