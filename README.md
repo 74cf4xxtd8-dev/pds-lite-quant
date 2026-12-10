@@ -15,7 +15,7 @@ GitHub Actions(연산) → `docs/data/portfolio_latest.json` → GitHub Pages(`d
 | `.\run.ps1 sandbox` | `./run.sh sandbox` | 임시 복사본에서 운영 설정으로 파이프라인 실행 → `http://localhost:8001`. 저장소의 `docs/data`는 바뀌지 않음 |
 | `.\run.ps1 test` | `./run.sh test` | `python -m pytest tests -q` |
 
-판정 기준은 Linux CI다. Windows에서는 기존 테스트 6건이 CRLF·네트워크 오류 분류 차이로 실패할 수 있다.
+판정 기준은 Linux CI다. Windows에서는 기존 테스트 1건이 네트워크 오류 분류 차이로 실패할 수 있다(줄바꿈·인코딩 차이는 2026-12 수정).
 
 ## 설치 (10분)
 1. 이 폴더로 **public** 저장소를 만든다 (무료 Pages는 public 저장소에서만 가능. JSON에는 비중만 있고 계좌 금액은 없음).

@@ -5,8 +5,8 @@ PDS-Lite local setup for Windows (PowerShell 5.1 or 7).
   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SkipInstall    reuse an existing .venv
   -Python <path>  interpreter used to create .venv (default: "py -3", then "python")
 This script never touches docs/data (operational data) and never pushes anything.
-Known: on Windows 6 existing tests may fail (CRLF / network error classification); the reference
-result is the Linux CI 'tests' job.
+Known: on Windows 1 existing test may fail (network error classification: timeout vs network);
+the reference result is the Linux CI 'tests' job.
 #>
 param(
     [switch]$SkipTests,
@@ -14,6 +14,8 @@ param(
     [string]$Python = ""
 )
 $ErrorActionPreference = "Stop"
+# Korean Windows defaults to cp949; the tools print Korean and emoji. UTF-8 mode for this process only.
+$env:PYTHONUTF8 = "1"
 Set-Location -Path $PSScriptRoot
 
 function Resolve-BasePython {
@@ -52,7 +54,7 @@ if (-not $SkipTests) {
     & $venvPy -m pytest tests -q -p no:cacheprovider
     $testRc = $LASTEXITCODE
     if ($testRc -ne 0) {
-        Write-Host "[setup] tests reported failures (exit $testRc). Up to 6 known Windows-only failures (CRLF / network);"
+        Write-Host "[setup] tests reported failures (exit $testRc). Up to 1 known Windows-only failure (network classification);"
         Write-Host "        the reference result is the Linux CI 'tests' job."
     }
 }

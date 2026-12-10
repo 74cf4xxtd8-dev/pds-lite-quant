@@ -15,6 +15,8 @@ param(
     [int]$Port = 0
 )
 $ErrorActionPreference = "Stop"
+# Korean Windows defaults to cp949; the tools print Korean and emoji. UTF-8 mode for this process only.
+$env:PYTHONUTF8 = "1"
 Set-Location -Path $PSScriptRoot
 $repo = $PSScriptRoot
 
