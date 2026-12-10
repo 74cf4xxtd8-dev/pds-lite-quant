@@ -15,6 +15,11 @@ param(
     [int]$Port = 0
 )
 $ErrorActionPreference = "Stop"
+# Korean Windows defaults to cp949; the tools print Korean and emoji. Python UTF-8 mode while this
+# script runs; the previous value is restored at the end (also when started as .\run.ps1 in your shell).
+$prevPythonUtf8 = $env:PYTHONUTF8
+$env:PYTHONUTF8 = "1"
+try {
 Set-Location -Path $PSScriptRoot
 $repo = $PSScriptRoot
 
@@ -88,4 +93,8 @@ switch ($Mode) {
         & $py -m pytest tests -q -p no:cacheprovider
         exit $LASTEXITCODE
     }
+}
+}
+finally {
+    $env:PYTHONUTF8 = $prevPythonUtf8
 }

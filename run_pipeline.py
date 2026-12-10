@@ -1034,7 +1034,9 @@ def load_lock() -> list[dict]:
 def save_json(path: Path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Bytes, not text mode: text mode turns "\n" into "\r\n" on Windows, so a local run would
+    # rewrite the append-only lock with different bytes. Linux output is unchanged.
+    tmp.write_bytes(json.dumps(obj, ensure_ascii=False, indent=1).encode("utf-8"))
     tmp.replace(path)
 
 

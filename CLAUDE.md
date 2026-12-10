@@ -72,5 +72,5 @@
 - 권장 모델은 첫 줄에 쓰지 않는다. '다음 할 일'의 항목마다 Opus · Sonnet · 소유자 직접 중 하나를 붙인다(G-03).
 
 ## 환경 메모
-- Windows 로컬에서 기존 테스트 6건이 CRLF·네트워크 오류 분류 차이로 실패한다. 판정은 Linux CI 기준.
+- Windows 로컬에서 기존 테스트 1건(`test_network_failure_is_unknown`)이 네트워크 오류 분류 차이로 실패할 수 있다. 판정은 Linux CI 기준.
 - 소유자 PC에서는 외부 브라우저 로그인 창이 뜨지 않아 로컬 `git push`가 막힐 수 있다. push는 Claude.ai 세션에서 한다.

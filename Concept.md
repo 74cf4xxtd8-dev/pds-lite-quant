@@ -258,7 +258,7 @@ GitHub 예약 시작이 늦을 수 있다. 실제 12월 잠금은 12/3 13:06 KST
 | `.\run.ps1 sandbox` / `./run.sh sandbox` | 저장소를 임시 폴더에 복사해 운영과 같은 설정(`OFFICIAL_REQUIRES_*=1`, `reference_only`)으로 파이프라인을 돌리고, 그 결과를 `http://localhost:8001`에 띄운다. **원본 `docs/data`는 바뀌지 않는다.** 네트워크가 필요하다 |
 | `.\run.ps1 test` / `./run.sh test` | `python -m pytest tests -q` |
 
-- 판정 기준은 Linux CI다. Windows 로컬에서는 CRLF·네트워크 오류 분류 차이로 기존 테스트 6건이 실패할 수 있다(CLAUDE.md 환경 메모).
+- 판정 기준은 Linux CI다. Windows 로컬에서는 네트워크 오류 분류 차이로 기존 테스트 1건이 실패할 수 있다(CLAUDE.md 환경 메모).
 - 로컬 실행은 확인용이다. 운영 결과는 GitHub Actions만 만든다.
 
 ---
