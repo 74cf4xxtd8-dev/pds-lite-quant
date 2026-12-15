@@ -1,0 +1,27 @@
+name: lock-backup
+
+# Manual only.  Sends the lock backup files (official_history.json and the three audit records) to the
+# Telegram chat right now: the first backup after this feature is merged, or one after a restore.
+# New locks are sent automatically by update-portfolio (tools/send_alert.py).  Read-only: it writes
+# nothing to the repository.  Handbook manual 12.2.
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      TG_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Send the backup files
+        run: python tools/send_alert.py backup
