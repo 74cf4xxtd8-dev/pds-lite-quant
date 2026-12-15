@@ -287,7 +287,7 @@
 | 6 | `ops-audit` 수동 실행, 전체 ✅ 확인 | 소유자 | – |
 | 7 | 첫 실제 운영 검증 12/1~12/11(② 3.2절 체크리스트) | 소유자 | 예정 |
 | 8 | 7장 차이 R1~R8, D1~D2, C1~C3 정정 여부 결정(정정하면 별도 PR) | 소유자 결정 | 미결 |
-| 9 | Actions Node 24 버전 갱신 PR(checkout@v6, setup-python@v6, upload-artifact@v6) | 승인 후 | 미착수 |
+| 9 | Actions Node 24 버전 갱신 PR(checkout@v6, setup-python@v6, upload-artifact@v6) | 소유자 병합 승인 | PR 작성됨(병합 대기). 병합 뒤 update-portfolio·잠금 바이트 불변 확인 |
 | 10 | `requirements.txt` 버전 고정 검토(재현성) | 제안 | 미착수 |
 | 11 | LIVE 기록 3~6개월 축적 후 운영 평가. 주문 자동화 여부는 그 뒤 별도 결정 | 소유자 | 관찰 중 |
 | 12 | 원작자 공개 시각·형식 감시(공개물 스냅샷 수집기, 권고안 §5) | 제안 | 미착수 |

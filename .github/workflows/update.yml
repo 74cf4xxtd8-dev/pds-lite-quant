@@ -73,9 +73,9 @@ jobs:
         id: start
         run: echo "t=$(date -u +%s)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -226,7 +226,7 @@ jobs:
           exit 1
 
       # Everything this run knew, kept 90 days even if the commit or the alert failed.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: pds-lite-run-${{ github.run_id }}
