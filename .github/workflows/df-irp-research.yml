@@ -1,0 +1,50 @@
+name: df-irp-research
+
+# Research only (Draft PR, not for merge): compare the IRP substitutes for the author's V3
+# Defense First assets (PDBC -> 411060, USDU -> 329750) with the originals in KRW.  Runs only on
+# research/df-irp-* branches, read-only, never writes to the repository, never touches docs/data
+# or update-portfolio.  Results go to the job log, the job summary and notice annotations.
+on:
+  push:
+    branches: ["research/df-irp-**"]
+    paths: ["research/df_irp/**", ".github/workflows/df-irp-research.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: df-irp-research-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Compare IRP substitutes
+        run: python research/df_irp/irp_proxy_compare.py --fetch --out research-out
+      - name: Publish results as annotations
+        if: always()
+        run: |
+          python - <<'PY'
+          import pathlib
+          out = pathlib.Path("research-out")
+          def emit(title, text, size=3500):
+              parts = [text[i:i + size] for i in range(0, len(text), size)] or [""]
+              for k, p in enumerate(parts, 1):
+                  p = p.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::notice title={title} {k}/{len(parts)}::{p}")
+          for name in ("summary.json", "pairs_by_year.csv", "df_sleeve_monthly.csv", "monthly_px.csv"):
+              f = out / name
+              if f.exists():
+                  emit(name, f.read_text(encoding="utf-8"))
+          PY
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '### DF IRP substitutes'; echo '```json'; cat research-out/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
