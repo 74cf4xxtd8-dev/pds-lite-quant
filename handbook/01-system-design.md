@@ -549,7 +549,7 @@ flowchart TD
 | 권한 점검 | `test_ops_audit_flags_settings_against_the_readme`, `test_ops_audit_commit_provenance` |
 | 화면 | `test_payload_keeps_every_field_the_dashboard_reads`, `test_preview_notes_are_scoped_to_the_preview`, `test_dashboard_flag_view_per_tab`(node로 화면 함수 실행) |
 | 회귀·롤백 | `test_regression_vs_pr_merge_base_offline`(참고), `test_rollback_compare_detects_every_change`, `test_rollback_to_the_pr_target_keeps_every_lock`(조건부) |
-| 실데이터(`PDS_LIVE_TEST=1`) | `test_live_new_code_on_the_committed_lock`(필수: 116/116, 잠금 바이트 동일), `test_live_regression_vs_pr_merge_base`(참고) |
+| 실데이터(`PDS_LIVE_TEST=1`) | `test_live_new_code_on_the_committed_lock`(필수: 116/116, 잠금 바이트 동일. v2.0 정의 일치(≥115개월)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)으로 항상 확인. 현재 워크북을 엔진과 비교할 수 없을 때는 알려진 사유(V3.0, DBC 열 없음)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·직전 공식 유지를 확인. 다음 달 최종 확인 시각(예: 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패. 다운로드 실패나 다른 사유는 실패), `test_live_regression_vs_pr_merge_base`(참고) |
 | v1.0 옵션 | `test_116_months_core_identical_before_after`, `test_diagnostic_mode_reproduces_base_exactly`, `test_rollback_base_code_reads_new_outputs`, `test_rollback_dry_run_flags_a_gap_fill`, `test_rollback_dry_run_clean_case`, `test_rollback_base_code_after_a_blocked_month`, `test_live_116_months_before_after` |
 
 `tests/test_equivalence.py`(4개): 엔진 불변식(합 1·음수 없음·1/2400 격자·RB 범위)과 IRP 상한은 기본으로 돈다. 원작자 Python 코드와의 슬리브 비교(`ADAA_REPO`)와 워크북 항등식(`PDS_XLSX`)은 환경변수가 있을 때만 돌고, 없으면 메시지만 출력하고 통과로 끝난다.
