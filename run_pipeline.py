@@ -372,10 +372,20 @@ def fetch_tfaa_state() -> dict | None:
 
 def fetch_reference_workbook() -> dict[str, pd.DataFrame] | None:
     try:
-        return pd.read_excel(io.BytesIO(_http_get(REF_WORKBOOK_URL)), sheet_name=None)
+        ref = pd.read_excel(io.BytesIO(_http_get(REF_WORKBOOK_URL)), sheet_name=None)
     except Exception as e:  # noqa: BLE001
         print(f"[warn] reference workbook unavailable: {e}")
         return None
+    # The author may change the published universe (2026-12-15: DBC replaced by PDBC, USDU added).
+    # A workbook that does not carry every UNIVERSE column cannot be compared with this engine, so it
+    # is treated like an unavailable workbook (fail-safe hold) instead of crashing mid-run.
+    for sheet in ("Core Portfolio", "Adaptive Portfolio"):
+        if sheet in ref:
+            missing = [a for a in UNIVERSE if a not in ref[sheet].columns]
+            if missing:
+                print(f"[warn] reference workbook unavailable: '{sheet}' lacks UNIVERSE columns {missing}")
+                return None
+    return ref
 
 
 # ════════════════════════════════════════════════════════════════════════════
