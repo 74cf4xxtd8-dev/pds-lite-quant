@@ -50,12 +50,33 @@ def workdir(tmp_path, notify, lock=lock_bytes()) -> Path:
     return data / "run_status.json"
 
 
+def doc_reply(handler, raw, docs):
+    """What Telegram's sendDocument answers: ok and the stored size (the sender compares it)."""
+    import email
+    msg = email.message_from_bytes(b"Content-Type: " + handler.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
+    part = next(p for p in msg.get_payload() if p.get_param("name", header="content-disposition") == "document")
+    content = part.get_payload(decode=True)
+    docs.append({"name": part.get_filename(), "content": content,
+                 "caption": next(p for p in msg.get_payload()
+                                 if p.get_param("name", header="content-disposition") == "caption").get_payload(decode=True).decode("utf-8")})
+    size = len(content) + (docs_size_error.get("delta", 0))
+    handler.send_response(200); handler.send_header("Content-Type", "application/json"); handler.end_headers()
+    handler.wfile.write(json.dumps({"ok": True, "result": {"document": {"file_size": size}}}).encode())
+
+
+docs_size_error: dict = {}
+
+
 def server(replies):
-    seen, queue = [], list(replies)
+    seen, queue, docs = [], list(replies), []
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802
-            body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            raw = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.path.endswith("/sendDocument"):                # backup files: recorded apart from the alert text
+                doc_reply(self, raw, docs)
+                return
+            body = raw.decode()
             seen.append(urllib.parse.parse_qs(body)["text"][0])
             code, reply = queue.pop(0) if queue else (200, {"ok": True})
             self.send_response(code); self.send_header("Content-Type", "application/json"); self.end_headers()
@@ -64,6 +85,7 @@ def server(replies):
         def log_message(self, *a):
             pass
     srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    srv.docs = docs
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, seen
 
@@ -488,3 +510,84 @@ def test_update_workflow_verifies_the_link():
     wf = yaml.safe_load((H.ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8"))
     step = [s for s in wf["jobs"]["run"]["steps"] if s.get("name") == "Backup checklist (job summary)"][0]
     assert "--verify-link" in step["run"] and step["run"].rstrip().endswith("|| true")
+
+
+# ---------------------------------------------------------------- backup files sent to Telegram (manual 12.2)
+LOCKED = [{"signal_month": "2026-11", "event": "LOCKED", "detail": "x"}]
+
+
+def _with_audit_files(tmp_path):
+    data = tmp_path / "docs" / "data"
+    return {n: (data / n) for n in ("official_events.json", "manual_releases.json", "reference_adaptive.json")}
+
+
+def _run_alert(tmp_path, monkeypatch, notify, *, argv=None, lock=None, delta=0):
+    st = workdir(tmp_path, notify, lock if lock is not None else lock_bytes())
+    for n, p in _with_audit_files(tmp_path).items():
+        p.write_text(json.dumps([{"file": n}]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    srv, seen = server([(200, {"ok": True})])
+    monkeypatch.setenv("TELEGRAM_API", f"http://127.0.0.1:{srv.server_port}")
+    docs_size_error["delta"] = delta
+    try:
+        code = SA.main(argv or ["state", "--status", str(st), "--pages", "https://p/"])
+    finally:
+        srv.shutdown()
+        docs_size_error.clear()
+    return code, seen, srv.docs, json.loads(st.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("event", ["LOCKED", "MANUAL_RELEASE"])
+def test_new_lock_sends_the_four_backup_files(tmp_path, monkeypatch, alert_env, event):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, [{"signal_month": "2026-11", "event": event, "detail": "x"}])
+    assert code == 0 and len(seen) == 1 and "📦" in seen[0]                      # the alert text comes first
+    assert st["delivery"]["status"] == "sent" and st["delivery"]["backup_documents"] == {
+        "status": "sent", "files": 4, "errors": []}
+    assert sorted(d["name"] for d in docs) == sorted(
+        f"{n}_2026-11_{COMMIT[:7]}.json" for n in ("official_history", "official_events", "manual_releases", "reference_adaptive"))
+    lock = next(d for d in docs if d["name"].startswith("official_history"))
+    assert lock["content"] == lock_bytes()                                      # the bytes of the committed file
+    assert hashlib.sha256(lock["content"]).hexdigest() in lock["caption"] and "3개월" in lock["caption"]
+
+
+@pytest.mark.parametrize("event", ["PENDING", "BLOCKED", "OPERATOR_HALT"])
+def test_other_alerts_send_no_backup_files(tmp_path, monkeypatch, alert_env, event):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, [{"signal_month": "2026-11", "event": event, "detail": "x"}])
+    assert code == 0 and seen and docs == [] and "backup_documents" not in st["delivery"]
+
+
+def test_backup_file_not_stored_completely_counts_as_not_delivered(tmp_path, monkeypatch, alert_env):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, LOCKED, delta=-1)   # Telegram reports one byte less
+    assert code == 3 and st["delivery"]["status"] == "failed"
+    assert "backup documents" in st["delivery"]["error"] and "stored size" in st["delivery"]["error"]
+    assert st["notify_pending"] == LOCKED                                       # the next run sends it again
+
+
+def test_damaged_lock_is_not_sent_as_a_backup(tmp_path, monkeypatch, alert_env):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, LOCKED, lock=b"[{")
+    assert code == 0 and docs == [] and st["delivery"]["backup_documents"]["status"] == "skipped_unreadable_lock"
+
+
+def test_manual_backup_sends_the_files_now(tmp_path, monkeypatch, alert_env, capsys):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, [], argv=["backup"])
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert code == 0 and out["status"] == "sent" and out["files"] == 4 and len(docs) == 4
+    assert "수동 실행" in seen[0] and "3개월" in seen[0] and "delivery" not in st   # nothing is recorded in the repo data
+
+
+def test_manual_backup_without_telegram_secret_does_nothing(tmp_path, monkeypatch, capsys):
+    workdir(tmp_path, [])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("TG_TOKEN", raising=False); monkeypatch.delenv("TG_CHAT", raising=False)
+    assert SA.main(["backup"]) == 0 and "skipped_no_telegram_secret" in capsys.readouterr().out
+
+
+def test_lock_backup_workflow_is_manual_and_read_only():
+    wf = yaml.safe_load((H.ROOT / ".github" / "workflows" / "lock-backup.yml").read_text(encoding="utf-8"))
+    on = wf.get("on", wf.get(True))
+    assert set(on) == {"workflow_dispatch"} and wf["permissions"] == {}
+    job = wf["jobs"]["backup"]
+    assert job["permissions"] == {"contents": "read"}
+    run = "\n".join(s.get("run", "") for s in job["steps"])
+    assert "send_alert.py backup" in run and "git push" not in run and "git commit" not in run
+    assert job["env"]["TG_TOKEN"] == "${{ secrets.TELEGRAM_TOKEN }}"

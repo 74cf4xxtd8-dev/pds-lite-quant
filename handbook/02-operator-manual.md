@@ -465,6 +465,13 @@ README 설치 3단계의 "Workflow permissions: Read and write"는 이 체크리
 
 **시스템이 해 주는 것과 못 하는 것**: `tools/lock_manifest.py`가 개월 수·범위·SHA-256·git blob을 계산해 알림, `run_status.json`의 `lock_manifest`, 작업 요약 "📦 잠금 백업", 월간 `ops-audit`에 보여 준다. **시스템은 외부 백업을 볼 수 없다.** `backup_due`는 "이번 실행이 새 잠금을 저장했다"는 뜻이지 백업 완료가 아니다. 외부 매니페스트 마지막 줄의 SHA-256이 현재 값과 다르면 백업이 필요하다.
 
+**Telegram 자동 전송 (외부 보관의 기본 방법)**: 새 잠금이 저장돼 ✅·🔓 알림이 나가면, 바로 이어서 아래 4개 파일이 **같은 Telegram 대화에 문서로 자동 전송**된다 [코드: `tools/send_alert.py`]. 파일 이름은 `<파일>_<마지막 신호월>_<데이터 커밋 7자리>.json`, 설명에 개월 수·범위·그 파일의 SHA-256이 붙는다. 이 대화 기록이 외부 보관본이자 매니페스트다.
+- 전송 응답이 정상이고 **Telegram이 저장했다고 답한 크기가 보낸 바이트 수와 같을 때만** 성공으로 본다. 하나라도 실패하면 알림 전체를 "전달 실패"로 기록하고 다음 성공 실행이 다시 보낸다(6.4절).
+- 잠금 파일이 손상돼 읽을 수 없으면 보내지 않는다(백업하지 말고 12.3절).
+- **대화를 지우지 않는다.** 이 대화를 지우거나 Telegram 계정을 잃으면 백업도 사라진다. 시스템은 Telegram이 파일을 계속 보관하는지는 확인할 수 없다.
+- **지금 보내기(첫 백업, 복구 직후)**: Actions → `lock-backup` → Run workflow. 같은 4개 파일을 즉시 보낸다. 저장소에 아무것도 쓰지 않는다. 수동 실행이므로 ② 승인 대상이다.
+- Telegram 설정이 없으면 이 방법은 동작하지 않는다(6.2절). 그때는 아래 수동 방법을 쓴다.
+
 **무엇을**
 | 파일 | 백업 | 이유 |
 |---|---|---|
@@ -474,7 +481,7 @@ README 설치 3단계의 "Workflow permissions: Read and write"는 이 체크리
 | `docs/data/reference_adaptive.json` | 권장 | 원작자 Adaptive 공개 시각 기록. 원작자가 값을 고치면 되찾을 수 없음 |
 | `portfolio_latest.json`, `run_status.json`, `unrate_cache.csv` | 불필요 | 다음 실행이 다시 만든다 |
 
-**어떻게**
+**어떻게 (수동 방법: Telegram을 쓰지 않을 때, 또는 두 번째 사본을 만들 때)**
 1. 알림의 내려받기 링크(또는 GitHub → `docs/data/official_history.json` → History → 가장 위 `data: …` 커밋)로 그 커밋의 파일을 받는다.
    - 휴대폰: `https://raw.githubusercontent.com/74cf4xxtd8-dev/pds-lite-quant/<커밋>/docs/data/official_history.json`을 열어 저장한다(다른 파일은 경로만 바꿈).
    - PC: `git show <커밋>:docs/data/official_history.json > official_history_<마지막 신호월>_<커밋 7자리>.json`
