@@ -46,6 +46,7 @@
 | 2026-12-15 | PR #33 | 작성 Claude(브랜치 `fix/live-test-unusable-author-workbook`) | **실데이터 테스트가 비교할 수 없는 원작자 워크북을 다루도록** 수정. PR #32 병합 뒤 원작자 워크북이 V3.0(DBC→PDBC·USDU)이라 `fetch_reference_workbook()`이 `None`을 돌려주고, `test_live_new_code_on_the_committed_lock`이 `KeyError: 'definition'`으로 실패했다. 이제 (1) v2.0 정의 일치 검사(≥115개월 전부 일치)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)과 오늘 실데이터로 **항상** 실행, (2) 현재 워크북이 쓸 수 있으면 기존 검사 그대로, (3) 쓸 수 없으면 원본을 직접 받아 사유가 알려진 것(Model identity `ADAA_INTEGRATED_USD_V3_0`, 빠진 열 DBC뿐)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·잠금 바이트 동일·직전 공식 유지를 확인. 다음 달 최종 확인 시각(2026-12 신호월이면 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패(보류가 조용히 길어지지 않게). 다운로드 실패·다른 사유는 실패. 테스트·문서만 바뀜(`run_pipeline.py`·`docs/data` 변경 없음). V3.0 대응 자체는 별도 작업 |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/author-v3-bridge`), 총괄PM 요청 | **원작자 V3 연결 대조**(3.6절). 원작자 워크북 `ADAA_INTEGRATED_USD_V3_0`(PDBC·USDU)을 역산한 관계로 우리 V2 Core와 대조해 1월 잠금의 원작자 대조를 되살린다. 매매 목표는 V2 그대로. `normalize_reference_workbook`·`v3_bridge`·`core_vs_author`, 새 테스트 `tests/test_author_v3_bridge.py`. 독립 검토 대상 |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-manual-ch12`) | **② 매뉴얼 12장(잠금 파일 백업과 복구) 추가.** PR #5(2026-11-26, 미병합)의 내용을 현재 main 코드(`tools/lock_guard.py` 복구 검사, `tools/lock_manifest.py`, `pds-lock-restore` 환경 승인)에 맞춰 다시 쓴 것. 코드·워크플로·`docs/data` 변경 없음. `lock_guard.py`·`tests.yml`·README가 이미 "12장"을 가리키고 있었으나 장이 없었다 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/author-watch`), 총괄PM 요청 | **원작자 공개물 감시 기록**(G-06 자립 진단 질문 2, 미해결 과제 12). 새 도구 `tools/author_watch.py`가 파이프라인 **다음 단계**에서 원작자 워크북·F2R·TFAA를 따로 받아, 원작자별로 공개됨·아직(마감 전)·늦음·멈춤 의심·받을 수 없음·형식 변경 의심을 정하고, 모델 식별자·스키마·정책 파일·이미 공개된 달의 재작성 같은 방식 변경을 사건으로 `docs/data/author_watch.json`에 기록한다(① 4.3절). **참고용**: `run_pipeline.py`는 바뀌지 않았고 이 파일을 읽지 않으며, 단계는 `continue-on-error`라 잠금·목표·보류·알림에 영향이 없다. 알림 연결은 하지 않았다(후속). `update.yml`에 단계 1개 추가. 새 테스트 `tests/test_author_watch.py`. `docs/data` 새 파일이라 ② |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
@@ -306,7 +307,7 @@
 | 9 | Actions Node 24 버전 갱신 PR(checkout@v6, setup-python@v6, upload-artifact@v6) | 소유자 병합 승인 | PR 작성됨(병합 대기). 병합 뒤 update-portfolio·잠금 바이트 불변 확인 |
 | 10 | `requirements.txt` 버전 고정 검토(재현성) | 제안 | 미착수 |
 | 11 | LIVE 기록 3~6개월 축적 후 운영 평가. 주문 자동화 여부는 그 뒤 별도 결정 | 소유자 | 관찰 중 |
-| 12 | 원작자 공개 시각·형식 감시(공개물 스냅샷 수집기, 권고안 §5) | 제안 | 미착수 |
+| 12 | 원작자 공개 시각·형식 감시(공개물 스냅샷 수집기, 권고안 §5) | 제안 | 1단계 PR 작성(`tools/author_watch.py`, ① 4.3절 `author_watch.json`): 공개 지연·멈춤 의심·방식 변경 기록(참고용). 원본 파일 스냅샷 보관은 하지 않음(G-06 질문 4) |
 | 13 | 원작자 워크북 유니버스 변경 대응: 12-15 워크북이 DBC 열을 PDBC로 바꾸고 USDU를 더함(모델 ADAA_INTEGRATED_USD_V3_0). 1단계: V3 연결 대조로 원작자 대조 복구, 매매 목표는 V2 유지(3.6절). 2단계: V3 목표로 전환할지·언제부터인지는 DF 규칙 실데이터 검증과 원작자 운영 반영 확인 뒤 소유자 결정 | 담당 에이전트 조사, 적용 시점은 소유자 | 가드 병합(PR #32). 1단계 PR 작성됨(병합 대기) |
 | 13 | 10일 마감과 예약 지연 여유(약 80분) 검토 | 제안 | 미착수 |
 | 14 | 대시보드에 `record_class`·빈 달·감사 기록 표시 검토 | 제안 | 미착수 |
