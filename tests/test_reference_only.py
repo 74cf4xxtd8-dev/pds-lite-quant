@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import warnings
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -48,6 +49,42 @@ def _v15_workbook():
     raw = NEW._http_get(V15_WORKBOOK_URL)
     assert hashlib.sha256(raw).hexdigest() == V15_WORKBOOK_SHA256
     return pd.read_excel(io.BytesIO(raw), sheet_name=None)
+
+
+# The author's last v2.0 workbook (slackquant-research 57caa8b, 2026-12-11): the current-definition
+# Core our v2_0 engine was checked against.  On 2026-12-15 (fee6af3) the live workbook moved to
+# ADAA_INTEGRATED_USD_V3_0 (DBC -> PDBC, USDU added), which this engine cannot compare
+# (fetch_reference_workbook() returns None since PR #32), so the v2_0 check reads this pinned copy.
+V20_WORKBOOK_URL = ("https://raw.githubusercontent.com/slackquant80/slackquant-research/"
+                    "57caa8b0a334bfa3479aecb0aa386377f3b38d53/public/assets/systems/pds/"
+                    "PDS_Portfolio_History_Current_Definition.xlsx")
+V20_WORKBOOK_SHA256 = "bd648b514a02afe4cd0f97cb6ac78f19c552ef551489a90259f03ba61883fdba"
+# The only known reason the live workbook may be unusable: the author's V3.0 universe.  Any other
+# reason (download failure, another model, other missing columns) fails the live test as before.
+KNOWN_UNUSABLE_WORKBOOK = {"model_identity": "ADAA_INTEGRATED_USD_V3_0", "missing": {"DBC"}}
+
+
+def _v20_workbook():
+    raw = NEW._http_get(V20_WORKBOOK_URL)
+    assert hashlib.sha256(raw).hexdigest() == V20_WORKBOOK_SHA256
+    return pd.read_excel(io.BytesIO(raw), sheet_name=None)
+
+
+def _why_live_workbook_unusable() -> dict:
+    """fetch_reference_workbook() returned None: find out why from the raw file.  A download that
+    fails here too is not a known condition (the test then fails, as it did before)."""
+    try:
+        raw = NEW._http_get(NEW.REF_WORKBOOK_URL)
+    except Exception as e:  # noqa: BLE001
+        pytest.fail(f"author workbook could not be downloaded ({e}); the live check cannot run")
+    book = pd.read_excel(io.BytesIO(raw), sheet_name=None)
+    meta = book.get("Metadata")
+    fields = {} if meta is None else dict(zip(meta["Field"].astype(str), meta["Value"].astype(str)))
+    missing = sorted({a for sh in ("Core Portfolio", "Adaptive Portfolio") if sh in book
+                      for a in NEW.UNIVERSE if a not in book[sh].columns})
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "model_identity": fields.get("Model identity"),
+            "market_through": fields.get("Market through"), "universe_order": fields.get("Universe order"),
+            "missing_universe_columns": missing}
 
 
 @pytest.fixture(autouse=True)
@@ -1287,8 +1324,8 @@ def test_workflow_defaults_and_schedule():
     names = [s.get("name") or s.get("uses") for s in wf["jobs"]["run"]["steps"]]
     order = [names.index(n) for n in ("Record run status (readable without Actions UI; keeps the last 60 runs)",
                                       "Commit if changed", tg[0], tg[1], "Record alert delivery failure",
-                                      "actions/upload-artifact@v4")]
-    assert order == sorted(order) and names[-1] == "actions/upload-artifact@v4"
+                                      "actions/upload-artifact@v6")]
+    assert order == sorted(order) and names[-1] == "actions/upload-artifact@v6"
     art = wf["jobs"]["run"]["steps"][-1]
     assert art["if"] == "always()" and art["with"]["retention-days"] == 90
     assert {"docs/data/", "run_result.json", "run.log"} <= set(art["with"]["path"].split())
@@ -1583,12 +1620,46 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
     else:
         assert written.startswith(committed[:-2])                          # existing entries' bytes kept
     v = p["validation"]
-    # v2_0: the engine reproduces the author's current-definition Core on every published month
-    # (2017-05..; 115 months when v2.0 appeared).  The locked v1.5 months are checked against the
-    # author's v1.5 publication in test_live_committed_lock_equals_author_v15_publication.
-    assert v["definition"] == NEW.CORE_DEFINITION == "v2_0"
-    assert v["exact_matches"] == v["months_checked"] >= 115, v.get("mismatches")
-    assert v["locked_vs_author"]["months_checked"] >= 115
+    unusable = None
+    if ref is not None:
+        # v2_0: the engine reproduces the author's current-definition Core on every published month
+        # (2017-05..; 115 months when v2.0 appeared).  The locked v1.5 months are checked against the
+        # author's v1.5 publication in test_live_committed_lock_equals_author_v15_publication.
+        assert v["definition"] == NEW.CORE_DEFINITION == "v2_0"
+        assert v["exact_matches"] == v["months_checked"] >= 115, v.get("mismatches")
+        assert v["locked_vs_author"]["months_checked"] >= 115
+    else:
+        # The live workbook cannot be compared with this engine.  Pass only for the known reason, and
+        # only if the run did what PR #32 promises: report it, lock nothing, keep the last official.
+        unusable = _why_live_workbook_unusable()
+        known = KNOWN_UNUSABLE_WORKBOOK
+        assert unusable["model_identity"] == known["model_identity"] and \
+            set(unusable["missing_universe_columns"]) == known["missing"], unusable
+        assert v.get("available") is False and "definition" not in v, v
+        assert v["locked_vs_author"]["months_checked"] is None
+        assert "REFERENCE_UNAVAILABLE" in p["flags"] and "REFERENCE_UNAVAILABLE" in p["flags_scoped"]["run"]
+        assert p["reference"]["last_fetch_ok"] is False, p["reference"]
+        assert len(h) == len(real) and written == committed               # nothing new is locked
+        assert p["official"]["signal_month"] == real[-1]["signal_month"]   # last official stays in force
+        # A known hold may not quietly outlive the next lock: from the next month's final check
+        # (when the run would mark it BLOCKED) the live check fails again, so the V3.0 follow-up has a deadline.
+        nxt = str(pd.Period(real[-1]["signal_month"], "M") + 1)
+        final_check, _ = NEW.lock_deadlines(nxt)
+        assert now < final_check, (f"author workbook still unusable at the {nxt} final check "
+                                   f"({final_check:%Y-%m-%d %H:%M} UTC): {unusable}")
+        warnings.warn(f"author workbook unusable ({unusable['model_identity']}, missing "
+                      f"{unusable['missing_universe_columns']}): live run holds; v2_0 checked on the pinned copy")
+    events = json.loads(NEW.EVENTS_JSON.read_text()) if NEW.EVENTS_JSON.exists() else []  # this live run's
+    # The v2_0 definition check always runs, on the author's last v2.0 publication (pinned), with
+    # today's real prices / UNRATE / F2R / TFAA, so a v3.0 workbook never shortens it.
+    p20, h20, _ = H.run(NEW, "reference_only", now, tmp_path / "v20", daily, un, f2r, _v20_workbook(),
+                        lock_init=real, tfaa=tfaa)
+    v20 = p20["validation"]
+    assert v20["definition"] == NEW.CORE_DEFINITION == "v2_0"
+    assert v20["exact_matches"] == v20["months_checked"] >= 115, v20.get("mismatches")
+    assert v20["locked_vs_author"]["months_checked"] >= 115
+    for a, b in zip(real, h20):
+        assert canon(a) == canon(b), a["signal_month"]                    # committed lock untouched
     assert p["action"]["code"] in ("FOLLOW_OFFICIAL", "WAIT", "HALTED")
     # an official target is locked only with the published F2R and TFAA, so no estimate note can be scoped to it
     assert not [c for c in p["flags_scoped"]["official"] if c.startswith(("F2R", "TFAA"))], p["flags_scoped"]
@@ -1602,12 +1673,14 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
              "flags_scoped": p["flags_scoped"],
              "lock_bytes_identical": written == committed,
              "author_workbook": _workbook_fingerprint(ref),
+             "author_workbook_unusable": unusable,
+             "v20_pinned_validation": {k: v20.get(k) for k in ("months_checked", "exact_matches", "max_abs_diff")},
              "official": {k: p["official"][k] for k in ("signal_month", "holding_month", "state", "risk_budget")},
              "preview": None if not p["preview"] else
              {k: p["preview"].get(k) for k in ("signal_month", "state", "risk_budget", "status")},
              "validation": {k: v.get(k) for k in ("months_checked", "exact_matches", "max_abs_diff")},
              "reference": {k: p["reference"].get(k) for k in ("official", "applied_to_official", "ledger_rows")},
-             "events": json.loads(NEW.EVENTS_JSON.read_text()) if NEW.EVENTS_JSON.exists() else []},
+             "events": events},
             ensure_ascii=False, indent=1), encoding="utf-8")
 
 

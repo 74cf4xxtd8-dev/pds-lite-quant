@@ -36,7 +36,7 @@ jobs:
       pipeline_changed: ${{ steps.b.outputs.pipeline_changed }}
       v10: ${{ steps.b.outputs.v10 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Pin the comparison base for this run
@@ -96,7 +96,7 @@ jobs:
       contents: read
       actions: read                 # read this run's environment approval (restore PRs only)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Operational data unchanged (normal PR) / verified restore (restore PR)
@@ -133,10 +133,10 @@ jobs:
       PDS_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PDS_TEST_REPORT_DIR: test-report
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0                 # the pinned base commits must be readable
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -149,7 +149,7 @@ jobs:
           for f in test-report/regression_offline.md test-report/rollback_offline.md; do
             [ -f "$f" ] && cat "$f" | tee -a "$GITHUB_STEP_SUMMARY"
           done; true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: test-report-offline
@@ -170,10 +170,10 @@ jobs:
       PDS_V10_MIGRATION: ${{ needs.baseline.outputs.v10 == 'true' && '1' || '' }}
       PDS_TEST_REPORT_DIR: test-report
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -224,7 +224,7 @@ jobs:
               print(f"### v1.0 migration (PR #1 evidence): {len(d)} months, Core max |v1.0-new| "
                     f"{d.core_max_abs_diff.max():.3g}, Adaptive changes {(d.adaptive_max_abs_diff > 1e-12).sum()}")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: test-report-live
