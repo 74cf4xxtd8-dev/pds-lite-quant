@@ -447,7 +447,7 @@ flowchart TD
 | `rollback-check` | 수동(`target_ref`) | `contents: read` | 아니오 |
 | `ops-audit` | 매월 11일 03:17 UTC(12:17 KST), 수동 | `contents: read`, `actions: read` | 아니오 |
 
-모든 워크플로가 `actions/checkout@v4`, `actions/setup-python@v5`, `actions/upload-artifact@v4`를 쓴다. 이 버전들은 Node 20 대상이라 Node 24로 강제 실행된다는 경고가 나오지만 동작에는 문제가 없다 [데이터: 2026-11-26 운영·CI 실행]. 버전 갱신은 미해결 과제다(③ 8장).
+모든 워크플로가 `actions/checkout@v6`, `actions/setup-python@v6`, `actions/upload-artifact@v6`를 쓴다(Node 24 대상, D-P4 승인 12-05). 이전 v4·v5는 Node 20 대상이라 Node 24로 강제 실행된다는 경고가 나왔다 [데이터: 2026-11-26 운영·CI 실행]. 갱신 뒤 운영 검증은 병합 후 확인 항목이다(③ 8장).
 
 ### 7.2 update-portfolio 예약 [코드]
 

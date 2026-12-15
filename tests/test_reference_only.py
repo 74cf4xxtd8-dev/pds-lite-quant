@@ -1287,8 +1287,8 @@ def test_workflow_defaults_and_schedule():
     names = [s.get("name") or s.get("uses") for s in wf["jobs"]["run"]["steps"]]
     order = [names.index(n) for n in ("Record run status (readable without Actions UI; keeps the last 60 runs)",
                                       "Commit if changed", tg[0], tg[1], "Record alert delivery failure",
-                                      "actions/upload-artifact@v4")]
-    assert order == sorted(order) and names[-1] == "actions/upload-artifact@v4"
+                                      "actions/upload-artifact@v6")]
+    assert order == sorted(order) and names[-1] == "actions/upload-artifact@v6"
     art = wf["jobs"]["run"]["steps"][-1]
     assert art["if"] == "always()" and art["with"]["retention-days"] == 90
     assert {"docs/data/", "run_result.json", "run.log"} <= set(art["with"]["path"].split())
