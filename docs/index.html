@@ -329,7 +329,7 @@ function renderTrend(){
 
 function renderFoot(){
   const v = D.validation||{};
-  const val = v.months_checked ? `원작자 공개 Core와 대조${v.definition?` (현재 정의 ${v.definition})`:""}: ${v.exact_matches}/${v.months_checked}개월 일치 (최대 오차 ${Number(v.max_abs_diff).toExponential(1)})` : (v.note||"");
+  const val = v.months_checked ? `원작자 공개 Core와 대조${v.definition?` (현재 정의 ${v.definition})`:""}: ${v.exact_matches}/${v.months_checked}개월 일치 (최대 오차 ${v.max_abs_diff==null?"–":Number(v.max_abs_diff).toExponential(1)})` : (v.note||"");
   document.getElementById("foot").innerHTML =
     `<p>${esc(val)}</p><p>${esc((D.config&&D.config.core_definition_text)||"Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4")} · Adaptive = RB×Core + (1−RB)×BIL</p><p>${esc(D.disclaimer)}</p>`;
 }
