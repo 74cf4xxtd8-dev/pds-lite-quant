@@ -25,9 +25,10 @@ def at(day: int, hour: int = 22, month: int = 1, year: int = 2027) -> datetime:
 
 
 def obs(latest="2026-12", commit=None, fetched=True, read_error=None, identity=None, digests=None):
-    return {"fetched": fetched, "read_error": read_error, "latest_month": latest if fetched and not read_error else None,
-            "identity": identity if identity is not None else {"Model identity": "ADAA_INTEGRATED_USD_V3_0"},
-            "month_digests": digests if digests is not None else {"2026-11": "a", "2026-12": "b"},
+    ok = fetched and not read_error
+    return {"fetched": fetched, "read_error": read_error, "latest_month": latest if ok else None,
+            "identity": (identity if identity is not None else {"Model identity": "ADAA_INTEGRATED_USD_V3_0"}) if ok else None,
+            "month_digests": (digests if digests is not None else {"2026-11": "a", "2026-12": "b"}) if ok else None,
             "sha256": "0" * 64, "path_commit": {"sha": "x", "date": commit, "message": "m"} if commit else None}
 
 
@@ -163,7 +164,7 @@ def test_read_workbook_latest_published_month_identity_and_digests():
     latest, ident, dig = W.read_workbook(_xlsx(wb))
     assert latest == "2026-11"                              # PREVIEW is not a publication
     assert ident["Model identity"] == "X_V9" and ident["Authority"] == "SHADOW_ONLY"
-    assert set(dig) == {"2026-10", "2026-11"}
+    assert set(dig) == {"Core Portfolio|2026-10", "Core Portfolio|2026-11", "Adaptive Portfolio|2026-11"}
 
 
 def test_read_f2r_and_tfaa_shapes():
@@ -214,8 +215,82 @@ def test_pipeline_never_reads_the_watch_record():
 
 
 def test_workflow_runs_the_watch_after_the_pipeline_and_never_fails_the_job():
-    wf = (H.ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
-    i_run, i_watch = wf.index("python run_pipeline.py"), wf.index("tools/author_watch.py")
-    assert i_run < i_watch < wf.index("Commit if changed")
-    block = wf[wf.rfind("- name:", 0, i_watch):i_watch]
-    assert "continue-on-error: true" in block and "steps.run.outcome == 'success'" in block
+    import yaml
+    text = (H.ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
+    steps = yaml.safe_load(text)["jobs"]["run"]["steps"]
+    names = [st.get("name", "") for st in steps]
+    i_run = next(i for i, st in enumerate(steps) if "python run_pipeline.py" in str(st.get("run", "")))
+    i_watch = next(i for i, st in enumerate(steps) if "tools/author_watch.py" in str(st.get("run", "")))
+    assert i_run < i_watch < names.index("Commit if changed")
+    st = steps[i_watch]
+    assert st["continue-on-error"] is True and st["if"] == "steps.run.outcome == 'success'"
+    assert st["timeout-minutes"] <= 3 and "id" not in st            # no output a later step could consume
+    assert st["env"]["PDS_HALT"] == "${{ vars.PDS_HALT || '' }}"
+    assert steps[i_run]["env"]["PDS_HALT"] == st["env"]["PDS_HALT"]   # same halt view as the pipeline
+    assert "author_watch" not in str([x for i, x in enumerate(steps) if i != i_watch])
+
+
+# ---------------------------------------------------------------- review fixes (no false events)
+def test_routine_monthly_publication_cycle_records_no_events():
+    r = W.update(None, all3(latest="2026-11", digests={"2026-11": "a"}), None, at(30, month=12, year=2026))
+    r = W.update(r, all3(latest="2026-11", digests={"2026-11": "a"}), None, at(2))      # PUBLISHED -> NOT_YET
+    r = W.update(r, all3(latest="2026-12", digests={"2026-11": "a", "2026-12": "b"}), None, at(4))
+    assert r["events"] == []
+    assert r["first_seen"]["f2r"]["2026-12"] == at(4).isoformat(timespec="seconds")
+
+
+def test_adaptive_row_arriving_after_core_is_not_a_rewrite():
+    w = {t: 1.0 / len(U) for t in U}
+    core = {("HISTORY", "2026-10"): w, ("OFFICIAL", "2026-11"): w}
+    a1 = H.author_workbook([("HISTORY", "2026-10", "NORMAL", 1.0)], core)
+    a2 = H.author_workbook([("HISTORY", "2026-10", "NORMAL", 1.0), ("OFFICIAL", "2026-11", "DEFENSIVE", 0.55)], core)
+    o1, o2 = all3(latest="2026-11"), all3(latest="2026-11")
+    _, _, o1["workbook"]["month_digests"] = W.read_workbook(_xlsx(a1))
+    _, _, o2["workbook"]["month_digests"] = W.read_workbook(_xlsx(a2))
+    r = W.update(None, o1, None, at(4, month=12, year=2026))
+    r = W.update(r, o2, None, at(6, month=12, year=2026))
+    assert not [e for e in r["events"] if e["event"] == "HISTORY_REWRITTEN"]
+
+
+def test_float_noise_below_1e6_is_not_a_rewrite_but_a_real_change_is():
+    base = {"SPY": 0.25, "TLT": 0.75}
+    d0 = W._digest({k: round(v, W.DIGEST_DECIMALS) + 0.0 for k, v in base.items()})
+    d1 = W._digest({k: round(v + 3e-12, W.DIGEST_DECIMALS) + 0.0 for k, v in base.items()})
+    d2 = W._digest({k: round(v + 0.025, W.DIGEST_DECIMALS) + 0.0 for k, v in base.items()})
+    assert d0 == d1 != d2
+
+
+def test_tfaa_month_dropping_out_of_the_book_is_not_a_rewrite():
+    r = W.update(None, all3(digests={"2026-11": "a", "2026-12": "b"}), None, at(4))
+    o = all3(digests={"2026-12": "b"})
+    r2 = W.update(r, o, None, at(5))
+    ev = [e for e in r2["events"] if e["event"] == "HISTORY_REWRITTEN"]
+    assert {e["source"] for e in ev} == {"workbook", "f2r"}
+
+
+def test_change_made_during_an_outage_is_reported_when_it_ends():
+    r = W.update(None, all3(), None, at(4))
+    r = W.update(r, all3(fetched=False), None, at(5))
+    assert r["latest"]["sources"]["workbook"]["last_good"]["identity"] == {"Model identity": "ADAA_INTEGRATED_USD_V3_0"}
+    r = W.update(r, all3(fetched=False), None, at(6))                    # still kept through the streak
+    o = all3(identity={"Model identity": "V4"}, digests={"2026-11": "X", "2026-12": "b"})
+    r = W.update(r, o, None, at(7))
+    kinds = {(e["event"], e["source"]) for e in r["events"]}
+    assert ("DEFINITION_CHANGED", "workbook") in kinds and ("HISTORY_REWRITTEN", "workbook") in kinds
+
+
+def test_two_months_published_at_once_are_both_seen():
+    r = W.update(None, all3(latest="2026-10", digests={"2026-10": "a"}), None, at(4, month=11, year=2026))
+    r = W.update(r, all3(latest="2026-12", digests={"2026-10": "a", "2026-11": "b", "2026-12": "c"}), None, at(4))
+    assert set(r["first_seen"]["f2r"]) == {"2026-10", "2026-11", "2026-12"}
+
+
+def test_time_budget_marks_sources_unreachable_and_still_saves(tmp_path, monkeypatch):
+    monkeypatch.setattr(W.RP, "OPERATOR_HALT", False)
+    monkeypatch.setattr(W, "RUN_BUDGET", 0)
+    monkeypatch.setattr(W.urllib.request, "urlopen", lambda *a, **k: pytest.fail("no call past the budget"))
+    out = tmp_path / "w.json"
+    assert W.main(["--out", str(out)]) == 0
+    rec = json.loads(out.read_text(encoding="utf-8"))
+    assert {v["status"] for v in rec["latest"]["sources"].values()} == {"UNREACHABLE"}
+    assert all("budget" in v["fetch_error"] for v in rec["latest"]["sources"].values())

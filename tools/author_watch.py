@@ -8,16 +8,20 @@ docs/data/author_watch.json.  It is a watch record only:
 * run_pipeline.py never reads this file, and this tool never touches any other file.  It runs as a
   separate workflow step AFTER the pipeline, with continue-on-error, so nothing here can change a
   lock, a target, a hold or an alert.
-* Any error is caught: the tool then writes nothing (the previous record stays) and exits 0.
+* Any error is caught: the tool then writes nothing (the previous record stays), prints an Actions
+  ::warning:: and exits 0.  Network calls have 15 s each and 100 s in all; a source not reached in
+  time is recorded as UNREACHABLE.
 * With PDS_HALT set it does nothing (a halted run changes nothing under docs/data but run_status).
 
 Per source and run the status is one of
   PUBLISHED      the expected signal month (the last complete calendar month) is published
   NOT_YET        not published, and the lock deadline (day LOCK_DEADLINE_DAY, 22:00 UTC) has not passed
-  LATE           not published after the deadline, but the author committed to that file's path
-                 after the month ended (still active), or the commit history could not be read
-  STALL_SUSPECT  not published after the deadline and no commit to that path since the month ended,
-                 or two or more months behind ("멈춤 의심")
+  LATE           not published after the deadline, but the file's path still got commits after the
+                 month ended, or the commit history could not be read.  The files also carry preview
+                 content that the author's automation refreshes, so this means "the file is still
+                 being updated", not "this month's value is coming"
+  STALL_SUSPECT  not published after the deadline and no commit to that path since the month ended
+                 (the file stopped being updated at all), or two or more months behind ("멈춤 의심")
   UNREACHABLE    the file could not be downloaded (404, network) - unreachable_since tells how long
   FORMAT_CHANGED the file downloaded but is not in a shape this tool can read ("형식 변경 의심")
 Separately, a change of the source's identity (workbook Metadata "Model identity"/Authority/universe,
@@ -29,7 +33,12 @@ File layout (append-only parts: events, first_seen; the others are rewritten eac
   latest       this run's observation of every source (status, months, identity, last path commit)
   first_seen   source -> signal month -> first time this watch saw it published (publish delay record;
                entries equal to baseline_at_utc were already published when the watch started)
-  events       STATUS_CHANGED / DEFINITION_CHANGED / POLICY_FILES_CHANGED / HISTORY_REWRITTEN
+  events       STATUS_CHANGED (not the routine monthly PUBLISHED <-> NOT_YET) / DEFINITION_CHANGED /
+               POLICY_FILES_CHANGED / HISTORY_REWRITTEN (a month already published changed by more
+               than 1e-6 or, outside TFAA, disappeared; per sheet and month).  During an outage
+               (UNREACHABLE / FORMAT_CHANGED) a source keeps `last_good`, and the comparison resumes
+               against it, so a change made during the outage is still reported.
+               Append-only is enforced by this tool on every run, not by a CI guard on the file.
   recent       the last RECENT_KEEP observations in short form
 
     python tools/author_watch.py [--out docs/data/author_watch.json] [--summary]
@@ -40,14 +49,17 @@ import argparse
 import hashlib
 import io
 import json
+import numbers
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,12 +76,29 @@ SOURCES = {"workbook": RP.REF_WORKBOOK_URL, "f2r": RP.F2R_STATE_URL, "tfaa": RP.
 NOT_PUBLISHED = ("NOT_YET", "LATE", "STALL_SUSPECT")
 WB_IDENTITY_FIELDS = ("Model identity", "Authority", "Universe order", "Core definition")
 _MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+CALL_TIMEOUT = 15            # seconds per network call
+RUN_BUDGET = 100             # seconds for all calls; the workflow step stops at 3 minutes
+DIGEST_DECIMALS = 6          # weights are compared to 1e-6: float noise of a recomputation is not a rewrite
+_deadline: float | None = None
+
+
+class OutOfTime(RuntimeError):
+    pass
+
+
+def _left() -> float:
+    if _deadline is None:
+        return CALL_TIMEOUT
+    left = _deadline - time.monotonic()
+    if left <= 1:
+        raise OutOfTime("author-watch time budget used up")
+    return min(CALL_TIMEOUT, left)
 
 
 # ---------------------------------------------------------------- network (patched in tests)
 def http_get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "pds-lite-author-watch/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=_left()) as r:
         return r.read()
 
 
@@ -77,7 +106,7 @@ def api_get(path: str):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "pds-lite-author-watch/1.0"}
     if os.environ.get("GH_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
-    with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=30) as r:
+    with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=_left()) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -98,9 +127,13 @@ def _digest(obj) -> str:
 
 
 def _clean(v):
-    if isinstance(v, float):
-        return None if v != v else round(v, 10)
-    return v if isinstance(v, (int, str, bool)) or v is None else str(v)
+    """Numbers as rounded floats (a column read as int one day and float the next is the same value)."""
+    if isinstance(v, (bool, np.bool_)) or v is None or isinstance(v, str):
+        return v
+    if isinstance(v, (numbers.Real, np.number)):
+        f = float(v)
+        return None if f != f else round(f, DIGEST_DECIMALS) + 0.0
+    return str(v)
 
 
 def read_workbook(b: bytes) -> tuple[str | None, dict, dict]:
@@ -119,9 +152,11 @@ def read_workbook(b: bytes) -> tuple[str | None, dict, dict]:
         if df is None or "Signal Month" not in df.columns:
             continue
         for _, r in df[df["Status"].astype(str) != "PREVIEW"].iterrows():
-            rows.setdefault(str(r["Signal Month"]), []).append(
-                [sheet] + [[str(k), _clean(v)] for k, v in r.items() if k != "Status"])
-    return _max_month(published.tolist()), ident, {m: _digest(sorted(v, key=str)) for m, v in rows.items()}
+            rows.setdefault(f"{sheet}|{r['Signal Month']}", []).append(
+                [[str(k), _clean(v)] for k, v in r.items() if k != "Status"])
+    # one digest per (sheet, month): the Adaptive row arriving days after the Core row is a new key,
+    # not a rewrite of the Core month
+    return _max_month(published.tolist()), ident, {k: _digest(sorted(v, key=str)) for k, v in rows.items()}
 
 
 def read_f2r(b: bytes) -> tuple[str | None, dict, dict]:
@@ -147,7 +182,8 @@ def read_tfaa(b: bytes) -> tuple[str | None, dict, dict]:
     pols = state.get("policies") if isinstance(state.get("policies"), dict) else {}
     ident = {"schema": state.get("schema"), "policies": sorted(pols)}
     pub = {m: v for m, v in book.items() if v.get("src") == "TFAA_PUBLISHED"}
-    return _max_month(list(pub)), ident, {m: _digest({k: round(float(x), 10) for k, x in v["w"].items()})
+    return _max_month(list(pub)), ident, {m: _digest({k: round(float(x), DIGEST_DECIMALS) + 0.0
+                                                          for k, x in v["w"].items()})
                                           for m, v in pub.items()}
 
 
@@ -268,28 +304,44 @@ def update(prev: dict | None, observed: dict, policies: dict | None, now: dateti
         o["status"] = classify(o, exp, now)
         o["months_behind"] = months_behind(o.get("latest_month"), exp)
         before = old.get(name) or {}
+        good = before.get("last_good") or {}
+        if before.get("identity") is not None:          # the last run that could read this source
+            good = {k: before.get(k) for k in ("at_utc", "latest_month", "identity", "month_digests")}
+            good["at_utc"] = (rec.get("latest") or {}).get("at_utc")
+        if o.get("identity") is None and good:
+            o["last_good"] = good                       # kept through an outage, compared when it ends
         if o["status"] == "UNREACHABLE":
             o["unreachable_since"] = before.get("unreachable_since") or at
-        if before.get("status") and before["status"] != o["status"]:
+        routine = {before.get("status"), o["status"]} == {"PUBLISHED", "NOT_YET"}   # every month; first_seen has it
+        if before.get("status") and before["status"] != o["status"] and not routine:
             event("STATUS_CHANGED", name, {"from": before["status"], "to": o["status"],
                                            "latest_month": o.get("latest_month")})
         elif not before and o["status"] != "PUBLISHED":
             event("STATUS_CHANGED", name, {"from": None, "to": o["status"], "latest_month": o.get("latest_month")})
-        if before.get("identity") and o.get("identity") and before["identity"] != o["identity"]:
-            diff = {k: {"from": before["identity"].get(k), "to": o["identity"].get(k)}
-                    for k in sorted(set(before["identity"]) | set(o["identity"]))
-                    if before["identity"].get(k) != o["identity"].get(k)}
+        bi = good.get("identity")
+        if bi and o.get("identity") and bi != o["identity"]:
+            diff = {k: {"from": bi.get(k), "to": o["identity"].get(k)}
+                    for k in sorted(set(bi) | set(o["identity"])) if bi.get(k) != o["identity"].get(k)}
             event("DEFINITION_CHANGED", name, diff)
-        bd, nd = before.get("month_digests") or {}, o.get("month_digests") or {}
+        bd, nd = good.get("month_digests") or {}, o.get("month_digests") or {}
         changed = sorted(m for m in set(bd) & set(nd) if bd[m] != nd[m])
-        dropped = sorted(set(bd) - set(nd)) if nd else []
+        # TFAA months can drop out of the reader's book for a day (official vs history disagreement):
+        # a removal there is not evidence of a rewrite, so only changed months count for TFAA
+        dropped = sorted(set(bd) - set(nd)) if nd and name != "tfaa" else []
         if changed or dropped:                         # months already published were rewritten / removed
             event("HISTORY_REWRITTEN", name, {"months_changed": len(changed), "months_removed": len(dropped),
                                               "first": min(changed + dropped),
                                               "last": max(changed + dropped)})
         lm = o.get("latest_month")
         if lm and not o.get("read_error"):
-            rec["first_seen"].setdefault(name, {}).setdefault(lm, at)
+            seen = rec["first_seen"].setdefault(name, {})
+            months = {k.rsplit("|", 1)[-1] for k in (o.get("month_digests") or {})} | {lm}
+            newest = max(seen) if seen else None
+            if newest is None:
+                seen[lm] = at                           # baseline: only the newest month
+            else:                                       # every month newer than the last seen (two at once too)
+                for m in sorted(x for x in months if newest < x <= lm):
+                    seen.setdefault(m, at)
         sources[name] = o
 
     old_pol = (rec.get("latest") or {}).get("policy_files")
@@ -361,6 +413,8 @@ def main(argv=None) -> int:
         out = Path(args.out)
         prev = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
         now = datetime.now(timezone.utc)
+        global _deadline
+        _deadline = time.monotonic() + RUN_BUDGET
         observed = {name: observe(name, url) for name, url in SOURCES.items()}
         rec = update(prev, observed, policy_files(), now)
         save(out, rec)
@@ -372,7 +426,7 @@ def main(argv=None) -> int:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                 f.write(summary(rec, new_events))
     except Exception as e:  # noqa: BLE001  - a watch failure never fails the run or touches other files
-        print(f"[author-watch] skipped, previous record kept: {type(e).__name__}: {e}")
+        print(f"::warning::author-watch skipped, previous record kept: {type(e).__name__}: {e}")
     return 0
 
 
