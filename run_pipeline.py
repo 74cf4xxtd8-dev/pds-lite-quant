@@ -93,6 +93,32 @@ V2_MIX = {"HAA": 3 / 20, "BAA": 7 / 60, "ADM": 7 / 60, "FAA": 7 / 60, "LAA": 1 /
           "TFAA": 3 / 20, "F2R": 1 / 10}
 CORE_DEFINITIONS = ("v2_0", "v1_5")
 CORE_DEFINITION = os.environ.get("CORE_DEFINITION", "v2_0")
+# Author V3 (ADAA_INTEGRATED_USD_V3_0, published 2026-12-15 as SHADOW_ONLY / public research only):
+# eight strategies (adds DF = Defense First, Carlson 2025), universe DBC -> PDBC plus USDU.  Identified
+# exactly (max error 1.3e-16, all 115 months 2017-05..2026-11, against the author's own V2 history):
+#   V3 = 1/4*LAA + 1/10*F2R + 3/20*DF + 10/13*(V2 Core - 1/4*LAA - 1/10*F2R)
+# i.e. LAA and F2R keep their weights, DF takes 15% and HAA/BAA/ADM/FAA/TFAA shrink from 65% to 50%.
+# The engine does NOT trade V3.  It uses this relation only as a bridge so that the author's V3
+# publication still verifies our V2 Core (all non-DF assets to 1e-6, and the remainder must be one
+# valid DF allocation: 15% x 40/30/20/10 by rank over TLT/GLD/PDBC/USDU, failures to SPY).
+AUTHOR_V3_IDENTITY = "ADAA_INTEGRATED_USD_V3_0"
+AUTHOR_V3_ALIAS = {"PDBC": "DBC"}                 # author column -> engine column (same Core slot)
+AUTHOR_V3_EXTRA = ["USDU"]                         # author columns the engine universe does not hold
+V3_ANCHORS = {"LAA": 1 / 4, "F2R": 1 / 10}
+V3_DF_WEIGHT = 3 / 20
+V3_SCALE = (1 - sum(V3_ANCHORS.values()) - V3_DF_WEIGHT) / (1 - sum(V3_ANCHORS.values()))   # = 10/13
+DF_ASSETS = ("TLT", "GLD", "DBC", "USDU")          # engine labels (DBC = the author's PDBC)
+DF_FALLBACK = "SPY"
+DF_RANK_WEIGHTS = (0.4, 0.3, 0.2, 0.1)
+# The bridge's 1e-6 tolerance is what separates a one-slot ADM/FAA error (7/78 x 1/6 = 0.014957) from
+# the 0.015 DF grid (4.3e-5 apart).  Keep the author-Core tolerance well below 4e-5.
+# Adaptive under a V3 workbook: the author's Risk Budget is then computed by the author's V3 model.
+# "applied" (owner decision D-V3RB, 2026-12-15, from the January 2027 lock): the author's V3 row is
+# used exactly like a V2 row (source REFERENCE_..._AT_LOCK_V3).
+# "not_applied": a LIVE lock uses RB = 1.0 and records CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED; the
+# author's V3 value is still shown as a reference.
+AUTHOR_V3_ADAPTIVE = "applied"
+AUTHOR_V3_ADAPTIVE_POLICIES = ("not_applied", "applied")
 CORE_DEFINITION_TEXT = {
     "v2_0": "Core = ADAA 통합(HAA 15·BAA 11.67·ADM 11.67·FAA 11.67·LAA 25·TFAA 15·F2R 10)",
     "v1_5": "Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4",
@@ -376,16 +402,64 @@ def fetch_reference_workbook() -> dict[str, pd.DataFrame] | None:
     except Exception as e:  # noqa: BLE001
         print(f"[warn] reference workbook unavailable: {e}")
         return None
-    # The author may change the published universe (2026-12-15: DBC replaced by PDBC, USDU added).
-    # A workbook that does not carry every UNIVERSE column cannot be compared with this engine, so it
-    # is treated like an unavailable workbook (fail-safe hold) instead of crashing mid-run.
+    return normalize_reference_workbook(ref)
+
+
+def _workbook_identity(ref: dict) -> str | None:
+    md = ref.get("Metadata")
+    if md is None or not {"Field", "Value"} <= set(md.columns):
+        return None
+    hit = md[md["Field"].astype(str).str.strip() == "Model identity"]["Value"]
+    return str(hit.iloc[0]).strip() if len(hit) == 1 else None
+
+
+def normalize_reference_workbook(ref: dict) -> dict | None:
+    """Accept the two known forms of the author's workbook, anything else is unavailable (fail-safe hold).
+      V2 form: every UNIVERSE column (as through 2026-12-14).
+      V3 form (2026-12-15, Model identity ADAA_INTEGRATED_USD_V3_0): PDBC instead of DBC, plus USDU.
+        PDBC is renamed to DBC (the same Core slot) and USDU is kept, so the Core sheet then carries
+        UNIVERSE + AUTHOR_V3_EXTRA; author_is_v3() tells the comparisons to use the V3 bridge.
+    A V3-shaped workbook under any other model identity is refused: its mix is not identified."""
+    v3_cols = [{v: k for k, v in AUTHOR_V3_ALIAS.items()}.get(a, a) for a in UNIVERSE] + AUTHOR_V3_EXTRA
+    assets = set(UNIVERSE) | set(v3_cols)
+    form = None
     for sheet in ("Core Portfolio", "Adaptive Portfolio"):
-        if sheet in ref:
-            missing = [a for a in UNIVERSE if a not in ref[sheet].columns]
-            if missing:
-                print(f"[warn] reference workbook unavailable: '{sheet}' lacks UNIVERSE columns {missing}")
-                return None
-    return ref
+        if sheet not in ref:
+            continue
+        cols = set(ref[sheet].columns)
+        if sheet != "Core Portfolio" and not cols & assets:
+            continue                                  # an Adaptive sheet of State/RB only has no universe
+        if set(UNIVERSE) <= cols and not cols & (set(AUTHOR_V3_ALIAS) | set(AUTHOR_V3_EXTRA)):
+            f = "v2"
+        elif set(v3_cols) <= cols and not cols & set(AUTHOR_V3_ALIAS.values()):
+            f = "v3"
+        else:
+            print(f"[warn] reference workbook unavailable: '{sheet}' columns match neither the engine "
+                  f"universe nor the author's V3 universe (missing {[a for a in UNIVERSE if a not in cols]})")
+            return None
+        if form not in (None, f):
+            print("[warn] reference workbook unavailable: Core and Adaptive sheets use different universes")
+            return None
+        form = f
+    if form != "v3":
+        return ref
+    ident = _workbook_identity(ref)
+    if ident != AUTHOR_V3_IDENTITY:
+        print(f"[warn] reference workbook unavailable: V3-shaped universe (PDBC/USDU instead of DBC) under "
+              f"model identity {ident!r}, "
+              f"only {AUTHOR_V3_IDENTITY} is identified")
+        return None
+    out = dict(ref)
+    for sheet in ("Core Portfolio", "Adaptive Portfolio"):
+        if sheet in out:
+            out[sheet] = out[sheet].rename(columns=AUTHOR_V3_ALIAS)
+    print(f"[info] author workbook is {AUTHOR_V3_IDENTITY}: compared through the V3 bridge (PDBC read as DBC)")
+    return out
+
+
+def author_is_v3(ref) -> bool:
+    return bool(ref) and "Core Portfolio" in ref and all(a in ref["Core Portfolio"].columns
+                                                         for a in AUTHOR_V3_EXTRA)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -831,9 +905,11 @@ def reference_adaptive(ref: dict | None) -> dict[str, dict]:
     df = ref["Adaptive Portfolio"]
     out = {}
     pri = {"OFFICIAL": 0, "PREVIEW": 1, "HISTORY": 2, "FORWARD_MONITOR": 3}
+    v3 = author_is_v3(ref)
     for _, r in df.sort_values("Status", key=lambda s: s.map(pri)).iterrows():
         key = str(r["Signal Month"]) + ("P" if r["Status"] == "PREVIEW" else "")
-        out.setdefault(key, {"state": r["State"], "rb": float(r["Risk Budget"]), "status": r["Status"]})
+        out.setdefault(key, {"state": r["State"], "rb": float(r["Risk Budget"]), "status": r["Status"],
+                             **({"model": AUTHOR_V3_IDENTITY} if v3 else {})})
     return out
 
 
@@ -996,6 +1072,12 @@ def adaptive_rule(mode: str, status: str, kind: str, sm: str, ref_adapt: dict,
         return "NORMAL", 1.0, "CORE_DEFAULT_REFERENCE_NOT_PUBLISHED", None
     if reference_row_problems(row):
         return "NORMAL", 1.0, "CORE_DEFAULT_REFERENCE_REJECTED", row
+    if row.get("model") == AUTHOR_V3_IDENTITY:
+        if AUTHOR_V3_ADAPTIVE not in AUTHOR_V3_ADAPTIVE_POLICIES:
+            raise RuntimeError(f"unknown AUTHOR_V3_ADAPTIVE {AUTHOR_V3_ADAPTIVE!r}")
+        if AUTHOR_V3_ADAPTIVE != "applied":
+            return "NORMAL", 1.0, "CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED", row
+        return row["state"], float(row["rb"]), f"REFERENCE_{row['status']}_AT_LOCK_V3", row
     return row["state"], float(row["rb"]), f"REFERENCE_{row['status']}_AT_LOCK", row
 
 
@@ -1141,7 +1223,10 @@ def series_from(d: dict) -> pd.Series:
 # ════════════════════════════════════════════════════════════════════════════
 # 8. VALIDATION against the author's published workbook
 # ════════════════════════════════════════════════════════════════════════════
-def validate_against_reference(decisions: list[dict], ref) -> dict:
+def validate_against_reference(decisions: list[dict], ref, f2r: dict | None = None) -> dict:
+    """Locked months vs the author's current publication (information only).  For a V3-form workbook
+    the bridge needs each lock's LAA sleeve (recorded in the lock) and the published F2R target of
+    that month (f2r = f2r_book(...)); without them the month counts as a mismatch."""
     if not ref or "Core Portfolio" not in ref:
         return {"available": False}
     df = ref["Core Portfolio"]
@@ -1156,10 +1241,13 @@ def validate_against_reference(decisions: list[dict], ref) -> dict:
             diffs.append(float("inf"))
             mism.append({"signal_month": sm, "max_abs_diff": None, "reason": "author rows disagree"})
             continue
-        diff = float((series_from(d["core"]) - ref_w).abs().max())
+        laa = (d.get("sources") or {}).get("sleeves", {}).get("LAA")
+        f2w = (f2r or {}).get(sm)
+        diff = core_vs_author(series_from(d["core"]), ref_w, None if laa is None else series_from(laa),
+                              None if f2w is None else series_from(f2w["w"]))
         diffs.append(diff)
         if diff > 1e-6:
-            mism.append({"signal_month": sm, "max_abs_diff": diff})
+            mism.append({"signal_month": sm, "max_abs_diff": diff if math.isfinite(diff) else None})
     finite = [x for x in diffs if math.isfinite(x)]
     return {"available": True, "months_checked": len(diffs),
             "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
@@ -1195,16 +1283,18 @@ def validate_definition(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off,
             continue
         f2w, _ = f2r_weights(f2r, m, i)
         tfw, tfsrc = tfaa_weights(tfaa or {}, m, i) if CORE_DEFINITION == "v2_0" else (None, None)
-        diff = float((core_from(sl, f2w, tfw) - _author_core(ref, sm)).abs().max())
+        diff = core_vs_author(core_from(sl, f2w, tfw), _author_core(ref, sm), sl["LAA"], f2w)
         diffs.append(diff)
         if diff > 1e-6:
-            mism.append({"signal_month": sm, "max_abs_diff": diff,
+            mism.append({"signal_month": sm, "max_abs_diff": diff if math.isfinite(diff) else None,
                          **({"tfaa": tfsrc} if tfsrc and tfsrc != "TFAA_PUBLISHED" else {})})
     finite = [x for x in diffs if math.isfinite(x)]
     # skipped = author months our engine could not compute (sleeve data too short): they count as
     # unchecked, and a non-empty list keeps the check from reading as complete.
     return {"available": True, "definition": CORE_DEFINITION,
-            "basis": "engine recomputation of the current Core definition vs the author's published Core",
+            "basis": "engine recomputation of the current Core definition vs the author's published Core"
+                     + (f" ({AUTHOR_V3_IDENTITY} through the V3 bridge)" if author_is_v3(ref) else ""),
+            "author_model": AUTHOR_V3_IDENTITY if author_is_v3(ref) else "v2_form",
             "months_checked": len(diffs) + len(skipped), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
             "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:], "skipped": skipped}
 
@@ -1302,6 +1392,9 @@ def run_reference(ref) -> dict:
     """Mirror the author's published workbook (no prices needed)."""
     if not ref:
         raise RuntimeError("reference workbook unavailable")
+    if author_is_v3(ref):
+        raise RuntimeError(f"reference mode mirrors V2-form workbooks only: {AUTHOR_V3_IDENTITY} holds "
+                           f"{AUTHOR_V3_EXTRA}, which the engine universe does not")
     core = ref["Core Portfolio"]
     adapt = ref["Adaptive Portfolio"]
     amap = reference_adaptive(ref)
@@ -1354,7 +1447,7 @@ def diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off, tfaa: di
                 continue
             sl = dict(base, FAA=faa)
             core = core_from(sl, f2w, tfw)
-            ok = float((core - refw).abs().max()) <= 1e-6
+            ok = core_vs_author(core, refw, base["LAA"], f2w) <= 1e-6
             out[v]["checked"] += 1
             out[v]["exact"] += int(ok)
             if not ok:
@@ -1368,7 +1461,55 @@ def _author_core_rows(ref, sm: str) -> pd.DataFrame | None:
     if not ref or "Core Portfolio" not in ref:
         return None
     df = ref["Core Portfolio"]
-    return df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)][UNIVERSE].astype(float)
+    cols = UNIVERSE + (AUTHOR_V3_EXTRA if author_is_v3(ref) else [])
+    return df[(df["Status"] != "PREVIEW") & (df["Signal Month"].astype(str) == sm)][cols].astype(float)
+
+
+def v3_bridge(core: pd.Series, laa: pd.Series | None, f2r: pd.Series | None,
+              author: pd.Series) -> tuple[float, dict | None]:
+    """How far the author's V3 Core row is from our V2 Core under the identified V3 relation.
+    Returns (deviation, implied DF allocation).  deviation <= 1e-6 means: every non-DF asset matches,
+    and what is left on TLT/GLD/DBC(PDBC)/USDU/SPY is exactly one valid DF allocation (15% x
+    40/30/20/10 by rank, assets failing the cash filter moved to SPY).  inf = not reconcilable."""
+    if laa is None or f2r is None:
+        return float("inf"), None
+    ours = [core.reindex(UNIVERSE), laa.reindex(UNIVERSE).fillna(0.0), f2r.reindex(UNIVERSE).fillna(0.0)]
+    if not all(np.isfinite(x.astype(float).to_numpy()).all() for x in ours):
+        return float("inf"), None                         # a NaN of ours never reads as 0
+    idx = UNIVERSE + AUTHOR_V3_EXTRA
+    a = author.reindex(idx).astype(float)
+    if not np.isfinite(a.to_numpy()).all():
+        return float("inf"), None
+    anchor = V3_ANCHORS["LAA"] * laa.reindex(UNIVERSE).fillna(0.0) \
+        + V3_ANCHORS["F2R"] * f2r.reindex(UNIVERSE).fillna(0.0)
+    pred = (V3_SCALE * (core.reindex(UNIVERSE).astype(float) - anchor) + anchor).reindex(idx).fillna(0.0)
+    x = a - pred
+    df_cols = list(DF_ASSETS) + [DF_FALLBACK]
+    off = float(x.drop(df_cols).abs().max())
+    units = x[df_cols] / V3_DF_WEIGHT * 10                  # DF weights in tenths (4,3,2,1 or 0)
+    snap = units.round()
+    dev = max(off, float(((units - snap) * V3_DF_WEIGHT / 10).abs().max()))
+    ranks = sorted(int(snap[k]) for k in DF_ASSETS if snap[k] != 0)
+    valid = (all(snap[k] >= 0 for k in df_cols) and len(set(ranks)) == len(ranks)
+             and set(ranks) <= {round(10 * w) for w in DF_RANK_WEIGHTS} and int(snap.sum()) == 10
+             and np.isfinite(dev))
+    df = {k: round(float(snap[k]) / 10, 1) for k in df_cols if snap[k] > 0}
+    return (dev if valid else float("inf")), (df if valid else None)
+
+
+def _finite_or_none(x: float) -> float | None:
+    return x if math.isfinite(x) else None             # JSON has no Infinity
+
+
+def core_vs_author(core: pd.Series, acore: pd.Series, laa: pd.Series | None = None,
+                   f2r: pd.Series | None = None) -> float:
+    """Max deviation of our Core from the author's row: plain max |diff| for a V2-form row, the V3
+    bridge for a V3-form row (needs our LAA sleeve and F2R target).  Never NaN: a NaN in our Core or
+    the author's row gives inf (a missing LAA/F2R entry is 0 = not held)."""
+    if all(a in acore.index for a in AUTHOR_V3_EXTRA):
+        return v3_bridge(core, laa, f2r, acore)[0]
+    x = (core.reindex(UNIVERSE).astype(float) - acore.reindex(UNIVERSE).astype(float)).to_numpy()
+    return float(np.abs(x).max()) if np.isfinite(x).all() else float("inf")
 
 
 def _author_core_conflict(ref, sm: str) -> bool:
@@ -1515,7 +1656,8 @@ def rebalance_action(live, official: dict) -> dict:
     return out
 
 
-def official_hold_reason(d: dict, ref, sm: str, live: bool) -> str | None:
+def official_hold_reason(d: dict, ref, sm: str, live: bool, laa: pd.Series | None = None,
+                         f2r: pd.Series | None = None) -> str | None:
     """Why this month may not be locked yet (None = complete and verified)."""
     if OFFICIAL_REQUIRES_F2R_PUBLISHED and d["sources"]["f2r"] != "F2R_PUBLISHED":
         return f"F2R official not published ({d['sources']['f2r']})"
@@ -1529,8 +1671,13 @@ def official_hold_reason(d: dict, ref, sm: str, live: bool) -> str | None:
     acore = _author_core(ref, sm)
     if acore is None:
         return "author's Core for this month not published" if OFFICIAL_REQUIRES_AUTHOR_CORE else None
-    diff = float((series_from(d["core"]) - acore).abs().max())
+    diff = core_vs_author(series_from(d["core"]), acore, laa, f2r)
     if diff > 1e-6:
+        if author_is_v3(ref):
+            return (f"Core differs from the author's published Core ({AUTHOR_V3_IDENTITY}, V3 bridge) "
+                    f"by {diff:.4f}" if math.isfinite(diff) else
+                    f"Core differs from the author's published Core ({AUTHOR_V3_IDENTITY}): "
+                    f"not reconcilable through the V3 bridge")
         return f"Core differs from the author's published Core by {diff:.4f}"
     return None
 
@@ -1652,7 +1799,9 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                 raise                                   # live month must succeed (fail closed)
             print(f"[skip] backfill {sm}: {e}")
             continue
-        hold = official_hold_reason(d, ref, sm, live=(kind == "LIVE"))
+        bridge_laa = sleeve_laa(m, i, unrate)[0]
+        bridge_f2r = f2r_weights(f2r, m, i)[0]
+        hold = official_hold_reason(d, ref, sm, live=(kind == "LIVE"), laa=bridge_laa, f2r=bridge_f2r)
         if hold and hold.startswith("Core differs"):
             _event(oev, sm, "CORE_MISMATCH", now_utc, hold)
         if rel is not None and rel["signal_month"] == sm:
@@ -1660,7 +1809,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
             rel["checks"].update({"f2r_source": d["sources"]["f2r"], "tfaa_source": d["sources"].get("tfaa"),
                                   "author_core_published": acore is not None,
                                   "author_core_max_abs_diff": None if acore is None else
-                                  float((series_from(d["core"]) - acore).abs().max())})
+                                  _finite_or_none(core_vs_author(series_from(d["core"]), acore,
+                                                                 bridge_laa, bridge_f2r))})
         if kind == "BACKFILL":
             if hold:
                 flags.append(f"BACKFILL_SKIPPED {sm}: {hold}")
@@ -1781,7 +1931,7 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         "events": events,
     }
     validation = dict(parity)
-    lv = validate_against_reference(history, ref)        # information: locks are never recomputed
+    lv = validate_against_reference(history, ref, f2r)   # information: locks are never recomputed
     validation["locked_vs_author"] = {k: lv.get(k) for k in ("months_checked", "exact_matches", "max_abs_diff")}
     validation["faa_variant"] = FAA_VARIANT
     validation["faa_variant_match"] = diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off,
@@ -1850,7 +2000,8 @@ def main(argv=None):
         print(f"ACTION {payload['action']['code']} {payload['action']['month']}: {payload['action']['message']}")
     v = payload["validation"]
     if v.get("months_checked"):
-        print(f"validation: {v['exact_matches']}/{v['months_checked']} months exact, max diff {v['max_abs_diff']:.2e}")
+        print(f"validation: {v['exact_matches']}/{v['months_checked']} months exact, max diff "
+              f"{'n/a' if v.get('max_abs_diff') is None else format(v['max_abs_diff'], '.2e')}")
 
 
 if __name__ == "__main__":
