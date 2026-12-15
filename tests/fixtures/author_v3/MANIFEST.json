@@ -1,0 +1,42 @@
+{
+ "files": {
+  "author_v2_core.csv": "4b2162fdf07304c892c6514cda7ff7ee273b041cb56726e318ba208fd1216930",
+  "author_v3_adaptive.csv": "18fcd52db2e5089ce6722b38a19a5dd3aa1c9d2ff7bef1dcff2f487c67269de5",
+  "author_v3_core.csv": "5a543a909b1fd4c9b8c8a328545558f4f31332a8b3ae2e3283c4f413108993d1",
+  "author_v3_metadata.csv": "40f2ad42c13a0f138bea200ebe5c25b2738d15a94d26d9c5fd311876319616f3",
+  "f2r_book.json": "bdad5acbd21bc0167ece130ae9e7c31f3ab9dba562b33af92902a997c77af2fd",
+  "tfaa_book.json": "a564a283dd94aa14385d06ecd54de997dbd0cc7dba371ab8d2966e191a049338"
+ },
+ "market": null,
+ "model_identity": "ADAA_INTEGRATED_USD_V3_0",
+ "purpose": "offline fixture of the author's V3.0 publication; see research/author_v3_fixture/build_fixture.py",
+ "sources": {
+  "author_v2": {
+   "sha256": "bd648b514a02afe4cd0f97cb6ac78f19c552ef551489a90259f03ba61883fdba",
+   "sheets_kept": [
+    "Core Portfolio"
+   ],
+   "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/57caa8b0a334bfa3479aecb0aa386377f3b38d53/public/assets/systems/pds/PDS_Portfolio_History_Current_Definition.xlsx"
+  },
+  "author_v3": {
+   "sha256": "70fe92290cad1b58d84e5335cfb7cd376703d808061c9007fdc7dbabc580dc01",
+   "sheets_kept": [
+    "Core Portfolio",
+    "Adaptive Portfolio",
+    "Metadata"
+   ],
+   "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/fee6af3f58206d5d52ce5338cc70139705a112d9/public/assets/systems/pds/PDS_Portfolio_History_Current_Definition.xlsx"
+  },
+  "f2r_state": {
+   "parsed_by": "run_pipeline.f2r_book",
+   "sha256": "ced508f855f5924bb317f95de9b6224896fa71303fa5bccdcc42c3cb3f315e2a",
+   "url": "https://raw.githubusercontent.com/slackquant80/f2r-forecast-to-rank-allocation/7d2cc48aeac924d90dd48024f02e00733af7e8ba/src/dashboard/public_data/f2r_public_state.json"
+  },
+  "tfaa_page": {
+   "parsed_by": "run_pipeline.tfaa_book",
+   "rejected_entries": [],
+   "sha256": "1ceb45613b9da620be0bf6483f41ffc27a217680927d713846a56c5e90403ea2",
+   "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/fee6af3f58206d5d52ce5338cc70139705a112d9/public/assets/systems/rama/index.html"
+  }
+ }
+}
