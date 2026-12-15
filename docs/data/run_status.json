@@ -1,42 +1,24 @@
 {
- "ok": false,
- "action": null,
+ "ok": true,
+ "action": {
+  "code": "FOLLOW_OFFICIAL",
+  "month": "2026-11",
+  "in_force": "2026-11",
+  "reason": null,
+  "message": "공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음."
+ },
  "operator_halt": false,
  "notify": [],
  "notify_pending": [],
- "finished_utc": "2026-12-15T07:33:18Z",
+ "finished_utc": "2026-12-15T07:56:33Z",
  "event": "push",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49488777008",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49492335952",
  "log_tail": [
   "[warn] UNRATE via FRED failed: GET failed: https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE: The read operation timed out",
   "[data] prices 2015-01-02..2026-12-14, UNRATE via BLS (last 2026-11)",
-  "Traceback (most recent call last):",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1847, in <module>",
-  "    sys.exit(main())",
-  "             ^^^^^^",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1831, in main",
-  "    payload, files = run_engine(args.backfill_from, now)",
-  "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1563, in run_engine",
-  "    parity = validate_definition(m, unrate, f2r, tfaa, ref, backfill_from, last_off)",
-  "             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1177, in validate_definition",
-  "    if _author_core_conflict(ref, sm):                    # duplicate author rows that disagree",
-  "       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1366, in _author_core_conflict",
-  "    rows = _author_core_rows(ref, sm)",
-  "           ^^^^^^^^^^^^^^^^^^^^^^^^^^",
-  "  File \"/home/runner/work/pds-lite-quant/pds-lite-quant/run_pipeline.py\", line 1361, in _author_core_rows",
-  "    return df[(df[\"Status\"] != \"PREVIEW\") & (df[\"Signal Month\"].astype(str) == sm)][UNIVERSE].astype(float)",
-  "           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^",
-  "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/frame.py\", line 4336, in __getitem__",
-  "    indexer = self.columns._get_indexer_strict(key, \"columns\")[1]",
-  "              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-  "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/indexes/base.py\", line 6557, in _get_indexer_strict",
-  "    self._raise_if_missing(keyarr, indexer, axis_name)",
-  "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/indexes/base.py\", line 6609, in _raise_if_missing",
-  "    raise KeyError(f\"{not_found} not in index\")",
-  "KeyError: \"['DBC'] not in index\""
+  "[warn] reference workbook unavailable: 'Core Portfolio' lacks UNIVERSE columns ['DBC']",
+  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW', 'REFERENCE_UNAVAILABLE']",
+  "ACTION FOLLOW_OFFICIAL 2026-11: 공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음."
  ],
  "recent": [
   {
@@ -334,6 +316,19 @@
    "new_locks": null,
    "notified": [],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49488777008"
+  },
+  {
+   "at_utc": "2026-12-15T07:56:33+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49492335952"
   }
  ],
  "tfaa_unavailable": {
@@ -353,7 +348,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "e61b5dc319e1f7c764e642b7513276b3f09ff32d",
+  "download_commit": "9bae4d074b1054f7424a6ecff71b91909627a116",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }
