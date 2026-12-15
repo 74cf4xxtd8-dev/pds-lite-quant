@@ -1,7 +1,7 @@
 """Telegram text for the state changes of one run (payload["notify"]); empty when nothing changed.
 
 Sent: waiting started (once per month), author-Core mismatch, official locked, day-10 block,
-manual release / rejection, operator halt.  Not sent: the repeated daily checks of days 1-10 -
+manual release / rejection, operator halt, TFAA page unavailable for two days (and its recovery).  Not sent: the repeated daily checks of days 1-10 -
 those stay in run_status.json ("recent") and official_events.json.  Failures are alerted by the
 workflow itself.
 """
@@ -56,6 +56,12 @@ def _line(e: dict, payload: dict) -> str:
         s += ("\n대기·실행 중인 다른 update-portfolio 실행: 확인 불가" if other is None else
               f"\n대기·실행 중인 다른 update-portfolio 실행: {len(other)}건")
         return s
+    if kind == "TFAA_UNAVAILABLE_PERSISTENT":
+        return (f"⚠️ 원작자 TFAA 페이지를 이틀 넘게 읽지 못하고 있습니다: {detail}\n"
+                f"주소·형식 변경이 의심됩니다. TFAA가 공식이 아니라서 새 잠금은 되지 않습니다. "
+                f"PDS 세션에 확인을 요청하세요(운영 매뉴얼 TFAA_UNAVAILABLE 항목).")
+    if kind == "TFAA_RECOVERED":
+        return f"✅ 원작자 TFAA 페이지를 다시 읽었습니다: {detail}"
     return f"ℹ️ {sm} {kind}: {detail}"
 
 
