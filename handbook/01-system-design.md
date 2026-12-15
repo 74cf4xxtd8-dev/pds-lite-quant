@@ -307,6 +307,8 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 1. 그 달 F2R 출처가 `F2R_PUBLISHED`(`OFFICIAL_REQUIRES_F2R_PUBLISHED=1`, 워크플로가 "1"로 고정).
 2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`, 워크플로가 "1"로 고정). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
 3. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
+   - 원작자 워크북이 V3 형식(2026-12-15~, 모델 `ADAA_INTEGRATED_USD_V3_0`: PDBC·USDU 열)이면 **V3 연결 대조**로 판정한다 [코드: `normalize_reference_workbook`, `v3_bridge`, `core_vs_author`]. 역산한 관계 V3 = 1/4·LAA + 1/10·F2R + 3/20·DF + 10/13·(V2 Core − 1/4·LAA − 1/10·F2R)로 우리 V2 Core에서 원작자 V3 행을 예측해, DF(Defense First) 자산(TLT·GLD·PDBC·USDU·SPY)이 아닌 14종은 1e-6 안에서 같고, 남는 부분이 정확히 DF 한 벌(15% × 순위 40/30/20/10, 현금 필터 탈락분은 SPY)이어야 통과한다. PDBC는 DBC 자리로 읽는다. 잠그는 목표는 여전히 V2 Core다(V3로 매매하지 않음).
+   - 다른 모델 이름의 V3 모양 워크북, 두 시트 형식이 다른 워크북은 '사용 불가'(보류)로 본다. `--mode reference`(워크북 그대로 따라 하기)는 V3 형식을 거부한다.
 4. 운영자 중지가 아님.
 5. 마감 안에 충족(5.3절).
 
