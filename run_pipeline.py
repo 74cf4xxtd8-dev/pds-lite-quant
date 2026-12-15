@@ -110,6 +110,14 @@ V3_SCALE = (1 - sum(V3_ANCHORS.values()) - V3_DF_WEIGHT) / (1 - sum(V3_ANCHORS.v
 DF_ASSETS = ("TLT", "GLD", "DBC", "USDU")          # engine labels (DBC = the author's PDBC)
 DF_FALLBACK = "SPY"
 DF_RANK_WEIGHTS = (0.4, 0.3, 0.2, 0.1)
+# The bridge's 1e-6 tolerance is what separates a one-slot ADM/FAA error (7/78 x 1/6 = 0.014957) from
+# the 0.015 DF grid (4.3e-5 apart).  Keep the author-Core tolerance well below 4e-5.
+# Adaptive under a V3 workbook: the author's Risk Budget is then computed by the author's V3 model.
+# "not_applied" (default until the owner decides, G-05 1): a LIVE lock uses RB = 1.0 and records
+# CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED; the author's V3 value is still shown as a reference.
+# "applied": the author's V3 row is used exactly like a V2 row (source REFERENCE_..._AT_LOCK_V3).
+AUTHOR_V3_ADAPTIVE = "not_applied"
+AUTHOR_V3_ADAPTIVE_POLICIES = ("not_applied", "applied")
 CORE_DEFINITION_TEXT = {
     "v2_0": "Core = ADAA 통합(HAA 15·BAA 11.67·ADM 11.67·FAA 11.67·LAA 25·TFAA 15·F2R 10)",
     "v1_5": "Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4",
@@ -896,9 +904,11 @@ def reference_adaptive(ref: dict | None) -> dict[str, dict]:
     df = ref["Adaptive Portfolio"]
     out = {}
     pri = {"OFFICIAL": 0, "PREVIEW": 1, "HISTORY": 2, "FORWARD_MONITOR": 3}
+    v3 = author_is_v3(ref)
     for _, r in df.sort_values("Status", key=lambda s: s.map(pri)).iterrows():
         key = str(r["Signal Month"]) + ("P" if r["Status"] == "PREVIEW" else "")
-        out.setdefault(key, {"state": r["State"], "rb": float(r["Risk Budget"]), "status": r["Status"]})
+        out.setdefault(key, {"state": r["State"], "rb": float(r["Risk Budget"]), "status": r["Status"],
+                             **({"model": AUTHOR_V3_IDENTITY} if v3 else {})})
     return out
 
 
@@ -1061,6 +1071,12 @@ def adaptive_rule(mode: str, status: str, kind: str, sm: str, ref_adapt: dict,
         return "NORMAL", 1.0, "CORE_DEFAULT_REFERENCE_NOT_PUBLISHED", None
     if reference_row_problems(row):
         return "NORMAL", 1.0, "CORE_DEFAULT_REFERENCE_REJECTED", row
+    if row.get("model") == AUTHOR_V3_IDENTITY:
+        if AUTHOR_V3_ADAPTIVE not in AUTHOR_V3_ADAPTIVE_POLICIES:
+            raise RuntimeError(f"unknown AUTHOR_V3_ADAPTIVE {AUTHOR_V3_ADAPTIVE!r}")
+        if AUTHOR_V3_ADAPTIVE != "applied":
+            return "NORMAL", 1.0, "CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED", row
+        return row["state"], float(row["rb"]), f"REFERENCE_{row['status']}_AT_LOCK_V3", row
     return row["state"], float(row["rb"]), f"REFERENCE_{row['status']}_AT_LOCK", row
 
 
@@ -1456,6 +1472,9 @@ def v3_bridge(core: pd.Series, laa: pd.Series | None, f2r: pd.Series | None,
     40/30/20/10 by rank, assets failing the cash filter moved to SPY).  inf = not reconcilable."""
     if laa is None or f2r is None:
         return float("inf"), None
+    ours = [core.reindex(UNIVERSE), laa.reindex(UNIVERSE).fillna(0.0), f2r.reindex(UNIVERSE).fillna(0.0)]
+    if not all(np.isfinite(x.astype(float).to_numpy()).all() for x in ours):
+        return float("inf"), None                         # a NaN of ours never reads as 0
     idx = UNIVERSE + AUTHOR_V3_EXTRA
     a = author.reindex(idx).astype(float)
     if not np.isfinite(a.to_numpy()).all():
@@ -1484,7 +1503,8 @@ def _finite_or_none(x: float) -> float | None:
 def core_vs_author(core: pd.Series, acore: pd.Series, laa: pd.Series | None = None,
                    f2r: pd.Series | None = None) -> float:
     """Max deviation of our Core from the author's row: plain max |diff| for a V2-form row, the V3
-    bridge for a V3-form row (needs our LAA sleeve and F2R target).  Never NaN (NaN -> inf)."""
+    bridge for a V3-form row (needs our LAA sleeve and F2R target).  Never NaN: a NaN in our Core or
+    the author's row gives inf (a missing LAA/F2R entry is 0 = not held)."""
     if all(a in acore.index for a in AUTHOR_V3_EXTRA):
         return v3_bridge(core, laa, f2r, acore)[0]
     x = (core.reindex(UNIVERSE).astype(float) - acore.reindex(UNIVERSE).astype(float)).to_numpy()
@@ -1979,7 +1999,8 @@ def main(argv=None):
         print(f"ACTION {payload['action']['code']} {payload['action']['month']}: {payload['action']['message']}")
     v = payload["validation"]
     if v.get("months_checked"):
-        print(f"validation: {v['exact_matches']}/{v['months_checked']} months exact, max diff {v['max_abs_diff']:.2e}")
+        print(f"validation: {v['exact_matches']}/{v['months_checked']} months exact, max diff "
+              f"{'n/a' if v.get('max_abs_diff') is None else format(v['max_abs_diff'], '.2e')}")
 
 
 if __name__ == "__main__":

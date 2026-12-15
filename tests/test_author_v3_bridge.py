@@ -157,7 +157,9 @@ def test_bridge_rejects_anything_that_is_not_one_df_allocation(market, df):
     f2r = H.f2r_state(months, official="2026-10")
     core, laa, f2w = _parts(daily, un, f2r, "2026-10")
     dev, implied = NEW.v3_bridge(core, laa, f2w, _v3_row(core, laa, f2w, df))
-    assert dev > 1e-6 and implied is None or dev > 1e-6
+    assert dev > 1e-6
+    if "IEF" not in df:                                       # an off-grid / invalid DF pattern
+        assert dev == float("inf") and implied is None
 
 
 def test_bridge_detects_a_wrong_v2_core(market):
@@ -188,6 +190,12 @@ def test_bridge_fails_closed_on_missing_inputs_and_nan(market):
     a2["QQQ"] = np.nan
     assert NEW.v3_bridge(core, laa, f2w, a2)[0] == float("inf")
     assert NEW.core_vs_author(core, a2, laa, f2w) == float("inf")
+    c2 = core.copy()
+    c2["TLT"] = np.nan                                        # a NaN of ours never reads as 0
+    assert NEW.v3_bridge(c2, laa, f2w, author)[0] == float("inf")
+    l2 = laa.copy()
+    l2["GLD"] = np.nan
+    assert NEW.v3_bridge(core, l2, f2w, author)[0] == float("inf")
     v2row = core.copy()
     v2row["QQQ"] = np.nan                                    # V2 form: NaN no longer reads as a match
     assert NEW.core_vs_author(core, v2row) == float("inf")
@@ -252,3 +260,62 @@ def test_reference_mode_refuses_a_v3_workbook():
     ref = NEW.normalize_reference_workbook(_raw_v3_workbook({("OFFICIAL", "2026-10"): {"BIL": 1.0}}))
     with pytest.raises(RuntimeError, match="V2-form"):
         NEW.run_reference(ref)
+
+
+# ── 5. Adaptive under a V3 workbook (owner decision, default: not applied) ─────
+def _adaptive_v3_ref(daily, un, f2r, state="DEFENSIVE", rb=0.55):
+    ref = _v3_ref(daily, un, f2r, ["2026-10"])
+    a = ref["Adaptive Portfolio"]
+    extra = pd.DataFrame([{"Status": "OFFICIAL", "Signal Month": "2026-10", "Holding Month": "2026-11",
+                           "State": state, "Risk Budget": rb, **{c: 0.0 for c in a.columns
+                                                                 if c not in ("Status", "Signal Month",
+                                                                              "Holding Month", "State",
+                                                                              "Risk Budget")}}])
+    ref["Adaptive Portfolio"] = pd.concat([a, extra], ignore_index=True)
+    return ref
+
+
+def test_v3_adaptive_rb_is_not_applied_by_default(market, tmp_path):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    assert NEW.AUTHOR_V3_ADAPTIVE == "not_applied"
+    p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, _adaptive_v3_ref(daily, un, f2r))
+    last = h[-1]
+    assert last["signal_month"] == "2026-10" and last["state"] == "NORMAL" and last["risk_budget"] == 1.0
+    assert last["sources"]["adaptive"] == "CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED"
+    assert last["sources"]["reference_seen"]["rb"] == 0.55                     # the author's value is recorded
+    assert any("AUTHOR_REFERENCE DEFENSIVE" in f for f in p["flags"])           # and shown
+
+
+def test_v3_adaptive_rb_applied_when_chosen(market, tmp_path, monkeypatch):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    monkeypatch.setattr(NEW, "AUTHOR_V3_ADAPTIVE", "applied")
+    p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, _adaptive_v3_ref(daily, un, f2r))
+    last = h[-1]
+    assert last["state"] == "DEFENSIVE" and last["risk_budget"] == 0.55
+    assert last["sources"]["adaptive"] == "REFERENCE_OFFICIAL_AT_LOCK_V3"
+
+
+def test_v3_adaptive_unknown_policy_fails_closed(market, tmp_path, monkeypatch):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    monkeypatch.setattr(NEW, "AUTHOR_V3_ADAPTIVE", "aplied")
+    with pytest.raises(RuntimeError, match="AUTHOR_V3_ADAPTIVE"):
+        H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, _adaptive_v3_ref(daily, un, f2r))
+
+
+def test_v2_adaptive_rows_are_untouched_by_the_v3_policy(market, tmp_path):
+    daily, un, months = market
+    f2r = H.f2r_state(months, official="2026-10")
+    ref = H.author_workbook(H.default_adaptive_rows(("DEFENSIVE", 0.55)),
+                            H.author_core_rows(daily, un, f2r, ["2026-10"]))
+    _, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, ref)
+    assert h[-1]["risk_budget"] == 0.55 and h[-1]["sources"]["adaptive"] == "REFERENCE_OFFICIAL_AT_LOCK"
+
+
+def test_print_and_dashboard_survive_a_missing_max_diff():
+    html = (H.ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert 'v.max_abs_diff==null?"–"' in html
+    src = (H.ROOT / "run_pipeline.py").read_text(encoding="utf-8")
+    assert "'n/a' if v.get('max_abs_diff') is None" in src
