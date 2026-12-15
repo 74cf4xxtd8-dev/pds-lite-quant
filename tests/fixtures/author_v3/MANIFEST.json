@@ -5,9 +5,18 @@
   "author_v3_core.csv": "5a543a909b1fd4c9b8c8a328545558f4f31332a8b3ae2e3283c4f413108993d1",
   "author_v3_metadata.csv": "40f2ad42c13a0f138bea200ebe5c25b2738d15a94d26d9c5fd311876319616f3",
   "f2r_book.json": "bdad5acbd21bc0167ece130ae9e7c31f3ab9dba562b33af92902a997c77af2fd",
-  "tfaa_book.json": "a564a283dd94aa14385d06ecd54de997dbd0cc7dba371ab8d2966e191a049338"
+  "month_end_prices.csv": "aa485af4d9609dc2187353d4f8eed3adafc8f070535f2a6464d63e5d32d30ba4",
+  "tfaa_book.json": "a564a283dd94aa14385d06ecd54de997dbd0cc7dba371ab8d2966e191a049338",
+  "unrate.csv": "9938f6ae4ae394b0c23f2f092c13b2fffed5d416f161f7f32920a2cc5ea5f1c9"
  },
- "market": null,
+ "market": {
+  "built_by": "CI job v3-fixture-market (branch test/author-v3-fixture, commit 9e34559), annotations decoded",
+  "built_utc": "2026-12-15T14:49:09+00:00",
+  "market_through": "2026-11",
+  "prices_last_close": "2026-12-15",
+  "prices_source": "Yahoo (run_pipeline.fetch_prices, auto_adjust)",
+  "unrate_source": "BLS"
+ },
  "model_identity": "ADAA_INTEGRATED_USD_V3_0",
  "purpose": "offline fixture of the author's V3.0 publication; see research/author_v3_fixture/build_fixture.py",
  "sources": {
