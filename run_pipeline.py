@@ -1808,6 +1808,7 @@ def write_run_result(payload: dict, files: dict, now_utc: datetime) -> None:
         "operator_halt": bool((payload.get("config") or {}).get("operator_halt")),
         "action": payload.get("action"), "notify": payload.get("notify") or [],
         "flags": [f for f in payload.get("flags") or [] if f == "TFAA_UNAVAILABLE"],
+        "tfaa_checked": payload.get("mode") == "engine" and (payload.get("config") or {}).get("core_definition") == "v2_0",
         "new_locks": (payload.get("validation") or {}).get("new_official_locks"),
         "files_written": sorted(Path(p).name for p in files),
         "official": {k: o.get(k) for k in ("signal_month", "holding_month", "state", "risk_budget")},

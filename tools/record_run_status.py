@@ -33,7 +33,7 @@ import lock_manifest  # noqa: E402
 
 RECENT_KEEP = 60
 DATA = Path("docs/data")
-TFAA_ALERT_HOURS = 47          # "two days or more", with an hour of slack for a late scheduled run
+TFAA_ALERT_HOURS = 45          # "two days or more", with slack for late scheduled runs
 ACTIVE = ("in_progress", "queued", "waiting", "pending", "requested")
 
 
@@ -84,7 +84,11 @@ def tfaa_streak_start(prev: dict | None) -> str | None:
     for r in reversed((prev or {}).get("recent") or []):
         if not r.get("ok"):
             continue                                            # a failed run says nothing either way
-        if r.get("tfaa_unavailable") is not True:
+        if "tfaa_unavailable" not in r:
+            break                                               # run from before this feature
+        if r["tfaa_unavailable"] is None:
+            continue                                            # TFAA not checked (reference mode, no result)
+        if r["tfaa_unavailable"] is not True:
             break
         start = r.get("at_utc")
     return start
@@ -99,7 +103,9 @@ def tfaa_persistence(prev: dict | None, unavailable: bool, now_utc: datetime, mo
             events.append({"event": "TFAA_RECOVERED", "signal_month": month,
                            "detail": f"TFAA 페이지를 다시 읽었습니다(장애 시작 {old.get('since')})."})
         return {"since": None, "alerted": False}, events
-    since = tfaa_streak_start(prev) or now_utc.isoformat(timespec="seconds")
+    start = tfaa_streak_start(prev)
+    # "recent" is capped, so the streak start it shows can move forward; the stored since is kept
+    since = (old.get("since") if start and old.get("since") else None) or start or now_utc.isoformat(timespec="seconds")
     alerted = bool(old.get("alerted")) and old.get("since") == since
     if not alerted:
         try:
@@ -122,8 +128,9 @@ def build(prev: dict | None, ok: bool, result: dict | None, log: list[str], even
     last = _last_ok(prev)
     if halt and last and last.get("operator_halt"):             # halt already announced
         notify = [e for e in notify if e.get("event") != "OPERATOR_HALT"]
-    tfaa_state = prev_tfaa = None
-    if ok and result is not None:
+    tfaa_state = None
+    checked = bool(result is not None and result.get("tfaa_checked", True))
+    if ok and checked:
         unavailable = "TFAA_UNAVAILABLE" in (result.get("flags") or [])
         month = (result.get("official") or {}).get("signal_month") or "-"
         tfaa_state, tfaa_events = tfaa_persistence(prev, unavailable, now_utc, month)
@@ -137,7 +144,7 @@ def build(prev: dict | None, ok: bool, result: dict | None, log: list[str], even
     entry = {"at_utc": now_utc.isoformat(timespec="seconds"), "ok": ok, "event": event,
              "action": (action or {}).get("code"), "month": (action or {}).get("month"),
              "reason": (action or {}).get("reason"), "operator_halt": halt if ok else None,
-             "tfaa_unavailable": ("TFAA_UNAVAILABLE" in (result.get("flags") or [])) if result else None,
+             "tfaa_unavailable": ("TFAA_UNAVAILABLE" in (result.get("flags") or [])) if checked else None,
              "new_locks": (result or {}).get("new_locks"),
              "notified": [f"{e['event']} {e['signal_month']}" for e in notify], "run_url": run_url}
     rel = (result or {}).get("manual_release")

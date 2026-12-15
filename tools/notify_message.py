@@ -58,7 +58,7 @@ def _line(e: dict, payload: dict) -> str:
         return s
     if kind == "TFAA_UNAVAILABLE_PERSISTENT":
         return (f"⚠️ 원작자 TFAA 페이지를 이틀 넘게 읽지 못하고 있습니다: {detail}\n"
-                f"주소·형식 변경이 의심됩니다. TFAA가 공식이 아니라서 새 잠금은 되지 않습니다. "
+                f"주소·형식 변경이 의심됩니다. 공식 TFAA를 받지 못해 새 잠금은 되지 않습니다(잠금 기간일 때). "
                 f"PDS 세션에 확인을 요청하세요(운영 매뉴얼 TFAA_UNAVAILABLE 항목).")
     if kind == "TFAA_RECOVERED":
         return f"✅ 원작자 TFAA 페이지를 다시 읽었습니다: {detail}"

@@ -144,7 +144,7 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 | `MANUAL_RELEASE_REJECTED <월>: <사유>` | 수동 해제 거부 | 사유 확인 |
 | `UNRATE_FROM_CACHE` | 실업률을 FRED·BLS에서 못 받아 캐시 사용 | 다음 실행에서 대개 해소. 수동 해제는 거부됨 |
 | `F2R_UNAVAILABLE` | 원작자 F2R JSON 수신 실패 | 잠금 불가. 계속되면 원작자 주소·형식 변경 의심 |
-| `TFAA_UNAVAILABLE` | 원작자 TFAA 대시보드 페이지 수신·해석 실패(v2.0) | 잠금 불가. 계속되면 원작자 페이지 주소·형식(`const D=`, 스키마) 변경 의심 → 코드 수정 PR 필요. 실패가 47시간 이상 이어지면 Telegram에 `TFAA_UNAVAILABLE_PERSISTENT` 알림이 1회 오고, 복구되면 회복 알림이 온다 |
+| `TFAA_UNAVAILABLE` | 원작자 TFAA 대시보드 페이지 수신·해석 실패(v2.0) | 잠금 불가. 계속되면 원작자 페이지 주소·형식(`const D=`, 스키마) 변경 의심 → 코드 수정 PR 필요. 실패가 45시간 이상 이어지면 Telegram에 `TFAA_UNAVAILABLE_PERSISTENT` 알림이 1회 오고, 복구되면 회복 알림이 온다. 예약 실행 때만 확인하므로(28~10일 매일, 그 밖에는 금요일) 월중에는 알림이 최대 일주일 늦을 수 있다 |
 | `TFAA_REJECTED_ENTRIES: …` | TFAA 목표 일부가 형식 검사(합 1, 음수 없음, 유니버스 안)에 실패 | 그 달은 잠금 불가. 원작자 자료 확인 |
 | `REFERENCE_UNAVAILABLE` | 원작자 워크북 수신 실패 | 잠금 불가(원작자 Core 없음) |
 | `REFERENCE_REVISED <월|상태> -> …` | 원작자가 이미 공개한 Adaptive 값을 수정 | 참고. 잠금은 그대로 |
