@@ -1,0 +1,67 @@
+name: df-research
+
+# Research only (Draft PR, not for merge): reproduce the author's V3 Defense First sleeve from
+# public prices.  Runs only on the research/df-* branches, read-only, never writes to the
+# repository, never touches docs/data or update-portfolio.  Results are printed in the job log,
+# the job summary and as notice annotations (readable through the checks API).
+on:
+  push:
+    branches: ["research/df-**"]
+    paths: ["research/df/**", ".github/workflows/df-research.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: df-research-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy yfinance
+      - name: Reproduce DF ranks
+        run: python research/df/df_reproduce.py --fetch --out research-out
+      - name: Publish results as annotations
+        if: always()
+        run: |
+          python - <<'PY'
+          import pathlib
+          out = pathlib.Path("research-out")
+          def emit(title, text, size=3500):
+              parts = [text[i:i + size] for i in range(0, len(text), size)] or [""]
+              for k, p in enumerate(parts, 1):
+                  p = p.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::notice title={title} {k}/{len(parts)}::{p}")
+          for name in ("summary.json", "best_margins.csv"):
+              f = out / name
+              if f.exists():
+                  emit(name, f.read_text(encoding="utf-8"))
+          PY
+      - name: Publish input data as annotations
+        if: always()
+        run: |
+          python - <<'PY'
+          import pathlib
+          out = pathlib.Path("research-out")
+          def emit(title, text, size=3500):
+              parts = [text[i:i + size] for i in range(0, len(text), size)] or [""]
+              for k, p in enumerate(parts, 1):
+                  p = p.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::notice title={title} {k}/{len(parts)}::{p}")
+          for name in ("monthly_closes.csv", "dtb3_monthly.csv"):
+              f = out / name
+              if f.exists():
+                  emit(name, f.read_text(encoding="utf-8"))
+          PY
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '### DF reproduction'; echo '```json'; cat research-out/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
