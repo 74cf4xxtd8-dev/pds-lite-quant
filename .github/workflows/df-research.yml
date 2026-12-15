@@ -26,9 +26,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install pandas numpy yfinance
+      - run: pip install -r requirements.txt
       - name: Reproduce DF ranks
         run: python research/df/df_reproduce.py --fetch --out research-out
+      - name: V3 shadow Core vs author V3 (end to end)
+        if: always()
+        run: python research/df/v3_shadow.py --out research-out
       - name: Publish results as annotations
         if: always()
         run: |
@@ -40,7 +43,7 @@ jobs:
               for k, p in enumerate(parts, 1):
                   p = p.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
                   print(f"::notice title={title} {k}/{len(parts)}::{p}")
-          for name in ("summary.json", "best_margins.csv"):
+          for name in ("summary.json", "v3_shadow_summary.json", "best_margins.csv"):
               f = out / name
               if f.exists():
                   emit(name, f.read_text(encoding="utf-8"))
