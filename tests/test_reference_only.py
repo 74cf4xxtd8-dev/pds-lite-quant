@@ -1349,7 +1349,8 @@ def test_workflow_defaults_and_schedule():
     assert "-k test_live_" in live_cmd             # the live job runs exactly the real-data tests
     assert sorted(n for n in dir(sys.modules[__name__]) if n.startswith("test_live_")) == [
         "test_live_116_months_before_after", "test_live_committed_lock_equals_author_v15_publication",
-        "test_live_new_code_on_the_committed_lock", "test_live_regression_vs_pr_merge_base"]
+        "test_live_new_code_on_the_committed_lock", "test_live_regression_vs_pr_merge_base",
+        "test_live_v3_shadow_matches_author_v3"]
     # the comparison base is pinned once per run and handed to both test jobs
     outs = tw["jobs"]["baseline"]["outputs"]
     assert set(outs) == {"target_sha", "merge_base", "compare_sha", "pipeline_changed", "v10"}
