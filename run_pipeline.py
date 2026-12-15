@@ -113,10 +113,11 @@ DF_RANK_WEIGHTS = (0.4, 0.3, 0.2, 0.1)
 # The bridge's 1e-6 tolerance is what separates a one-slot ADM/FAA error (7/78 x 1/6 = 0.014957) from
 # the 0.015 DF grid (4.3e-5 apart).  Keep the author-Core tolerance well below 4e-5.
 # Adaptive under a V3 workbook: the author's Risk Budget is then computed by the author's V3 model.
-# "not_applied" (default until the owner decides, G-05 1): a LIVE lock uses RB = 1.0 and records
-# CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED; the author's V3 value is still shown as a reference.
-# "applied": the author's V3 row is used exactly like a V2 row (source REFERENCE_..._AT_LOCK_V3).
-AUTHOR_V3_ADAPTIVE = "not_applied"
+# "applied" (owner decision D-V3RB, 2026-12-15, from the January 2027 lock): the author's V3 row is
+# used exactly like a V2 row (source REFERENCE_..._AT_LOCK_V3).
+# "not_applied": a LIVE lock uses RB = 1.0 and records CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED; the
+# author's V3 value is still shown as a reference.
+AUTHOR_V3_ADAPTIVE = "applied"
 AUTHOR_V3_ADAPTIVE_POLICIES = ("not_applied", "applied")
 CORE_DEFINITION_TEXT = {
     "v2_0": "Core = ADAA 통합(HAA 15·BAA 11.67·ADM 11.67·FAA 11.67·LAA 25·TFAA 15·F2R 10)",

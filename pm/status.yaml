@@ -25,7 +25,6 @@ this_week:
   - {task: "저장소 정리 목록 (D-P3) 보고", who: agent, when: "2026-12-10"}
 decisions_pending:
   - {id: D-P3, title: "원격 브랜치·열린 PR #5·#8 정리 (목록은 12-10)", due: 2026-12-13, recommended: "목록대로 정리"}
-  - {id: D-V3RB, title: "원작자 V3 Adaptive RB를 1월 잠금부터 적용할지 (①, PR #34)", due: 2027-01-01, recommended: "적용", default: "적용 안 함(RB 1.0)"}
   - {id: D-PR34, title: "PR #34 원작자 V3 연결 대조 병합 승인 (②)", due: 2027-01-01, recommended: "승인", default: "1월 잠금 BLOCKED, 12월 목표 보유 유지"}
 blocked: []
 risks_top:

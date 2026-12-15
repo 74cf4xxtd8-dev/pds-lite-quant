@@ -262,7 +262,7 @@ def test_reference_mode_refuses_a_v3_workbook():
         NEW.run_reference(ref)
 
 
-# ── 5. Adaptive under a V3 workbook (owner decision, default: not applied) ─────
+# ── 5. Adaptive under a V3 workbook (owner decision D-V3RB 2026-12-15: applied) ─────
 def _adaptive_v3_ref(daily, un, f2r, state="DEFENSIVE", rb=0.55):
     ref = _v3_ref(daily, un, f2r, ["2026-10"])
     a = ref["Adaptive Portfolio"]
@@ -275,10 +275,10 @@ def _adaptive_v3_ref(daily, un, f2r, state="DEFENSIVE", rb=0.55):
     return ref
 
 
-def test_v3_adaptive_rb_is_not_applied_by_default(market, tmp_path):
+def test_v3_adaptive_rb_not_applied_policy(market, tmp_path, monkeypatch):
     daily, un, months = market
     f2r = H.f2r_state(months, official="2026-10")
-    assert NEW.AUTHOR_V3_ADAPTIVE == "not_applied"
+    monkeypatch.setattr(NEW, "AUTHOR_V3_ADAPTIVE", "not_applied")
     p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, _adaptive_v3_ref(daily, un, f2r))
     last = h[-1]
     assert last["signal_month"] == "2026-10" and last["state"] == "NORMAL" and last["risk_budget"] == 1.0
@@ -287,10 +287,10 @@ def test_v3_adaptive_rb_is_not_applied_by_default(market, tmp_path):
     assert any("AUTHOR_REFERENCE DEFENSIVE" in f for f in p["flags"])           # and shown
 
 
-def test_v3_adaptive_rb_applied_when_chosen(market, tmp_path, monkeypatch):
+def test_v3_adaptive_rb_is_applied_by_owner_decision(market, tmp_path):
     daily, un, months = market
     f2r = H.f2r_state(months, official="2026-10")
-    monkeypatch.setattr(NEW, "AUTHOR_V3_ADAPTIVE", "applied")
+    assert NEW.AUTHOR_V3_ADAPTIVE == "applied"                                  # D-V3RB
     p, h, _ = H.run(NEW, "reference_only", NOV3, tmp_path, daily, un, f2r, _adaptive_v3_ref(daily, un, f2r))
     last = h[-1]
     assert last["state"] == "DEFENSIVE" and last["risk_budget"] == 0.55
