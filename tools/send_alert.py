@@ -21,11 +21,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,6 +36,12 @@ import lock_manifest  # noqa: E402
 import notify_message  # noqa: E402
 
 STATUS = Path("docs/data/run_status.json")
+
+
+def _redact(err: str, token: str) -> str:
+    """Error text goes into run_status.json (committed, public repo): never with the bot token in it."""
+    err = re.sub(r"/bot.*?/send", "/bot***/send", err)          # also where an exception shows the URL escaped
+    return err.replace(token, "***") if len(token) >= 8 else err      # (a real bot token is far longer)
 
 
 def telegram(text: str, token: str, chat: str) -> tuple[bool, str]:
@@ -58,11 +66,12 @@ def telegram(text: str, token: str, chat: str) -> tuple[bool, str]:
             err = f"{type(e).__name__}: {e}"[:200]
         if attempt == 0:
             time.sleep(float(os.environ.get("ALERT_RETRY_SECONDS", "5")))
-    return False, err
+    return False, _redact(err, token)
 
 
 def _multipart(fields: dict, filename: str, content: bytes) -> tuple[bytes, str]:
-    boundary = "pdsbackup" + hashlib.sha256(content).hexdigest()[:24]
+    boundary = "pdsbackup" + uuid.uuid4().hex
+    assert boundary.encode() not in content
     out = b""
     for k, v in fields.items():
         out += (f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n').encode()
@@ -79,7 +88,7 @@ def telegram_document(content: bytes, filename: str, caption: str, token: str, c
     for attempt in range(2):
         try:
             req = urllib.request.Request(f"{base}/bot{token}/sendDocument", data=body, headers={"Content-Type": ctype})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=25) as r:
                 reply = json.loads(r.read().decode() or "{}")
             size = ((reply.get("result") or {}).get("document") or {}).get("file_size")
             if reply.get("ok") is True and size == len(content):
@@ -96,7 +105,7 @@ def telegram_document(content: bytes, filename: str, caption: str, token: str, c
             err = f"{type(e).__name__}: {e}"[:200]
         if attempt == 0:
             time.sleep(float(os.environ.get("ALERT_RETRY_SECONDS", "5")))
-    return False, err
+    return False, _redact(err, token)
 
 
 def send_backup_documents(lock: Path, token: str, chat: str, commit: str | None) -> dict:
@@ -112,7 +121,7 @@ def send_backup_documents(lock: Path, token: str, chat: str, commit: str | None)
         if not src.exists():
             continue
         b = src.read_bytes()
-        name = f"{src.stem}_{m['last']}_{short}{src.suffix}"
+        name = re.sub(r"[^A-Za-z0-9_.-]", "_", f"{src.stem}_{m['last']}_{short}{src.suffix}")
         cap = (f"📦 {src.name} · 잠금 {m['months']}개월 {m['first']}~{m['last']} · 데이터 커밋 {short}\n"
                f"SHA-256 {hashlib.sha256(b).hexdigest()}")
         ok, err = telegram_document(b, name, cap, token, chat)
@@ -161,10 +170,10 @@ def main(argv=None) -> int:
     ap.add_argument("--what", choices=["pipeline", "commit"], default="pipeline")
     ap.add_argument("--lock", default=str(lock_manifest.LOCK))
     args = ap.parse_args(argv)
-    path = Path(args.status)
-    status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if args.kind == "backup":
         return manual_backup(Path(args.lock))
+    path = Path(args.status)
+    status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if args.kind == "state":
         payload = notify_message.payload_from_status(status)
         backup = ""
@@ -186,11 +195,17 @@ def main(argv=None) -> int:
         ok, err = telegram(text, token, chat)
         rec = {"kind": args.kind, "status": "sent" if ok else "failed", "error": err or None, "at_utc": now}
         if ok and args.kind == "state" and backup:
-            docs = send_backup_documents(Path(args.lock), token, chat, lock_manifest.head_commit())
+            try:
+                docs = send_backup_documents(Path(args.lock), token, chat, lock_manifest.head_commit())
+            except Exception as e:  # noqa: BLE001  - never lose the "resend" record to an unexpected error
+                docs = {"status": "failed", "files": 0, "errors": [_redact(f"{type(e).__name__}: {e}", token)[:150]]}
             rec["backup_documents"] = docs
             if docs["status"] == "failed":
                 ok, rec["status"], rec["error"] = False, "failed", ("backup documents: " + "; ".join(docs["errors"]))[:300]
-        if not ok and args.kind == "state":
+                # the alert text did arrive: only the new-lock events are sent again (with their files)
+                status["notify_pending"] = [e for e in status.get("notify") or []
+                                            if e.get("event") in lock_manifest.NEW_LOCK_EVENTS]
+        if not ok and args.kind == "state" and "backup_documents" not in rec:
             status["notify_pending"] = status.get("notify") or []
     status["delivery"] = rec
     if path.exists() or rec["status"] == "failed":

@@ -53,6 +53,11 @@ def workdir(tmp_path, notify, lock=lock_bytes()) -> Path:
 def doc_reply(handler, raw, docs):
     """What Telegram's sendDocument answers: ok and the stored size (the sender compares it)."""
     import email
+    if docs_failures:                                      # scripted failure: (HTTP code, JSON reply)
+        code, reply = docs_failures.pop(0)
+        handler.send_response(code); handler.send_header("Content-Type", "application/json"); handler.end_headers()
+        handler.wfile.write(json.dumps(reply).encode())
+        return
     msg = email.message_from_bytes(b"Content-Type: " + handler.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
     part = next(p for p in msg.get_payload() if p.get_param("name", header="content-disposition") == "document")
     content = part.get_payload(decode=True)
@@ -62,9 +67,12 @@ def doc_reply(handler, raw, docs):
     size = len(content) + (docs_size_error.get("delta", 0))
     handler.send_response(200); handler.send_header("Content-Type", "application/json"); handler.end_headers()
     handler.wfile.write(json.dumps({"ok": True, "result": {"document": {"file_size": size}}}).encode())
+    docs[-1]["chat_id"] = next((p.get_payload() for p in msg.get_payload()
+                                if p.get_param("name", header="content-disposition") == "chat_id"), None)
 
 
 docs_size_error: dict = {}
+docs_failures: list = []
 
 
 def server(replies):
@@ -521,7 +529,7 @@ def _with_audit_files(tmp_path):
     return {n: (data / n) for n in ("official_events.json", "manual_releases.json", "reference_adaptive.json")}
 
 
-def _run_alert(tmp_path, monkeypatch, notify, *, argv=None, lock=None, delta=0):
+def _run_alert(tmp_path, monkeypatch, notify, *, argv=None, lock=None, delta=0, failures=()):
     st = workdir(tmp_path, notify, lock if lock is not None else lock_bytes())
     for n, p in _with_audit_files(tmp_path).items():
         p.write_text(json.dumps([{"file": n}]), encoding="utf-8")
@@ -529,11 +537,13 @@ def _run_alert(tmp_path, monkeypatch, notify, *, argv=None, lock=None, delta=0):
     srv, seen = server([(200, {"ok": True})])
     monkeypatch.setenv("TELEGRAM_API", f"http://127.0.0.1:{srv.server_port}")
     docs_size_error["delta"] = delta
+    docs_failures[:] = list(failures)
     try:
         code = SA.main(argv or ["state", "--status", str(st), "--pages", "https://p/"])
     finally:
         srv.shutdown()
         docs_size_error.clear()
+        docs_failures.clear()
     return code, seen, srv.docs, json.loads(st.read_text(encoding="utf-8"))
 
 
@@ -591,3 +601,62 @@ def test_lock_backup_workflow_is_manual_and_read_only():
     run = "\n".join(s.get("run", "") for s in job["steps"])
     assert "send_alert.py backup" in run and "git push" not in run and "git commit" not in run
     assert job["env"]["TG_TOKEN"] == "${{ secrets.TELEGRAM_TOKEN }}"
+
+
+@pytest.mark.parametrize("failures", [
+    [(500, {"ok": False, "description": "boom"})] * 2,                         # HTTP 5xx, also on the retry
+    [(200, {"ok": False, "description": "Forbidden: bot was blocked"})] * 2,  # ok=false
+])
+def test_backup_file_rejected_by_telegram_is_reported_and_resent_only_for_new_locks(tmp_path, monkeypatch, alert_env, failures):
+    notify = [{"signal_month": "2026-11", "event": "LOCKED", "detail": "x"},
+              {"signal_month": "2026-12", "event": "PENDING", "detail": "y"}]
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, notify, failures=failures)
+    assert code == 3 and st["delivery"]["status"] == "failed"
+    assert st["delivery"]["error"].startswith("backup documents: official_history.json:")
+    assert len(docs) == 3 and st["delivery"]["backup_documents"]["files"] == 3 and len(st["delivery"]["backup_documents"]["errors"]) == 1
+    # the alert text arrived: only the new-lock event is sent again, not the unrelated one
+    assert [e["event"] for e in st["notify_pending"]] == ["LOCKED"]
+
+
+def test_alert_text_failure_sends_no_files_and_keeps_everything_pending(tmp_path, monkeypatch, alert_env):
+    st = workdir(tmp_path, LOCKED)
+    monkeypatch.chdir(tmp_path)
+    srv, seen = server([(500, {"ok": False})] * 2)
+    monkeypatch.setenv("TELEGRAM_API", f"http://127.0.0.1:{srv.server_port}")
+    try:
+        assert SA.main(["state", "--status", str(st), "--pages", "https://p/"]) == 3
+    finally:
+        srv.shutdown()
+    rec = json.loads(st.read_text(encoding="utf-8"))
+    assert srv.docs == [] and rec["notify_pending"] == LOCKED and "backup_documents" not in rec["delivery"]
+
+
+def test_resent_new_lock_sends_the_files_again_and_uses_the_right_chat(tmp_path, monkeypatch, alert_env):
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, [dict(LOCKED[0], resend=True)])
+    assert code == 0 and len(docs) == 4 and {d["chat_id"] for d in docs} == {"c"}
+
+
+def test_token_is_never_written_to_the_recorded_error(tmp_path, monkeypatch, alert_env):
+    monkeypatch.setenv("TG_TOKEN", "SECRET12\nTOKEN34")           # a secret with a control character breaks the URL
+    code, seen, docs, st = _run_alert(tmp_path, monkeypatch, LOCKED)
+    assert code == 3 and "SECRET" not in json.dumps(st) and "TOKEN" not in json.dumps(st["delivery"]["error"] or "")
+
+
+def test_manual_backup_ignores_a_damaged_status_file(tmp_path, monkeypatch, alert_env, capsys):
+    st = workdir(tmp_path, [])
+    st.write_text("{broken", encoding="utf-8")
+    code, seen, docs, _ = _run_alert_no_status(tmp_path, monkeypatch)
+    assert code == 0 and len(docs) == 4
+
+
+def _run_alert_no_status(tmp_path, monkeypatch):
+    for n, p in _with_audit_files(tmp_path).items():
+        p.write_text("[]", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    srv, seen = server([(200, {"ok": True})])
+    monkeypatch.setenv("TELEGRAM_API", f"http://127.0.0.1:{srv.server_port}")
+    try:
+        code = SA.main(["backup", "--status", str(tmp_path / "docs" / "data" / "run_status.json")])
+    finally:
+        srv.shutdown()
+    return code, seen, srv.docs, None
