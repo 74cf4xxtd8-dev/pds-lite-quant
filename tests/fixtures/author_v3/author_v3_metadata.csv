@@ -1,0 +1,17 @@
+Field,Value
+Core definition,Current PDS Core definition applied consistently across reconstructed target history
+Core claim boundary,CURRENT_DEFINITION_RECONSTRUCTION
+Core signal period,2017-05 to 2026-10
+Adaptive target period,2021-04 to 2026-10
+Adaptive claim boundary,SOURCE_QUALIFIED_PARENT_AWARE_RECONSTRUCTION_NOT_AS_ISSUED
+50:50 target period,2021-04 to 2026-10
+50:50 claim boundary,MONITORING_TARGET_ONLY_NOT_NETTED_TRADING
+Universe order,"QQQ, SPY, IWM, EEM, EFA, EWY, VGK, AGG, TIP, IEF, TLT, LQD, VNQ, GLD, HYG, SHY, BIL, PDBC, USDU"
+Preview policy,"PREVIEW is prospective target-only, excluded from performance, and appears only when an aligned Preview is available"
+Official policy,OFFICIAL is included only when a current target is available; stale Adaptive targets are never carried forward
+Adaptive Risk Budget,Fraction of the Core target retained by the fixed Adaptive policy; residual allocation is held in BIL; where all Core assets are BIL the risk budget is not identifiable from targets alone
+Workbook purpose,Fixed-universe target and asset-class history for monitoring; not a historical live-policy claim
+Model identity,ADAA_INTEGRATED_USD_V3_0
+Authority,SHADOW_ONLY
+Source candidate,28eefb2e0180c771c7a228abf6726aef69a402de3794238b0b70ba3b0741ef1a
+Market through,2026-12-14
