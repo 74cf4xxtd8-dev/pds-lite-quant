@@ -254,6 +254,7 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 | `docs/data/manual_releases.json` | 파이프라인 | 성공한 운영 실행 | 추가 전용 수동 해제 기록 | 0건 |
 | `docs/data/unrate_cache.csv` | 파이프라인 | 실업률 수집 성공 시 | 실업률 캐시 | 2013-01~2026-10 |
 | `docs/data/run_status.json` | `record_run_status.py`, `send_alert.py` | **매 실행**(성공·실패·중지) | 최근 실행 상태, 최근 60회 기록 | ok, FOLLOW_OFFICIAL |
+| `docs/data/author_watch.json` | `tools/author_watch.py` | 파이프라인이 성공한 실행(중지 제외), 커밋은 7.4절 전체 커밋일 때만 | **원작자 공개물 감시 기록(참고용).** `events`·`first_seen`은 추가 전용, `latest`·`recent`(최근 60회)는 매번 새로 씀. 파이프라인은 읽지 않는다 | 병합 뒤 첫 실행에서 생김 |
 | `run_result.json` | 파이프라인 | 성공 시 | 이번 실행 결과(워크플로 전달용) | 커밋 안 함, 아티팩트에만 |
 | `release_auth.json` | `release_auth.py` | 수동 해제 요청 시 | 요청자·승인 정보 | 커밋 안 함 |
 | `run.log` | 워크플로 | 매 실행 | 실행 로그 | 커밋 안 함 |
@@ -276,6 +277,21 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 | `validation` | **현재 정의 재계산 vs 원작자 공개 Core**(`validate_definition`: `definition`, `months_checked`, `exact_matches`, `max_abs_diff`, `mismatches`), 잠금 기록과 원작자 값 비교(`locked_vs_author`, 참고), FAA 변형 진단, `new_official_locks` |
 | `reference` | 원작자 Adaptive 참고값(공식 달·Preview·대기 달) |
 | `unlocked_gaps`, `official_events`(최근 12), `notify`, `manual_release`, `config` | 운영 정보 |
+
+#### `author_watch.json` (원작자 공개물 감시, 참고용)
+원작자 공개물 세 가지(워크북·F2R 공개 상태·TFAA 페이지)가 "아직 안 나옴", "멈춤 의심", "방식 변경" 중 어디에 해당하는지 기록한다(G-06 자립 진단 질문 2, 8장 미해결 과제 12). **잠금 판정과 분리돼 있다**: 파이프라인 다음 단계에서 따로 돌고(`continue-on-error`), `run_pipeline.py`는 이 파일을 읽지 않으며, 오류가 나면 아무것도 쓰지 않고 이전 기록을 둔다. 잠금·목표 비중·보류·알림은 바뀌지 않는다.
+- 기대 신호월 = 지난 달(달력 기준). 원작자별 상태: `PUBLISHED`(나옴), `NOT_YET`(10일 22:00 UTC 마감 전), `LATE`(마감 지남, 그 파일 경로에 월말 뒤 커밋이 있거나 커밋 기록 확인 불가), `STALL_SUSPECT`(마감 지남 + 월말 뒤 그 경로 커밋 없음, 또는 2개월 이상 밀림), `UNREACHABLE`(받을 수 없음, `unreachable_since`), `FORMAT_CHANGED`(받았지만 읽을 수 없음).
+  - 세 파일 모두 원작자 자동화가 갱신하는 Preview 내용도 담고 있다. 그래서 `LATE`는 "이번 달 값이 곧 나온다"가 아니라 "파일은 아직 갱신되고 있다"는 뜻이고, `STALL_SUSPECT`는 "그 파일 갱신 자체가 멈췄다"는 뜻이다.
+- 사건(`events`, 추가 전용):
+  - `STATUS_CHANGED`: 상태가 바뀜. 매달 되풀이되는 `PUBLISHED`↔`NOT_YET`은 사건으로 남기지 않는다(공개 시각은 `first_seen`에 있다).
+  - `DEFINITION_CHANGED`: 워크북 Metadata `Model identity`·`Authority`·`Universe order`·`Core definition`·시트·열, F2R `schema_version`·규칙·최상위 키, TFAA 스키마·정책 목록이 바뀜.
+  - `POLICY_FILES_CHANGED`: 원작자 `scripts/*-policy.json` 목록·blob이 바뀜.
+  - `HISTORY_REWRITTEN`: 이미 공개된 달의 행이 1e-6보다 크게 바뀌었거나(시트·달별 요약값으로 비교) 사라짐. 새로 나타난 행(예: Core보다 며칠 늦게 나오는 Adaptive 행)은 재작성이 아니다. TFAA는 읽는 쪽이 하루씩 달을 빼는 경우가 있어 "사라짐"은 세지 않는다.
+- 끊긴 동안(`UNREACHABLE`·`FORMAT_CHANGED`)은 마지막으로 읽은 값을 `last_good`에 두고, 다시 읽히면 그것과 비교한다. 끊긴 사이의 정의 변경·재작성도 기록된다.
+- `first_seen`: 달마다 이 감시가 처음 본 시각(공개 지연 기록). 두 달이 한꺼번에 나오면 둘 다 적는다. `baseline_at_utc`와 같은 값은 감시를 시작할 때 이미 나와 있던 달이다.
+- 커밋 기록·정책 파일은 GitHub API(`GH_TOKEN`, 워크플로가 `github.token`으로 넣음)로 읽는다. 실패하면 `null`로 두고 사건을 만들지 않는다.
+- 네트워크는 호출당 15초, 전체 100초. 시간이 다 되면 남은 원작자는 `UNREACHABLE`로 적고 저장한다. 오류로 기록을 건너뛰면 Actions 경고(`::warning::`)를 남긴다.
+- 추가 전용은 이 도구가 실행마다 직전 기록과 비교해 지킨다. 커밋된 파일을 CI가 따로 검사하지는 않는다(다른 `docs/data` 파일처럼 PR로는 바꿀 수 없다: lock-guard).
 
 #### `run_status.json`
 `ok`, `action`, `operator_halt`, `notify`(이번 실행에서 알릴 사건), `notify_pending`(전달 실패로 미뤄진 알림), `finished_utc`, `event`(트리거), `run_url`, `log_tail`(마지막 40줄), `recent[]`(최근 60회: 시각, 성공 여부, action, 사유, 신규 잠금 수, `notified`, 실행 URL), 중지 때 `halt_report`, 알림을 시도했으면 `delivery`.
@@ -472,6 +488,7 @@ flowchart TD
 | 2 | checkout, setup-python 3.12, Install | 항상 | `pip install -r requirements.txt` |
 | 3 | Release authorization | `release_month` 입력 시 | `release_auth.py` → `release_auth.json` |
 | 4 | Run pipeline | 항상 | `python run_pipeline.py --mode <mode>`. 환경: `ADAPTIVE_MODE`(기본 reference_only), `OFFICIAL_REQUIRES_*`="1" 고정, 해제 입력, `PDS_HALT`(저장소 변수) |
+| 4b | Author publication watch | 4 성공 | `tools/author_watch.py --summary` → `docs/data/author_watch.json`(4.3절). `continue-on-error`, 3분 제한, `PDS_HALT`면 아무것도 안 함. 실패해도 작업은 실패하지 않는다 |
 | 5 | Record run status | 항상 | `run_status.json` 작성. 출력 `action`, `notify`, `halt` |
 | 6 | Validation summary | 항상 | Actions 작업 요약에 결과 표시 |
 | 7 | Commit if changed | `commit` 입력이 false가 아니면 항상 | 7.4절 규칙으로 커밋·push |
@@ -594,7 +611,7 @@ flowchart TD
 - 대시보드 미국 탭 문구의 "첫 미국 거래일 종가 근처 체결 가정"은 이 운영 규칙과 맞지 않는다(③ 7장).
 
 ### 9.3 외부 의존
-- 원작자 공개: F2R JSON·워크북의 공개 시각, 형식, 지속 여부. 형식이 바뀌면 수집이 실패하거나 매달 BLOCKED가 될 수 있다(안전 쪽 실패). 원작자는 기계가독 공개물에서 Adaptive 상태를 비공개로 표시한다 [원작자].
+- 원작자 공개: F2R JSON·워크북의 공개 시각, 형식, 지속 여부. 형식이 바뀌면 수집이 실패하거나 매달 BLOCKED가 될 수 있다(안전 쪽 실패). 공개 지연·멈춤·방식 변경은 `author_watch.json`(4.3절)에 따로 기록한다(참고용, 잠금과 무관). 원작자는 기계가독 공개물에서 Adaptive 상태를 비공개로 표시한다 [원작자].
 - Yahoo(yfinance 비공식 API), FRED/BLS, GitHub Actions 예약, Pages, CDN.
 - GitHub는 공개 저장소에 60일간 활동이 없으면 예약 워크플로를 끌 수 있다. 봇 커밋이 계속 생기므로 해당 가능성은 낮다고 보지만 [추정], 꺼지면 메일이 온다.
 
