@@ -324,6 +324,7 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`, 워크플로가 "1"로 고정). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
 3. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
    - 원작자 워크북이 V3 형식(2026-12-15~, 모델 `ADAA_INTEGRATED_USD_V3_0`: PDBC·USDU 열)이면 **V3 연결 대조**로 판정한다 [코드: `normalize_reference_workbook`, `v3_bridge`, `core_vs_author`]. 역산한 관계 V3 = 1/4·LAA + 1/10·F2R + 3/20·DF + 10/13·(V2 Core − 1/4·LAA − 1/10·F2R)로 우리 V2 Core에서 원작자 V3 행을 예측해, DF(Defense First) 자산(TLT·GLD·PDBC·USDU·SPY)이 아닌 14종은 1e-6 안에서 같고, 남는 부분이 정확히 DF 한 벌(15% × 순위 40/30/20/10, 현금 필터 탈락분은 SPY)이어야 통과한다. PDBC는 DBC 자리로 읽는다. 잠그는 목표는 여전히 V2 Core다(V3로 매매하지 않음).
+   - **V3 그림자(정보용)**: 엔진은 우리 V2 슬리브 + 시세로 계산한 DF로 원작자 V3 Core도 다시 계산해 `validation.v3_shadow`에 싣는다(전 달 대조 결과, 최신 달 V3 Core·DF·V2 대비 편도 차이). 잠금 판정·목표·플래그에는 쓰지 않으며 PDBC·USDU 내려받기가 실패해도 엔진은 그대로 돈다 [코드: `v3_shadow`, `sleeve_df`; 변경 이력 ③ 3.7절].
    - 다른 모델 이름의 V3 모양 워크북, 두 시트 형식이 다른 워크북은 '사용 불가'(보류)로 본다. `--mode reference`(워크북 그대로 따라 하기)는 V3 형식을 거부한다.
 4. 운영자 중지가 아님.
 5. 마감 안에 충족(5.3절).
@@ -567,6 +568,7 @@ flowchart TD
 | 화면 | `test_payload_keeps_every_field_the_dashboard_reads`, `test_preview_notes_are_scoped_to_the_preview`, `test_dashboard_flag_view_per_tab`(node로 화면 함수 실행) |
 | 회귀·롤백 | `test_regression_vs_pr_merge_base_offline`(참고), `test_rollback_compare_detects_every_change`, `test_rollback_to_the_pr_target_keeps_every_lock`(조건부) |
 | 실데이터(`PDS_LIVE_TEST=1`) | `test_live_new_code_on_the_committed_lock`(필수: 116/116, 잠금 바이트 동일. v2.0 정의 일치(≥115개월)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)으로 항상 확인. 현재 워크북을 엔진과 비교할 수 없을 때는 알려진 사유(V3.0, DBC 열 없음)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·직전 공식 유지를 확인. 다음 달 최종 확인 시각(예: 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패. 다운로드 실패나 다른 사유는 실패), `test_live_regression_vs_pr_merge_base`(참고) |
+| V3 그림자(정보용) | `tests/test_v3_shadow.py`(DF 규칙 3가지, 브리지 일치, 원작자 V3 일치·불일치 탐지, 실패 내성, 그림자 유무와 무관한 잠금·목표), 실데이터 `test_live_v3_shadow_matches_author_v3`(원작자 V3면 ≥115개월 전부 일치) |
 | v1.0 옵션 | `test_116_months_core_identical_before_after`, `test_diagnostic_mode_reproduces_base_exactly`, `test_rollback_base_code_reads_new_outputs`, `test_rollback_dry_run_flags_a_gap_fill`, `test_rollback_dry_run_clean_case`, `test_rollback_base_code_after_a_blocked_month`, `test_live_116_months_before_after` |
 
 `tests/test_equivalence.py`(4개): 엔진 불변식(합 1·음수 없음·1/2400 격자·RB 범위)과 IRP 상한은 기본으로 돈다. 원작자 Python 코드와의 슬리브 비교(`ADAA_REPO`)와 워크북 항등식(`PDS_XLSX`)은 환경변수가 있을 때만 돌고, 없으면 메시지만 출력하고 통과로 끝난다.

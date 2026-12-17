@@ -110,6 +110,15 @@ V3_SCALE = (1 - sum(V3_ANCHORS.values()) - V3_DF_WEIGHT) / (1 - sum(V3_ANCHORS.v
 DF_ASSETS = ("TLT", "GLD", "DBC", "USDU")          # engine labels (DBC = the author's PDBC)
 DF_FALLBACK = "SPY"
 DF_RANK_WEIGHTS = (0.4, 0.3, 0.2, 0.1)
+# V3 shadow (information only, never traded, never locked): the author's V3 Core recomputed from our
+# V2 sleeves + the Defense First sleeve from prices.  DF rule reproduced 115/115 months
+# (pm/reports/2026-12_DF규칙_시세재현.md): score = mean of 1/3/6/12-month month-end returns over
+# TLT/GLD/PDBC/USDU, ranks 40/30/20/10, an asset scoring <= BIL's same score goes to SPY.
+# PDBC/USDU prices come from a separate download; any failure only marks the shadow unavailable.
+V3_SHADOW = os.environ.get("V3_SHADOW", "on")          # "off" skips the extra download
+V3_SHADOW_TICKERS = ["PDBC", "USDU"]
+DF_LOOKBACKS = (1, 3, 6, 12)
+DF_CASH = "BIL"
 # The bridge's 1e-6 tolerance is what separates a one-slot ADM/FAA error (7/78 x 1/6 = 0.014957) from
 # the 0.015 DF grid (4.3e-5 apart).  Keep the author-Core tolerance well below 4e-5.
 # Adaptive under a V3 workbook: the author's Risk Budget is then computed by the author's V3 model.
@@ -1512,6 +1521,111 @@ def core_vs_author(core: pd.Series, acore: pd.Series, laa: pd.Series | None = No
     return float(np.abs(x).max()) if np.isfinite(x).all() else float("inf")
 
 
+def fetch_v3_extra_prices(start: str = PRICE_START) -> pd.DataFrame | None:
+    """Daily adjusted closes of PDBC and USDU for the V3 shadow.  Never raises: None = unavailable."""
+    if V3_SHADOW != "on":
+        return None
+    try:
+        import yfinance as yf
+        raw = yf.download(V3_SHADOW_TICKERS, start=start, auto_adjust=True, progress=False,
+                          threads=False, group_by="column")
+        px = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+        px = px[V3_SHADOW_TICKERS].sort_index()
+        px.index = pd.to_datetime(px.index).tz_localize(None)
+        px = px.dropna(how="all")
+        return px if len(px) >= 300 else None
+    except Exception as e:  # noqa: BLE001
+        print(f"[v3-shadow] PDBC/USDU download failed: {e}")
+        return None
+
+
+def df_frame(m: pd.DataFrame, extra: pd.DataFrame) -> pd.DataFrame:
+    """Month-end closes of the DF assets in engine labels (DBC column = PDBC prices) plus BIL/SPY."""
+    e = month_end_frame(extra)
+    out = pd.DataFrame({"TLT": m["TLT"], "GLD": m["GLD"], DF_CASH: m[DF_CASH], DF_FALLBACK: m[DF_FALLBACK]})
+    out["DBC"] = e["PDBC"].reindex(out.index)
+    out["USDU"] = e["USDU"].reindex(out.index)
+    return out
+
+
+def sleeve_df(dm: pd.DataFrame, i: int) -> pd.Series | None:
+    """Defense First allocation (engine labels) at row i of df_frame(); None if any input is missing."""
+    if i < max(DF_LOOKBACKS):
+        return None
+    cols = list(DF_ASSETS) + [DF_CASH]
+    now = dm.iloc[i][cols].astype(float)
+    score = sum(now / dm.iloc[i - k][cols].astype(float) - 1 for k in DF_LOOKBACKS) / len(DF_LOOKBACKS)
+    if not np.isfinite(score.to_numpy()).all():
+        return None
+    w = pd.Series(0.0, index=list(DF_ASSETS) + [DF_FALLBACK])
+    order = score[list(DF_ASSETS)].sort_values(ascending=False, kind="stable").index
+    for a, wt in zip(order, DF_RANK_WEIGHTS):
+        w[a if score[a] > score[DF_CASH] else DF_FALLBACK] += wt
+    return w
+
+
+def v3_core_from(core: pd.Series, laa: pd.Series, f2r: pd.Series, df: pd.Series) -> pd.Series:
+    """The V3 Core (engine labels + USDU) from our V2 Core, LAA sleeve, F2R target and DF sleeve."""
+    idx = UNIVERSE + AUTHOR_V3_EXTRA
+    anchor = V3_ANCHORS["LAA"] * laa.reindex(UNIVERSE).fillna(0.0) \
+        + V3_ANCHORS["F2R"] * f2r.reindex(UNIVERSE).fillna(0.0)
+    base = (V3_SCALE * (core.reindex(UNIVERSE).astype(float) - anchor) + anchor).reindex(idx).fillna(0.0)
+    return base + V3_DF_WEIGHT * df.reindex(idx).fillna(0.0)
+
+
+def v3_shadow(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off, extra) -> dict:
+    """Information only: recompute the V3 Core for every complete month, compare with the author's
+    V3 rows (when the workbook is V3) and show the latest one.  Never raises and never feeds a lock,
+    a target, a flag or the author-Core checks."""
+    try:
+        if extra is None:
+            return {"available": False, "reason": "PDBC/USDU prices unavailable"}
+        dm = df_frame(m, extra)
+        is_v3 = bool(ref) and author_is_v3(ref)
+        diffs, mism, latest = [], [], None
+        for p in m.index:
+            sm = str(p)
+            if sm < backfill_from or p > last_off:
+                continue
+            i = m.index.get_loc(p)
+            dfw = sleeve_df(dm, i)
+            if dfw is None:
+                continue
+            try:
+                _, sl, _ = adaa_weights(m, i, unrate)
+            except RuntimeError:
+                continue
+            f2w, _ = f2r_weights(f2r, m, i)
+            tfw, _ = tfaa_weights(tfaa or {}, m, i)
+            core = core_from(sl, f2w, tfw, "v2_0")
+            v3 = v3_core_from(core, sl["LAA"], f2w, dfw)
+            latest = (sm, v3, core, dfw)
+            if is_v3:
+                a = _author_core(ref, sm)
+                if a is None:
+                    continue
+                d = float((v3 - a.reindex(v3.index).astype(float)).abs().max())
+                d = d if math.isfinite(d) else float("inf")
+                diffs.append(d)
+                if d > 1e-6:
+                    mism.append({"signal_month": sm, "max_abs_diff": _finite_or_none(d)})
+        if latest is None:
+            return {"available": False, "reason": "no complete month"}
+        sm, v3, core, dfw = latest
+        finite = [x for x in diffs if math.isfinite(x)]
+        return {"available": True, "basis": "V2 sleeves + Defense First from prices (information only)",
+                "author_model": AUTHOR_V3_IDENTITY if is_v3 else "v2_form",
+                "months_checked": len(diffs), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
+                "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:],
+                "latest": {"signal_month": sm,
+                           "core_v3": {k: round(float(v), 10) for k, v in v3.items() if abs(v) > 1e-12},
+                           "df": {k: round(float(v), 10) for k, v in dfw.items() if v > 0},
+                           "one_way_vs_v2": round(float((v3 - core.reindex(v3.index).fillna(0.0))
+                                                         .abs().sum() / 2), 10)}}
+    except Exception as e:  # noqa: BLE001  (a shadow error must never stop the engine)
+        return {"available": False, "reason": f"error: {type(e).__name__}: {e}"[:300]}
+
+
 def _author_core_conflict(ref, sm: str) -> bool:
     """True if the author's workbook has more than one non-preview Core row for sm and they differ."""
     rows = _author_core_rows(ref, sm)
@@ -1937,6 +2051,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
     validation["faa_variant_match"] = diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off,
                                                             tfaa=tfaa)
     validation["new_official_locks"] = n_new
+    validation["v3_shadow"] = v3_shadow(m, unrate, f2r, tfaa, ref, backfill_from, last_off,
+                                        fetch_v3_extra_prices())   # information only
     scoped["run"] = [f for f in flags if f not in block_flags]   # run-level: apply to both tabs
     payload = build_payload(history, preview, validation, "engine", str(daily.index[-1].date()), flags,
                             reference=reference)
