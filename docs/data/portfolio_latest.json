@@ -2,16 +2,12 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-15T10:06:39+00:00",
- "generated_at_kst": "2026-12-15 19:06 KST",
- "market_asof": "2026-12-14",
+ "generated_at_utc": "2026-12-17T00:26:16+00:00",
+ "generated_at_kst": "2026-12-17 09:26 KST",
+ "market_asof": "2026-12-16",
  "flags": [
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW",
-  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187",
-  "REFERENCE_REVISED 2026-02|HISTORY -> DEFENSIVE 0.5500",
-  "REFERENCE_REVISED 2024-09|HISTORY -> NORMAL 1.0000"
+  "2026-12: TFAA_PREVIEW"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -827,7 +823,7 @@
    "adaptive": "CORE_DEFAULT_PREVIEW",
    "adaptive_mode": "reference_only",
    "unrate_carried": false,
-   "asof": "2026-12-14",
+   "asof": "2026-12-16",
    "reference_seen": {
     "status": "PREVIEW",
     "state": "NORMAL",
@@ -835,20 +831,15 @@
     "problems": []
    },
    "proxy": {
-    "state": "DEFENSIVE",
-    "rb": 0.9459692748970444,
-    "sigma": 0.105712,
-    "vol_budget": 0.945969,
-    "trend12_excess": -0.004131
+    "state": "NORMAL",
+    "rb": 1.0,
+    "sigma": 0.085846,
+    "vol_budget": 1.0,
+    "trend12_excess": -0.006176
    },
    "sleeves": {
     "HAA": {
-     "EFA": 0.166667,
-     "EWY": 0.166667,
-     "DBC": 0.166667,
-     "IEF": 0.166667,
-     "TLT": 0.166667,
-     "VNQ": 0.166667
+     "BIL": 1.0
     },
     "BAA": {
      "BIL": 1.0
@@ -861,11 +852,10 @@
      "BIL": 0.333333
     },
     "FAA": {
-     "TIP": 0.166667,
      "DBC": 0.166667,
      "TLT": 0.166667,
      "VNQ": 0.166667,
-     "BIL": 0.333333
+     "BIL": 0.5
     },
     "LAA": {
      "QQQ": 0.25,
@@ -887,31 +877,23 @@
     "VNQ": 0.04997
    }
   },
-  "turnover_one_way": 0.35833333335,
-  "est_cost": 0.0007166666667,
+  "turnover_one_way": 0.20179799565,
+  "est_cost": 0.0004035959913,
   "us": [
    {
     "ticker": "BIL",
     "name": "T-Bill 1-3M",
-    "core": 0.1944444444,
-    "adaptive": 0.1944444444,
-    "delta": -0.3388888889,
+    "core": 0.3638888889,
+    "adaptive": 0.3638888889,
+    "delta": -0.1694444444,
     "class": "Cash"
    },
    {
     "ticker": "IEF",
     "name": "UST 7-10Y",
-    "core": 0.125,
-    "adaptive": 0.125,
-    "delta": 0.0625,
-    "class": "Fixed Income"
-   },
-   {
-    "ticker": "TLT",
-    "name": "UST 20Y+",
-    "core": 0.0992738384,
-    "adaptive": 0.0992738384,
-    "delta": 0.0992738384,
+    "core": 0.1,
+    "adaptive": 0.1,
+    "delta": 0.037500000000000006,
     "class": "Fixed Income"
    },
    {
@@ -923,20 +905,12 @@
     "class": "Equity"
    },
    {
-    "ticker": "VNQ",
-    "name": "US REIT",
-    "core": 0.0713844033,
-    "adaptive": 0.0713844033,
-    "delta": 0.032495514399999995,
-    "class": "Real Assets / Other"
-   },
-   {
-    "ticker": "DBC",
-    "name": "Commodities",
-    "core": 0.0704242265,
-    "adaptive": 0.0704242265,
-    "delta": 0.012090893200000008,
-    "class": "Real Assets / Other"
+    "ticker": "TLT",
+    "name": "UST 20Y+",
+    "core": 0.0742738384,
+    "adaptive": 0.0742738384,
+    "delta": 0.0742738384,
+    "class": "Fixed Income"
    },
    {
     "ticker": "SPY",
@@ -955,28 +929,28 @@
     "class": "Real Assets / Other"
    },
    {
+    "ticker": "VNQ",
+    "name": "US REIT",
+    "core": 0.0463844033,
+    "adaptive": 0.0463844033,
+    "delta": 0.0074955144,
+    "class": "Real Assets / Other"
+   },
+   {
+    "ticker": "DBC",
+    "name": "Commodities",
+    "core": 0.0454242265,
+    "adaptive": 0.0454242265,
+    "delta": -0.0129091068,
+    "class": "Real Assets / Other"
+   },
+   {
     "ticker": "EFA",
     "name": "MSCI EAFE",
-    "core": 0.061754543,
-    "adaptive": 0.061754543,
-    "delta": 0.061754543,
+    "core": 0.036754543,
+    "adaptive": 0.036754543,
+    "delta": 0.036754543,
     "class": "Equity"
-   },
-   {
-    "ticker": "EWY",
-    "name": "MSCI Korea",
-    "core": 0.05625,
-    "adaptive": 0.05625,
-    "delta": 0.025,
-    "class": "Equity"
-   },
-   {
-    "ticker": "TIP",
-    "name": "US TIPS",
-    "core": 0.0388888889,
-    "adaptive": 0.0388888889,
-    "delta": 0.0388888889,
-    "class": "Fixed Income"
    },
    {
     "ticker": "IWM",
@@ -985,6 +959,22 @@
     "adaptive": 0.0318852111,
     "delta": 0.006885211099999997,
     "class": "Equity"
+   },
+   {
+    "ticker": "EWY",
+    "name": "MSCI Korea",
+    "core": 0.03125,
+    "adaptive": 0.03125,
+    "delta": 0.0,
+    "class": "Equity"
+   },
+   {
+    "ticker": "TIP",
+    "name": "US TIPS",
+    "core": 0.0194444444,
+    "adaptive": 0.0194444444,
+    "delta": 0.0194444444,
+    "class": "Fixed Income"
    },
    {
     "ticker": "LQD",
@@ -1005,16 +995,16 @@
   ],
   "asset_class": {
    "core": {
-    "Equity": 0.31863975410000006,
-    "Fixed Income": 0.2826071717,
-    "Real Assets / Other": 0.2043086298,
-    "Cash": 0.1944444444
+    "Equity": 0.2686397541,
+    "Fixed Income": 0.2131627272,
+    "Real Assets / Other": 0.15430862979999999,
+    "Cash": 0.3638888889
    },
    "adaptive": {
-    "Equity": 0.31863975410000006,
-    "Fixed Income": 0.2826071717,
-    "Real Assets / Other": 0.2043086298,
-    "Cash": 0.1944444444
+    "Equity": 0.2686397541,
+    "Fixed Income": 0.2131627272,
+    "Real Assets / Other": 0.15430862979999999,
+    "Cash": 0.3638888889
    }
   },
   "irp_accounts": {
@@ -1025,7 +1015,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.1944444444,
+       "weight": 0.3638888889,
        "from": [
         "BIL"
        ],
@@ -1035,7 +1025,7 @@
        "code": "0091C0",
        "name": "KODEX 미국10년국채액티브(H)",
        "class": "SAFE",
-       "weight": 0.1638888889,
+       "weight": 0.1194444444,
        "from": [
         "TIP",
         "IEF"
@@ -1048,7 +1038,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.13292422650000002,
+       "weight": 0.1079242265,
        "from": [
         "DBC",
         "GLD"
@@ -1071,18 +1061,6 @@
        ]
       },
       {
-       "code": "458250",
-       "name": "TIGER 미국30년국채스트립액티브(합성H)",
-       "class": "SAFE",
-       "weight": 0.0992738384,
-       "from": [
-        "TLT"
-       ],
-       "notes": [
-        "TLT: 듀레이션이 TLT보다 김"
-       ]
-      },
-      {
        "code": "379810",
        "name": "KODEX 미국나스닥100",
        "class": "RISK",
@@ -1095,10 +1073,22 @@
        ]
       },
       {
+       "code": "458250",
+       "name": "TIGER 미국30년국채스트립액티브(합성H)",
+       "class": "SAFE",
+       "weight": 0.0742738384,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 듀레이션이 TLT보다 김"
+       ]
+      },
+      {
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
-       "weight": 0.0713844033,
+       "weight": 0.0463844033,
        "from": [
         "VNQ"
        ],
@@ -1108,7 +1098,7 @@
        "code": "251350",
        "name": "KODEX MSCI선진국",
        "class": "RISK",
-       "weight": 0.061754543,
+       "weight": 0.036754543,
        "from": [
         "EFA"
        ],
@@ -1120,7 +1110,7 @@
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
-       "weight": 0.05625,
+       "weight": 0.03125,
        "from": [
         "EWY"
        ],
@@ -1147,8 +1137,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.5229483839,
-     "risk_after_cap": 0.5229483839,
+     "risk_before_cap": 0.4229483839,
+     "risk_after_cap": 0.4229483839,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1161,7 +1151,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.1944444444,
+       "weight": 0.3638888889,
        "from": [
         "BIL"
        ],
@@ -1171,7 +1161,7 @@
        "code": "0091C0",
        "name": "KODEX 미국10년국채액티브(H)",
        "class": "SAFE",
-       "weight": 0.1638888889,
+       "weight": 0.1194444444,
        "from": [
         "TIP",
         "IEF"
@@ -1184,7 +1174,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.13292422650000002,
+       "weight": 0.1079242265,
        "from": [
         "DBC",
         "GLD"
@@ -1207,18 +1197,6 @@
        ]
       },
       {
-       "code": "458250",
-       "name": "TIGER 미국30년국채스트립액티브(합성H)",
-       "class": "SAFE",
-       "weight": 0.0992738384,
-       "from": [
-        "TLT"
-       ],
-       "notes": [
-        "TLT: 듀레이션이 TLT보다 김"
-       ]
-      },
-      {
        "code": "379810",
        "name": "KODEX 미국나스닥100",
        "class": "RISK",
@@ -1231,10 +1209,22 @@
        ]
       },
       {
+       "code": "458250",
+       "name": "TIGER 미국30년국채스트립액티브(합성H)",
+       "class": "SAFE",
+       "weight": 0.0742738384,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 듀레이션이 TLT보다 김"
+       ]
+      },
+      {
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
-       "weight": 0.0713844033,
+       "weight": 0.0463844033,
        "from": [
         "VNQ"
        ],
@@ -1244,7 +1234,7 @@
        "code": "251350",
        "name": "KODEX MSCI선진국",
        "class": "RISK",
-       "weight": 0.061754543,
+       "weight": 0.036754543,
        "from": [
         "EFA"
        ],
@@ -1256,7 +1246,7 @@
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
-       "weight": 0.05625,
+       "weight": 0.03125,
        "from": [
         "EWY"
        ],
@@ -1283,8 +1273,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.5229483839,
-     "risk_after_cap": 0.5229483839,
+     "risk_before_cap": 0.4229483839,
+     "risk_after_cap": 0.4229483839,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1299,7 +1289,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.1944444444,
+       "weight": 0.3638888889,
        "from": [
         "BIL"
        ],
@@ -1309,7 +1299,7 @@
        "code": "0091C0",
        "name": "KODEX 미국10년국채액티브(H)",
        "class": "SAFE",
-       "weight": 0.1638888889,
+       "weight": 0.1194444444,
        "from": [
         "TIP",
         "IEF"
@@ -1322,7 +1312,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.13292422650000002,
+       "weight": 0.1079242265,
        "from": [
         "DBC",
         "GLD"
@@ -1345,18 +1335,6 @@
        ]
       },
       {
-       "code": "453850",
-       "name": "ACE 미국30년국채액티브(H)",
-       "class": "SAFE",
-       "weight": 0.0992738384,
-       "from": [
-        "TLT"
-       ],
-       "notes": [
-        "TLT: 농협 대체: 미국 20년+ 국채"
-       ]
-      },
-      {
        "code": "379810",
        "name": "KODEX 미국나스닥100",
        "class": "RISK",
@@ -1369,10 +1347,22 @@
        ]
       },
       {
+       "code": "453850",
+       "name": "ACE 미국30년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0742738384,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 농협 대체: 미국 20년+ 국채"
+       ]
+      },
+      {
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
-       "weight": 0.0713844033,
+       "weight": 0.0463844033,
        "from": [
         "VNQ"
        ],
@@ -1384,7 +1374,7 @@
        "code": "251350",
        "name": "KODEX MSCI선진국",
        "class": "RISK",
-       "weight": 0.061754543,
+       "weight": 0.036754543,
        "from": [
         "EFA"
        ],
@@ -1396,7 +1386,7 @@
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
-       "weight": 0.05625,
+       "weight": 0.03125,
        "from": [
         "EWY"
        ],
@@ -1425,8 +1415,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.5229483839,
-     "risk_after_cap": 0.5229483839,
+     "risk_before_cap": 0.4229483839,
+     "risk_after_cap": 0.4229483839,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1439,7 +1429,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.1944444444,
+       "weight": 0.3638888889,
        "from": [
         "BIL"
        ],
@@ -1449,7 +1439,7 @@
        "code": "0091C0",
        "name": "KODEX 미국10년국채액티브(H)",
        "class": "SAFE",
-       "weight": 0.1638888889,
+       "weight": 0.1194444444,
        "from": [
         "TIP",
         "IEF"
@@ -1462,7 +1452,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.13292422650000002,
+       "weight": 0.1079242265,
        "from": [
         "DBC",
         "GLD"
@@ -1485,18 +1475,6 @@
        ]
       },
       {
-       "code": "453850",
-       "name": "ACE 미국30년국채액티브(H)",
-       "class": "SAFE",
-       "weight": 0.0992738384,
-       "from": [
-        "TLT"
-       ],
-       "notes": [
-        "TLT: 농협 대체: 미국 20년+ 국채"
-       ]
-      },
-      {
        "code": "379810",
        "name": "KODEX 미국나스닥100",
        "class": "RISK",
@@ -1509,10 +1487,22 @@
        ]
       },
       {
+       "code": "453850",
+       "name": "ACE 미국30년국채액티브(H)",
+       "class": "SAFE",
+       "weight": 0.0742738384,
+       "from": [
+        "TLT"
+       ],
+       "notes": [
+        "TLT: 농협 대체: 미국 20년+ 국채"
+       ]
+      },
+      {
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
-       "weight": 0.0713844033,
+       "weight": 0.0463844033,
        "from": [
         "VNQ"
        ],
@@ -1524,7 +1514,7 @@
        "code": "251350",
        "name": "KODEX MSCI선진국",
        "class": "RISK",
-       "weight": 0.061754543,
+       "weight": 0.036754543,
        "from": [
         "EFA"
        ],
@@ -1536,7 +1526,7 @@
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
-       "weight": 0.05625,
+       "weight": 0.03125,
        "from": [
         "EWY"
        ],
@@ -1565,8 +1555,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.5229483839,
-     "risk_after_cap": 0.5229483839,
+     "risk_before_cap": 0.4229483839,
+     "risk_after_cap": 0.4229483839,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1582,7 +1572,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.1944444444,
+      "weight": 0.3638888889,
       "from": [
        "BIL"
       ],
@@ -1592,7 +1582,7 @@
       "code": "0091C0",
       "name": "KODEX 미국10년국채액티브(H)",
       "class": "SAFE",
-      "weight": 0.1638888889,
+      "weight": 0.1194444444,
       "from": [
        "TIP",
        "IEF"
@@ -1605,7 +1595,7 @@
       "code": "411060",
       "name": "ACE KRX금현물",
       "class": "RISK",
-      "weight": 0.13292422650000002,
+      "weight": 0.1079242265,
       "from": [
        "DBC",
        "GLD"
@@ -1628,18 +1618,6 @@
       ]
      },
      {
-      "code": "458250",
-      "name": "TIGER 미국30년국채스트립액티브(합성H)",
-      "class": "SAFE",
-      "weight": 0.0992738384,
-      "from": [
-       "TLT"
-      ],
-      "notes": [
-       "TLT: 듀레이션이 TLT보다 김"
-      ]
-     },
-     {
       "code": "379810",
       "name": "KODEX 미국나스닥100",
       "class": "RISK",
@@ -1652,10 +1630,22 @@
       ]
      },
      {
+      "code": "458250",
+      "name": "TIGER 미국30년국채스트립액티브(합성H)",
+      "class": "SAFE",
+      "weight": 0.0742738384,
+      "from": [
+       "TLT"
+      ],
+      "notes": [
+       "TLT: 듀레이션이 TLT보다 김"
+      ]
+     },
+     {
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
-      "weight": 0.0713844033,
+      "weight": 0.0463844033,
       "from": [
        "VNQ"
       ],
@@ -1665,7 +1655,7 @@
       "code": "251350",
       "name": "KODEX MSCI선진국",
       "class": "RISK",
-      "weight": 0.061754543,
+      "weight": 0.036754543,
       "from": [
        "EFA"
       ],
@@ -1677,7 +1667,7 @@
       "code": "069500",
       "name": "KODEX 200",
       "class": "RISK",
-      "weight": 0.05625,
+      "weight": 0.03125,
       "from": [
        "EWY"
       ],
@@ -1704,8 +1694,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.5229483839,
-    "risk_after_cap": 0.5229483839,
+    "risk_before_cap": 0.4229483839,
+    "risk_after_cap": 0.4229483839,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -1718,7 +1708,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.1944444444,
+      "weight": 0.3638888889,
       "from": [
        "BIL"
       ],
@@ -1728,7 +1718,7 @@
       "code": "0091C0",
       "name": "KODEX 미국10년국채액티브(H)",
       "class": "SAFE",
-      "weight": 0.1638888889,
+      "weight": 0.1194444444,
       "from": [
        "TIP",
        "IEF"
@@ -1741,7 +1731,7 @@
       "code": "411060",
       "name": "ACE KRX금현물",
       "class": "RISK",
-      "weight": 0.13292422650000002,
+      "weight": 0.1079242265,
       "from": [
        "DBC",
        "GLD"
@@ -1764,18 +1754,6 @@
       ]
      },
      {
-      "code": "458250",
-      "name": "TIGER 미국30년국채스트립액티브(합성H)",
-      "class": "SAFE",
-      "weight": 0.0992738384,
-      "from": [
-       "TLT"
-      ],
-      "notes": [
-       "TLT: 듀레이션이 TLT보다 김"
-      ]
-     },
-     {
       "code": "379810",
       "name": "KODEX 미국나스닥100",
       "class": "RISK",
@@ -1788,10 +1766,22 @@
       ]
      },
      {
+      "code": "458250",
+      "name": "TIGER 미국30년국채스트립액티브(합성H)",
+      "class": "SAFE",
+      "weight": 0.0742738384,
+      "from": [
+       "TLT"
+      ],
+      "notes": [
+       "TLT: 듀레이션이 TLT보다 김"
+      ]
+     },
+     {
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
-      "weight": 0.0713844033,
+      "weight": 0.0463844033,
       "from": [
        "VNQ"
       ],
@@ -1801,7 +1791,7 @@
       "code": "251350",
       "name": "KODEX MSCI선진국",
       "class": "RISK",
-      "weight": 0.061754543,
+      "weight": 0.036754543,
       "from": [
        "EFA"
       ],
@@ -1813,7 +1803,7 @@
       "code": "069500",
       "name": "KODEX 200",
       "class": "RISK",
-      "weight": 0.05625,
+      "weight": 0.03125,
       "from": [
        "EWY"
       ],
@@ -1840,8 +1830,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.5229483839,
-    "risk_after_cap": 0.5229483839,
+    "risk_before_cap": 0.4229483839,
+    "risk_after_cap": 0.4229483839,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -4298,7 +4288,38 @@
     ]
    }
   },
-  "new_official_locks": 0
+  "new_official_locks": 0,
+  "v3_shadow": {
+   "available": true,
+   "basis": "V2 sleeves + Defense First from prices (information only)",
+   "author_model": "ADAA_INTEGRATED_USD_V3_0",
+   "months_checked": 115,
+   "exact_matches": 115,
+   "max_abs_diff": 1.1102230246251565e-16,
+   "mismatches": [],
+   "latest": {
+    "signal_month": "2026-11",
+    "core_v3": {
+     "QQQ": 0.0875,
+     "SPY": 0.128707265,
+     "IWM": 0.025,
+     "EEM": 0.0125,
+     "EWY": 0.03125,
+     "DBC": 0.0898717949,
+     "IEF": 0.0625,
+     "VNQ": 0.0299145299,
+     "GLD": 0.0625,
+     "BIL": 0.4102564103,
+     "USDU": 0.06
+    },
+    "df": {
+     "DBC": 0.3,
+     "USDU": 0.4,
+     "SPY": 0.3
+    },
+    "one_way_vs_v2": 0.1320512821
+   }
+  }
  },
  "config": {
   "sleeve_mix": {
@@ -4357,12 +4378,7 @@
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187",
-   "REFERENCE_REVISED 2026-02|HISTORY -> DEFENSIVE 0.5500",
-   "REFERENCE_REVISED 2024-09|HISTORY -> NORMAL 1.0000"
-  ]
+  "events": []
  },
  "flags_scoped": {
   "official": [],
@@ -4370,12 +4386,7 @@
    "F2R_PREVIEW",
    "TFAA_PREVIEW"
   ],
-  "run": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187",
-   "REFERENCE_REVISED 2026-02|HISTORY -> DEFENSIVE 0.5500",
-   "REFERENCE_REVISED 2024-09|HISTORY -> NORMAL 1.0000"
-  ]
+  "run": []
  },
  "action": {
   "code": "FOLLOW_OFFICIAL",
