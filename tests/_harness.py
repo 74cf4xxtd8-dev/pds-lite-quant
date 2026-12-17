@@ -290,6 +290,8 @@ def feed(mod, daily, un, f2r, ref, check_prices: bool = True, tfaa=_DEFAULT):
     if hasattr(mod, "fetch_tfaa_state"):
         tf = tfaa_for(f2r) if tfaa is _DEFAULT else tfaa
         mod.fetch_tfaa_state = lambda: (json.loads(json.dumps(tf)) if tf is not None else None)
+    if hasattr(mod, "fetch_v3_extra_prices"):          # V3 shadow (information only): no network
+        mod.fetch_v3_extra_prices = lambda: None
 
 
 def run(mod, mode: str, now: datetime, tmp: Path, daily, un, f2r, ref, lock_init=None, write=True,

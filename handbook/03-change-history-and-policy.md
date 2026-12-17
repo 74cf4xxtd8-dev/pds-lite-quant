@@ -45,6 +45,7 @@
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/tfaa-unavailable-alert`) | **`TFAA_UNAVAILABLE` 지속 알림**(WBS 10.1, I-07). 성공한 실행마다 TFAA 수신 실패 여부를 `run_status.json` `recent`에 기록하고, 실패가 끊김 없이 45시간 이상 이어지면 Telegram 알림 1회(`TFAA_UNAVAILABLE_PERSISTENT`), 다시 읽히면 회복 알림 1회. 알림만 하며 잠금·목표 비중은 바꾸지 않는다. `run_pipeline.write_run_result`가 `flags`(TFAA 항목만)를 `run_result.json`에 추가(운영 데이터 아님). 실행 간격은 예약(28~10일 매일, 그 밖에는 금요일)을 따르므로 월중에는 다음 금요일 실행에서 알려질 수 있다. 새 테스트 `tests/test_tfaa_persistence.py`. 독립 검토 대상 |
 | 2026-12-15 | PR #33 | 작성 Claude(브랜치 `fix/live-test-unusable-author-workbook`) | **실데이터 테스트가 비교할 수 없는 원작자 워크북을 다루도록** 수정. PR #32 병합 뒤 원작자 워크북이 V3.0(DBC→PDBC·USDU)이라 `fetch_reference_workbook()`이 `None`을 돌려주고, `test_live_new_code_on_the_committed_lock`이 `KeyError: 'definition'`으로 실패했다. 이제 (1) v2.0 정의 일치 검사(≥115개월 전부 일치)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)과 오늘 실데이터로 **항상** 실행, (2) 현재 워크북이 쓸 수 있으면 기존 검사 그대로, (3) 쓸 수 없으면 원본을 직접 받아 사유가 알려진 것(Model identity `ADAA_INTEGRATED_USD_V3_0`, 빠진 열 DBC뿐)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·잠금 바이트 동일·직전 공식 유지를 확인. 다음 달 최종 확인 시각(2026-12 신호월이면 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패(보류가 조용히 길어지지 않게). 다운로드 실패·다른 사유는 실패. 테스트·문서만 바뀜(`run_pipeline.py`·`docs/data` 변경 없음). V3.0 대응 자체는 별도 작업 |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/author-v3-bridge`), 총괄PM 요청 | **원작자 V3 연결 대조**(3.6절). 원작자 워크북 `ADAA_INTEGRATED_USD_V3_0`(PDBC·USDU)을 역산한 관계로 우리 V2 Core와 대조해 1월 잠금의 원작자 대조를 되살린다. 매매 목표는 V2 그대로. `normalize_reference_workbook`·`v3_bridge`·`core_vs_author`, 새 테스트 `tests/test_author_v3_bridge.py`. 독립 검토 대상 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/v3-shadow-engine`), 총괄PM 요청 | **V3 그림자 계산(정보용)**(3.7절). 우리 V2 슬리브 + 시세로 계산한 DF(Defense First)로 원작자 V3 Core를 다시 계산해 `validation.v3_shadow`에 싣는다. 잠금·목표·플래그·원작자 대조에는 쓰지 않는다. PDBC·USDU는 별도 내려받기(`fetch_v3_extra_prices`, 실패 = 그림자 없음). `V3_SHADOW=off`로 끔. 새 테스트 `tests/test_v3_shadow.py`, 실데이터 `test_live_v3_shadow_matches_author_v3` |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-manual-ch12`) | **② 매뉴얼 12장(잠금 파일 백업과 복구) 추가.** PR #5(2026-11-26, 미병합)의 내용을 현재 main 코드(`tools/lock_guard.py` 복구 검사, `tools/lock_manifest.py`, `pds-lock-restore` 환경 승인)에 맞춰 다시 쓴 것. 코드·워크플로·`docs/data` 변경 없음. `lock_guard.py`·`tests.yml`·README가 이미 "12장"을 가리키고 있었으나 장이 없었다 |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/lock-backup-telegram`), 소유자 결정(12-15 20:39 KST, 결정 카드 "Telegram 자동 전송으로 진행") | **잠금 외부 백업 자동화.** 새 잠금(LOCKED·MANUAL_RELEASE) 알림 직후 백업 파일 4개를 Telegram 문서로 전송(`tools/send_alert.py`, 응답 ok + 저장 크기 = 보낸 바이트일 때만 성공, 실패 시 다음 실행이 재전송). 수동 실행 전용 워크플로 `lock-backup.yml`(읽기 전용) 추가. 독립 검토(새 맥락) 권고 반영: 실패 시 새 잠금 알림만 재전송, 예외·시간 초과 대비(파일당 25초), 오류 기록에서 토큰 가림, 업로드 경계·파일명 정리, 수동 백업이 손상된 `run_status.json`에 영향받지 않게 함. 테스트 `tests/test_lock_backup.py`에 17건 추가, 기존 시험 서버 핸들러가 문서 전송을 따로 받도록 수정(검증 범위 축소 없음). 파이프라인·잠금 계산·`docs/data` 변경 없음. 매뉴얼 12.2절 갱신 |
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-external-backup`), 총괄PM 요청 | **② 매뉴얼 12.4-B 추가: git 이력 없이 외부 백업(Telegram 전송본)만으로 복구하는 절차**(B1~B7, 두 출처 대조, 자동 검사가 빨갛게 나오는 경우의 소유자 명시 승인). 독립 검토 반영: 필수 상태 검사가 없어 빨간 PR도 병합됨을 명시(12.1·B6), 외부 복구 때 `lock-guard`가 첫 항목에서 끝나므로 사람이 볼 B5-확인 목록, 정상 전송본 기준(이전 전송본이 모두 앞부분과 바이트 일치), 저장소 분실 순서 B-②. 12.10절에 코드 검증 제안(미구현) 추가. 문서만 변경 |
@@ -170,6 +171,19 @@
 | 검증 | 오프라인: 아래 PR 본문 참고. 실제 원작자 워크북 두 판(V2 직전판·V3)으로 연결 대조 115/115(최대 1.1e-16), 한 종목 1%p 오차는 115개월 모두 걸러냄. 실데이터(CI live, `523de04`): 엔진 재계산 vs 원작자 V3 115/115, 최대 1.1e-16, 잠금 바이트 불변 |
 | 독립 검토(새 맥락) | 판정 "수정 후 승인": 잘못된 Core가 통과하는 경로 없음(1~2개 슬리브 오류 조합은 DF 격자에 못 들어감, 대안 혼합 20가지 불일치). 반영 — ① V3 워크북이면 원작자 RB 출처도 V3로 바뀌는 문제를 소유자 결정으로 분리하고 기본값 RB 1.0, ② 대조 최대 오차가 None일 때 print·화면 오류, ③ 우리 쪽 NaN을 0으로 읽던 것, ④ 허용오차 주석, ⑤ 테스트 단언 정정, ⑥ 문서 수치. 미반영(후속): 원작자 워크북 고정 사본 실데이터 테스트, 잠금 기록에 V3 대조 경로 표시 |
 | 롤백 | revert. 되돌리면 PR #32 상태(원작자 V3 워크북 = 사용 불가 → 보류)로 돌아간다 |
+
+---
+
+### 3.7 V3 그림자 계산 (2026-12-15, 브랜치 `feat/v3-shadow-engine`)
+
+| 항목 | 내용 |
+|---|---|
+| 배경 | 3.6절 1단계는 원작자 V3 행에서 "DF 한 벌"이 남는지만 본다. V3로 매매를 바꿀지(①) 판단하려면 V3를 우리 손으로 계산할 수 있어야 한다 |
+| DF 규칙 | 시세 재현으로 확정(115/115): TLT·GLD·PDBC·USDU를 월말 배당조정 종가 1·3·6·12개월 수익률의 단순평균으로 순위 → 40/30/20/10%, 점수가 BIL의 같은 점수 이하면 그 몫은 SPY [시험, `pm/reports/2026-12_DF규칙_시세재현.md`, PR #37] |
+| 엔진 | `fetch_v3_extra_prices`(PDBC·USDU, 실패 시 None, 예외 없음), `df_frame`(PDBC를 DBC 열로), `sleeve_df`, `v3_core_from`, `v3_shadow`(전 달 재계산·원작자 V3 대조·최신 달 V3 Core·DF·V2 대비 편도 차이). `run_engine`이 `validation.v3_shadow`에 정보로만 싣는다. 내부 오류는 `available: false`로 바뀌고 엔진은 계속된다. `UNIVERSE`·가격 무결성 검사·잠금·IRP 변환·`ENGINE_VERSION` 변경 없음 |
+| 영향 | 잠긴 기록·공식 목표·조치·플래그 변경 없음(테스트로 확인). 실행마다 Yahoo 내려받기 1회 추가. `latest.json`에 `validation.v3_shadow` 필드가 생긴다(화면 표시는 아직 없음) |
+| 검증 | 오프라인 새 테스트 9개(규칙·브리지 일치·불일치 탐지·실패 내성·잠금 불변). 실데이터: CI live `test_live_v3_shadow_matches_author_v3`(원작자 워크북이 V3이면 ≥115개월 전부 1e-6) |
+| 롤백 | revert, 또는 `V3_SHADOW=off`(내려받기·계산 생략) |
 
 ---
 

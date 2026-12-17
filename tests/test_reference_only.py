@@ -1349,7 +1349,8 @@ def test_workflow_defaults_and_schedule():
     assert "-k test_live_" in live_cmd             # the live job runs exactly the real-data tests
     assert sorted(n for n in dir(sys.modules[__name__]) if n.startswith("test_live_")) == [
         "test_live_116_months_before_after", "test_live_committed_lock_equals_author_v15_publication",
-        "test_live_new_code_on_the_committed_lock", "test_live_regression_vs_pr_merge_base"]
+        "test_live_new_code_on_the_committed_lock", "test_live_regression_vs_pr_merge_base",
+        "test_live_v3_shadow_matches_author_v3"]
     # the comparison base is pinned once per run and handed to both test jobs
     outs = tw["jobs"]["baseline"]["outputs"]
     assert set(outs) == {"target_sha", "merge_base", "compare_sha", "pipeline_changed", "v10"}
@@ -1682,6 +1683,31 @@ def test_live_new_code_on_the_committed_lock(tmp_path):
              "reference": {k: p["reference"].get(k) for k in ("official", "applied_to_official", "ledger_rows")},
              "events": events},
             ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+@pytest.mark.skipif(os.environ.get("PDS_LIVE_TEST") != "1", reason="set PDS_LIVE_TEST=1 (network)")
+def test_live_v3_shadow_matches_author_v3(tmp_path):
+    """V3 shadow on real data: our V2 sleeves + Defense First from Yahoo PDBC/USDU prices reproduce
+    every non-preview month of the author's V3 Core (information only; nothing is locked)."""
+    _fetch_into_tmp(tmp_path)
+    daily = NEW.fetch_prices()
+    un, _ = NEW.fetch_unrate()
+    f2r = NEW.f2r_book(NEW.fetch_f2r_state())
+    tfaa, _ = NEW.tfaa_book(NEW.fetch_tfaa_state())
+    ref = NEW.fetch_reference_workbook()
+    extra = NEW.fetch_v3_extra_prices()
+    assert extra is not None, "PDBC/USDU download failed"
+    m = NEW.month_end_frame(daily)
+    last_off, _ = NEW.split_clock(daily, datetime.now(timezone.utc))
+    v = NEW.v3_shadow(m, un, f2r, tfaa, ref, "2017-03", last_off, extra)
+    out = Path(os.environ.get("PDS_TEST_REPORT_DIR", tmp_path))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "live_v3_shadow.json").write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("::notice title=v3_shadow::" + json.dumps({k: v.get(k) for k in (
+        "author_model", "months_checked", "exact_matches", "max_abs_diff", "mismatches", "latest")}))
+    assert v["available"], v
+    if ref is not None and NEW.author_is_v3(ref):
+        assert v["months_checked"] >= 115 and v["exact_matches"] == v["months_checked"], v["mismatches"]
 
 
 @pytest.mark.skipif(os.environ.get("PDS_LIVE_TEST") != "1", reason="set PDS_LIVE_TEST=1 (network)")
