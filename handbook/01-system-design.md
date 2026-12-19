@@ -69,7 +69,8 @@ flowchart LR
 | 경로 | 줄 수 | 역할 |
 |---|---|---|
 | `run_pipeline.py` | 1,495 | 엔진 전체: 수집, 슬리브·Core·Adaptive 계산, 잠금 판단, 안전장치, 화면 JSON |
-| `docs/index.html` | 332 | 대시보드(정적 HTML, Tailwind·Chart.js CDN) |
+| `docs/index.html` | 495 | 대시보드(정적 HTML, Tailwind·Chart.js CDN) |
+| `docs/order_calc.js` | 362 | 주문표 계산(보유 입력 → 계좌별 매도·남김·매수 수량, 농협 교체 비율). 순수 계산, 네트워크·저장 없음(② 1.11절) |
 | `docs/data/` | – | 운영 데이터 7개(4.3절). 봇만 커밋 |
 | `tools/record_run_status.py` | 126 | `run_status.json` 작성, 단계 출력(action·notify·halt) |
 | `tools/notify_message.py` | 90 | 알림 문구 |
