@@ -376,7 +376,7 @@ let oAcct = "us", oBuilt = null;
 const O_NAME = {us:"한국투자증권 미국 직투", samsung:"삼성증권 IRP", nh:"농협은행 IRP"};
 const oKey = a => "oc_"+a;
 function oLoad(a){ try{ return JSON.parse(lsGet(oKey(a))||"{}")||{}; }catch(e){ return {}; } }
-function oSave(){ const st = oRead(); lsSet(oKey(oAcct), JSON.stringify({h:st.h, extra:st.extra, cash:st.cash, band:st.band})); }
+function oSave(){ const st = oRead(); lsSet(oKey(oAcct), JSON.stringify({h:st.h, extra:st.extra.filter(e=>e.code||e.qty||e.price), cash:st.cash, band:st.band})); }
 function oRead(){
   const h = {}, extra = [];
   document.querySelectorAll("#ocBody tr[data-code]").forEach(tr=>{
@@ -398,7 +398,7 @@ function oExtraRow(e){
   const irp = oAcct!=="us";
   const cls = irp ? `<select data-f="cls" class="amt rounded text-[11px] mt-1"><option value="">위험/안전</option><option value="RISK"${e.cls==="RISK"?" selected":""}>위험</option><option value="SAFE"${e.cls==="SAFE"?" selected":""}>안전</option></select>` : "";
   return `<tr data-extra="1" class="border-t hair"><td class="py-1"><input data-f="code" value="${esc(e.code||"")}" placeholder="${irp?"종목코드":"티커"}" class="amt rounded px-1.5 py-1 text-[13px]" style="width:5.5rem">${cls}</td>
-    <td class="py-1 text-right muted num">0%</td>${oInputs(e, oAcct)}</tr>`;
+    <td class="py-1 text-right muted num">0% <button data-del="1" class="text-[11px] underline" aria-label="이 행 지우기">지우기</button></td>${oInputs(e, oAcct)}</tr>`;
 }
 function buildOrder(){
   const T = OrderCalc.targetsFrom(D, oAcct) || [], st = oLoad(oAcct), h = st.h || {};
@@ -424,7 +424,7 @@ let oLast = null;
 function computeOrder(){
   const st = oRead(), T = OrderCalc.targetsFrom(D, oAcct) || [];
   const holdings = T.map(t=>{ const v = st.h[t.code]||{}; return {code:t.code, name:t.name, cls:t.cls, qty:v.qty===""||v.qty==null?0:v.qty, price:v.price, prevClose:v.prev}; })
-    .concat(st.extra.filter(e=>e.code).map(e=>({code:e.code, name:e.code, cls:e.cls||null, qty:e.qty===""?0:e.qty, price:e.price, prevClose:e.prev})));
+    .concat(st.extra.filter(e=>e.code).map(e=>({code:e.code, name:e.code, extra:true, cls:e.cls||null, qty:e.qty===""?0:e.qty, price:e.price, prevClose:e.prev})));
   const p = OrderCalc.plan({account:oAcct, targets:T, holdings, cash:st.cash===""?0:st.cash, skipBand:st.band?0.01:0});
   oLast = p;
   const out = document.getElementById("ocOut");
@@ -461,6 +461,8 @@ document.querySelectorAll("[data-oacct]").forEach(b=>b.onclick=()=>{ oAcct=b.dat
   document.querySelectorAll("[data-oacct]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderOrder(true); });
 document.getElementById("tab-order").addEventListener("input", e=>{ if(e.target.closest("#ocForm")){ oSave(); computeOrder(); } });
 document.getElementById("tab-order").addEventListener("change", e=>{ if(e.target.closest("#ocForm")){ oSave(); computeOrder(); } });
+document.getElementById("ocBody").addEventListener("click", e=>{ const b = e.target.closest("[data-del]"); if(!b) return;
+  b.closest("tr").remove(); oSave(); computeOrder(); });
 document.getElementById("ocAdd").onclick=()=>{ document.getElementById("ocBody").insertAdjacentHTML("beforeend", oExtraRow({})); };
 document.getElementById("ocClear").onclick=()=>{ if(!confirm(O_NAME[oAcct]+" 주문표 입력을 지울까요?")) return;
   try{ localStorage.removeItem(oKey(oAcct)); }catch(e){} renderOrder(true); };

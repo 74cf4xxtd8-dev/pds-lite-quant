@@ -24,6 +24,7 @@
 
   function num(x) { return typeof x === "number" ? x : parseFloat(String(x == null ? "" : x).replace(/,/g, "")); }
   function isPos(x) { return isFinite(x) && x > 0; }
+  function normCode(c) { return String(c == null ? "" : c).trim().toUpperCase(); }
 
   // 정수 퍼센트로 나누기(합 100). 최대 나머지 방식. 같은 나머지면 앞쪽(큰 몫) 우선.
   function intPercents(parts) {
@@ -43,16 +44,18 @@
   function mergeRows(targets, holdings) {
     var rows = [], idx = {};
     targets.forEach(function (t) {
+      t = { code: normCode(t.code), name: t.name, cls: t.cls, weight: t.weight };
       idx[t.code] = rows.length;
       rows.push({ code: t.code, name: t.name || t.code, cls: t.cls || null, weight: num(t.weight) || 0,
                   qty: 0, price: NaN, prevClose: NaN });
     });
     holdings.forEach(function (h) {
-      if (!h || !h.code) return;
-      var k = idx[h.code];
+      if (!h || !normCode(h.code)) return;
+      var code = normCode(h.code), k = idx[code];
+      if (k != null && h.extra) { rows[k].dupExtra = true; return; }      // 추가 행에 목표 종목을 또 넣음 → 오류
       if (k == null) {
-        idx[h.code] = k = rows.length;
-        rows.push({ code: h.code, name: h.name || h.code, cls: h.cls || null, weight: 0,
+        idx[code] = k = rows.length;
+        rows.push({ code: code, name: h.name || h.code, cls: h.cls || null, weight: 0,
                     qty: 0, price: NaN, prevClose: NaN, extra: true });
       }
       var r = rows[k];
@@ -74,6 +77,7 @@
         errors.push(r.code + ": 보유 수량은 0 이상의 정수여야 합니다");
       if ((r.weight > 0 || r.qty > 0) && !isPos(r.price))
         errors.push(r.code + ": 가격을 넣어 주세요(주문 화면 현재가)");
+      if (r.dupExtra) errors.push(r.code + ": 이미 목표 목록에 있는 종목입니다. 추가 행을 지우고 위쪽 행에 넣어 주세요");
       if (r.extra && input.account !== "us" && r.cls !== "RISK" && r.cls !== "SAFE")
         errors.push(r.code + ": 위험/안전 구분을 골라 주세요");
     });
@@ -171,8 +175,17 @@
   // ── 농협은행 IRP: 교체매수(좌수 매도 → 비율 매수) ──────────────────────────
   function ratioBuys(cands, pool, label, out) {
     // cands: [{row, need}] → 비율(정수 %, 합 100)과 금액. 130% 미달 종목은 빼고 가장 큰 몫으로 몰아준다.
-    var list = cands.filter(function (c) { return c.need > EPS; });
+    // 한 건에 5종까지만 넣을 수 있으므로, 넘으면 가장 작은 몫부터 가장 큰 몫에 합친다(접수하는 비율 합이 늘 100).
+    var list = cands.filter(function (c) { return c.need > EPS; }).map(function (c) { return { row: c.row, need: c.need }; });
     var dropped = [];
+    while (list.length > NH_MAX) {
+      var lo = 0, hi = 0, q;
+      for (q = 1; q < list.length; q++) { if (list[q].need < list[lo].need) lo = q; if (list[q].need > list[hi].need) hi = q; }
+      list[hi].need += list[lo].need;
+      dropped.push(list[lo].row.code);
+      out.warnings.push(label + ": 5종 한도 때문에 " + list[lo].row.code + " 몫을 " + list[hi].row.code + "에 합쳤습니다");
+      list.splice(lo, 1);
+    }
     for (;;) {
       if (!list.length || !(pool > 0)) return { buys: [], dropped: dropped };
       var pct = intPercents(list.map(function (c) { return c.need; }));
@@ -216,7 +229,7 @@
     out.securities = sec;
     // 교체매수는 보유 ETF끼리만 한다(대기자금은 매도 목록에서 뺀다). 그래서 보유 ETF 평가액 기준으로 목표를 맞추고,
     // 대기자금은 같은 목표 비중으로 따로 나눈다. 둘을 합하면 계좌 전체가 목표 비중이 된다.
-    if (sec > 0) sizeRows(rows, sec, num(input.skipBand) || 0, null);
+    if (sec > 0) sizeRows(rows, sec, num(input.skipBand) || 0, SINK.nh);
     else rows.forEach(function (r) { r.sell = 0; r.buy = 0; r.keep = r.qty; r.need = 0; r.curValue = 0; r.curWeight = 0; r.targetValue = 0; });
 
     var sells = rows.filter(function (r) { return r.sell > 0; }).map(function (r) { return order("매도", r, r.sell); });
@@ -242,7 +255,7 @@
     var swapBuys = { buys: [], dropped: [] };
     if (swapSells.length) {
       var needs = swapBuyRows.map(function (r) { return { row: r, need: r.need }; });
-      if (staged) {
+      if (staged || !needs.length) {
         // ①에서 위험자산 매도대금이 안전자산 부족분보다 크면, 남는 몫은 329750에 잠시 둔다(②에서 329750만 팔면 되도록).
         var sumNeed = needs.reduce(function (a, c) { return a + c.need; }, 0), excess = proceeds - sumNeed;
         if (excess > EPS) {
@@ -251,7 +264,7 @@
           if (sinkRowNH) {
             var hit = needs.filter(function (c) { return c.row === sinkRowNH; })[0];
             if (hit) hit.need += excess;
-            else { if (needs.length >= NH_MAX) needs.sort(function (a, b) { return b.need - a.need; }).pop(); needs.push({ row: sinkRowNH, need: excess }); }
+            else needs.push({ row: sinkRowNH, need: excess });      // 6종이 되면 ratioBuys가 작은 몫을 합친다
           }
         }
       }
@@ -267,7 +280,6 @@
       var tgt = rows.filter(function (r) { return r.weight > 0; }).map(function (r) { return { row: r, need: r.weight }; });
       var cb = ratioBuys(tgt, cash, "대기자금 매수", out);
       out.nh.cashBuy = { amount: cash, buys: cb.buys, dropped: cb.dropped };
-      if (cb.buys.length > NH_MAX) out.warnings.push("대기자금 매수가 5종을 넘습니다. 큰 순서로 5종만 먼저 접수하세요");
     }
 
     out.steps.push({ title: staged ? "① 교체매수 1건째: 매도(좌수)" : "교체매수: 매도(좌수)", orders: swapSells, nhSell: true });
@@ -336,7 +348,8 @@
   // 주문표를 만들어도 되는 상태인가(fail-safe). 실행 기준은 Official뿐이고, 배너가 뜨는 상태에서는 만들지 않는다.
   function gate(D, S) {
     if (!D || !D.official) return { ok: false, reason: "데이터가 없습니다" };
-    if (S && S.operator_halt) return { ok: false, reason: "운영자 중지(PDS_HALT) 중입니다. 현재 보유를 유지하세요" };
+    if (!S) return { ok: false, reason: "실행 상태(run_status.json)를 불러오지 못했습니다. 새로고침해 보고, 계속되면 주문하지 마세요" };
+    if (S.operator_halt) return { ok: false, reason: "운영자 중지(PDS_HALT) 중입니다. 현재 보유를 유지하세요" };
     var A = D.action;
     if (!A || A.code !== "FOLLOW_OFFICIAL") return { ok: false, reason: "공식 목표가 유효한 상태가 아닙니다(" + (A ? A.code : "action 없음") + "). 현재 보유를 유지하세요" };
     if (D.official.status !== "OFFICIAL") return { ok: false, reason: "Official 목표 상태가 OFFICIAL이 아닙니다" };

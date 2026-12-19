@@ -228,9 +228,26 @@ def test_random_holdings_reach_the_official_target(acct):
             assert r["sell"] >= 0 and r["buy"] >= 0 and r["sell"] <= r["qty"]
             assert not (r["sell"] and r["buy"])                          # never both sides for one ticker
         if acct == "nh":
-            assert len(p["nh"]["swap"]["sells"]) <= 5 and len(p["nh"]["swap"]["buys"]) <= 5
-            if p["nh"]["swap"]["buys"]:
-                assert sum(o["ratio"] for o in p["nh"]["swap"]["buys"]) == 100
+            nh = p["nh"]
+            parts = [nh["swap"]] + ([nh["cashBuy"]] if nh["cashBuy"] else [])
+            assert len(nh["swap"]["sells"]) <= 5
+            for part in parts:
+                assert len(part["buys"]) <= 5
+                if part["buys"]:
+                    assert sum(o["ratio"] for o in part["buys"]) == 100
+            if nh["staged"]:
+                continue
+            # one swap + cash buy: each ticker lands near its target. Slack = 2 shares + integer-% rounding,
+            # plus whatever was merged away (130% rule / 5-item limit) and moved into the merge target.
+            pool = nh["swap"]["proceeds"] + (nh["cashBuy"]["amount"] if nh["cashBuy"] else 0)
+            merged = set(sum((part["dropped"] for part in parts), []))
+            for r in p["rows"]:
+                if r["weight"] == 0 or r["code"] in merged:
+                    continue
+                if merged and any(o["code"] == r["code"] for part in parts for o in part["buys"]):
+                    continue                                             # may have received a merged share
+                assert abs(r["finalQty"] * r["price"] - r["targetValue"] * total / p["securities"]
+                           if p["securities"] else 0) <= 2 * r["price"] + 0.011 * pool + 1
             continue
         sink = run("return C.SINK[A];", A=acct)
         assert p["cashLeft"] >= -0.005
@@ -245,9 +262,11 @@ def test_random_holdings_reach_the_official_target(acct):
 # ── 화면 연결: 공식 목표만, 배너 상태에서는 만들지 않는다 ─────────────────
 def test_gate_allows_only_a_valid_official_target():
     D = _latest()
-    base = run("return C.gate(D, null);", D=D)
+    base = run("return C.gate(D, {});", D=D)
     assert base["ok"] == (D["action"]["code"] == "FOLLOW_OFFICIAL"
                           and D["validation"]["exact_matches"] == D["validation"]["months_checked"])
+    # run_status.json unreadable → an operator halt can't be ruled out → no order sheet (independent review #1)
+    assert run("return C.gate(D, null).ok;", D=D) is False
     cases = run("""
       const ok = JSON.parse(JSON.stringify(D)); ok.action = {code: "FOLLOW_OFFICIAL"};
       ok.official.status = "OFFICIAL"; ok.validation = {months_checked: 3, exact_matches: 3};
@@ -255,8 +274,9 @@ def test_gate_allows_only_a_valid_official_target():
       const h = JSON.parse(JSON.stringify(ok)); h.action = {code: "HALTED"};
       const m = JSON.parse(JSON.stringify(ok)); m.validation = {months_checked: 3, exact_matches: 2};
       const n = JSON.parse(JSON.stringify(ok)); n.validation = {};
-      return {ok: C.gate(ok, null).ok, wait: C.gate(w, null).ok, halted: C.gate(h, null).ok,
-              mismatch: C.gate(m, null).ok, noval: C.gate(n, null).ok,
+      const S0 = {operator_halt: false};
+      return {ok: C.gate(ok, S0).ok, wait: C.gate(w, S0).ok, halted: C.gate(h, S0).ok,
+              mismatch: C.gate(m, S0).ok, noval: C.gate(n, S0).ok,
               operator: C.gate(ok, {operator_halt: true}).ok};
     """, D=D)
     assert cases == {"ok": True, "wait": False, "halted": False, "mismatch": False, "noval": False, "operator": False}
@@ -306,3 +326,56 @@ def test_int_percents_always_sum_to_100():
         parts = [rng.random() for _ in range(rng.randint(1, 5))]
         pct = run("return C.intPercents(P);", P=parts)
         assert sum(pct) == 100 and all(x >= 0 for x in pct)
+
+
+# ── 독립 검토(2026-12-19) 반영 ─────────────────────────────────────────────
+def test_nh_cash_buy_over_five_items_is_merged_to_five_summing_100():
+    D = _latest()
+    t = run("return C.targetsFrom(D, 'nh');", D=D)
+    assert len(t) > 5
+    p = plan({"account": "nh", "cash": 50_000_000, "targets": t,
+              "holdings": [{"code": x["code"], "qty": 0, "price": 10000} for x in t]})
+    assert p["ok"], p["errors"]
+    cb = p["nh"]["cashBuy"]
+    assert len(cb["buys"]) == 5 and sum(o["ratio"] for o in cb["buys"]) == 100
+    assert len(cb["dropped"]) == len(t) - 5 and any("5종 한도" in w for w in p["warnings"])
+    bought = {o["code"] for o in cb["buys"]}
+    assert all(r["finalQty"] == 0 for r in p["rows"] if r["code"] not in bought)   # estimate = what is submitted
+
+
+def test_nh_skip_band_still_routes_proceeds_to_329750():
+    held = [{"code": t["code"], "qty": int(t["weight"] * 1000), "price": 1000} for t in NH_T]
+    held.append({"code": "X1", "qty": 5, "price": 1000, "cls": "RISK"})
+    for acct in ("nh", "samsung"):
+        p = plan({"account": acct, "cash": 0, "skipBand": 0.01, "targets": NH_T, "holdings": held})
+        assert p["ok"], (acct, p["errors"])
+        assert row(p, "X1")["sell"] == 5 and not row(p, "329750")["skipped"]
+    nh = plan({"account": "nh", "cash": 0, "skipBand": 0.01, "targets": NH_T, "holdings": held})["nh"]["swap"]
+    assert [(o["code"], o["ratio"]) for o in nh["buys"]] == [("329750", 100)]
+
+
+def test_codes_are_normalised_and_duplicate_extra_rows_are_refused():
+    t = [{"code": "SPY", "weight": 0.5}, {"code": "BIL", "weight": 0.5}]
+    p = plan({"account": "us", "cash": 0, "targets": t,
+              "holdings": [{"code": "SPY", "qty": 10, "price": 100}, {"code": " bil ", "qty": 10, "price": 100}]})
+    assert p["ok"] and [r["code"] for r in p["rows"]] == ["SPY", "BIL"]
+    assert row(p, "BIL")["sell"] == 0 and row(p, "BIL")["qty"] == 10           # no sell-then-rebuy round trip
+    d = plan({"account": "us", "cash": 0, "targets": t,
+              "holdings": [{"code": "SPY", "qty": 10, "price": 100}, {"code": "BIL", "qty": 0, "price": 100},
+                           {"code": "bil", "qty": 3, "price": 100, "extra": True}]})
+    assert not d["ok"] and any("이미 목표 목록" in e for e in d["errors"])
+
+
+def test_nh_blocks_a_plan_that_ends_above_70pct_risk():
+    t = [{"code": "329750", "weight": 0.2, "cls": "SAFE"}, {"code": "360750", "weight": 0.8, "cls": "RISK"}]
+    p = plan({"account": "nh", "cash": 0, "targets": t,
+              "holdings": [{"code": "329750", "qty": 100, "price": 10000}, {"code": "360750", "qty": 0, "price": 20000}]})
+    assert not p["ok"] and any("70%" in e for e in p["errors"])
+
+
+def test_dashboard_extra_rows_can_be_deleted_and_blank_rows_are_not_saved():
+    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    section = html.split("// <order-calc>")[1].split("// </order-calc>")[0]
+    assert 'data-del="1"' in section and 'closest("[data-del]")' in section
+    assert "extra:st.extra.filter(" in section
+    assert "extra:true" in section                                          # extra rows are flagged for the dup check
