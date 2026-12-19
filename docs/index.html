@@ -7,6 +7,7 @@
 <title>PDS-Lite 리밸런싱</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="order_calc.js"></script>
 <style>
   :root {
     color-scheme: light;
@@ -92,6 +93,7 @@
     <button class="tab flex-1 py-2.5 text-sm border-b-2" role="tab" data-tab="us" aria-selected="true">미국 직투</button>
     <button class="tab flex-1 py-2.5 text-sm border-b-2" role="tab" data-tab="irp" aria-selected="false">국내 IRP</button>
     <button class="tab flex-1 py-2.5 text-sm border-b-2" role="tab" data-tab="trend" aria-selected="false">추이</button>
+    <button class="tab flex-1 py-2.5 text-sm border-b-2" role="tab" data-tab="order" aria-selected="false">주문표</button>
   </nav>
 
   <!-- US -->
@@ -168,6 +170,36 @@
       <summary class="cursor-pointer muted">표로 보기</summary>
       <div class="overflow-x-auto mt-2"><table class="w-full num text-[11px]" id="trendTable"></table></div>
     </details>
+  </section>
+
+  <!-- order sheet (D-P2): official Adaptive target only; inputs stay in this browser -->
+  <section id="tab-order" class="card p-4 hidden">
+    <div class="seg flex rounded-lg p-0.5 text-xs mb-2" style="background:var(--line)" role="group" aria-label="주문표 계좌">
+      <button class="flex-1 px-2 py-1.5 rounded-md" data-oacct="us" aria-pressed="true">한국투자 미국</button>
+      <button class="flex-1 px-2 py-1.5 rounded-md" data-oacct="samsung" aria-pressed="false">삼성 IRP</button>
+      <button class="flex-1 px-2 py-1.5 rounded-md" data-oacct="nh" aria-pressed="false">농협 IRP</button>
+    </div>
+    <p class="text-[11px] muted mb-2" id="ocTarget"></p>
+    <div id="ocGate" class="hidden rounded-lg px-3 py-2 text-sm font-semibold badge-def mb-2"></div>
+    <div id="ocForm">
+      <p class="text-[11px] muted mb-2" id="ocHelp"></p>
+      <div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead><tr class="text-[11px] muted text-left" id="ocHead"></tr></thead>
+        <tbody id="ocBody"></tbody>
+      </table></div>
+      <button id="ocAdd" class="mt-2 text-xs underline muted">+ 목표에 없는 보유 종목 추가</button>
+      <div class="flex items-center gap-2 mt-3">
+        <label for="ocCash" class="text-xs muted shrink-0" id="ocCashLabel">현금</label>
+        <input id="ocCash" inputmode="decimal" placeholder="0" class="amt flex-1 rounded-lg px-3 py-2 text-sm num">
+      </div>
+      <label class="flex items-center gap-2 mt-2 text-xs muted"><input type="checkbox" id="ocBand"> 목표와 ±1%p 이내 종목은 매매 생략</label>
+      <div id="ocOut" class="mt-3 text-sm"></div>
+      <div class="flex gap-2 mt-3">
+        <button id="ocCopy" class="flex-1 rounded-lg py-2 text-sm font-semibold" style="background:var(--line)">주문표 복사</button>
+        <button id="ocClear" class="rounded-lg px-3 py-2 text-xs muted" style="background:var(--line)">입력 지우기</button>
+      </div>
+      <p class="text-[11px] muted mt-3">계산 보조일 뿐 주문은 증권사·은행 화면에서 직접 합니다. 가격은 <b>주문 화면 현재가</b>를 넣고, 수량은 제출 전 화면의 예상금액과 맞춰 보세요. 입력은 이 브라우저에만 저장됩니다(서버·저장소로 보내지 않음). 복사한 주문표는 비공개 문서에만 붙여 넣으세요.</p>
+    </div>
   </section>
 
   <footer class="mt-4 text-[11px] muted space-y-1" id="foot"></footer>
@@ -334,7 +366,111 @@ function renderFoot(){
     `<p>${esc(val)}</p><p>${esc((D.config&&D.config.core_definition_text)||"Core = 0.9×ADAA(HAA25·BAA15·ADM17.5·FAA17.5·LAA25) + 0.1×F2R Top-4")} · Adaptive = RB×Core + (1−RB)×BIL</p><p>${esc(D.disclaimer)}</p>`;
 }
 
-function renderAll(){ renderStatus(); renderUS(); renderIRP(); if(!document.getElementById("tab-trend").classList.contains("hidden")) renderTrend(); renderFoot(); }
+function renderAll(){ renderStatus(); renderUS(); renderIRP(); if(!document.getElementById("tab-trend").classList.contains("hidden")) renderTrend(); renderFoot();
+  if(!document.getElementById("tab-order").classList.contains("hidden")) renderOrder(false); }
+
+// <order-calc>
+// 주문표 계산기(D-P2). 목표는 항상 Official Adaptive(Preview·Core 토글과 무관). 계산은 order_calc.js.
+// 입력(보유 수량·가격·현금)은 계좌별로 이 브라우저 localStorage에만 둔다: oc_us, oc_samsung, oc_nh.
+let oAcct = "us", oBuilt = null;
+const O_NAME = {us:"한국투자증권 미국 직투", samsung:"삼성증권 IRP", nh:"농협은행 IRP"};
+const oKey = a => "oc_"+a;
+function oLoad(a){ try{ return JSON.parse(lsGet(oKey(a))||"{}")||{}; }catch(e){ return {}; } }
+function oSave(){ const st = oRead(); lsSet(oKey(oAcct), JSON.stringify({h:st.h, extra:st.extra.filter(e=>e.code||e.qty||e.price), cash:st.cash, band:st.band})); }
+function oRead(){
+  const h = {}, extra = [];
+  document.querySelectorAll("#ocBody tr[data-code]").forEach(tr=>{
+    const g = f => { const el = tr.querySelector('[data-f="'+f+'"]'); return el ? el.value.trim() : ""; };
+    h[tr.dataset.code] = {qty:g("qty"), price:g("price"), prev:g("prev")};
+  });
+  document.querySelectorAll("#ocBody tr[data-extra]").forEach(tr=>{
+    const g = f => { const el = tr.querySelector('[data-f="'+f+'"]'); return el ? el.value.trim() : ""; };
+    extra.push({code:g("code"), qty:g("qty"), price:g("price"), prev:g("prev"), cls:g("cls")});
+  });
+  return {h, extra, cash:document.getElementById("ocCash").value.trim(), band:document.getElementById("ocBand").checked};
+}
+function oInputs(v, irp){
+  const inp = (f,val,ph,w) => `<input data-f="${f}" value="${esc(val||"")}" placeholder="${ph}" inputmode="decimal" class="amt rounded px-1.5 py-1 text-[13px] num text-right" style="width:${w}">`;
+  return `<td class="py-1 pl-1 text-right">${inp("qty",v.qty,"0","4.5rem")}</td><td class="py-1 pl-1 text-right">${inp("price",v.price,"현재가","5.5rem")}</td>`
+       + (irp==="nh" ? `<td class="py-1 pl-1 text-right">${inp("prev",v.prev,"전일","5.5rem")}</td>` : "");
+}
+function oExtraRow(e){
+  const irp = oAcct!=="us";
+  const cls = irp ? `<select data-f="cls" class="amt rounded text-[11px] mt-1"><option value="">위험/안전</option><option value="RISK"${e.cls==="RISK"?" selected":""}>위험</option><option value="SAFE"${e.cls==="SAFE"?" selected":""}>안전</option></select>` : "";
+  return `<tr data-extra="1" class="border-t hair"><td class="py-1"><input data-f="code" value="${esc(e.code||"")}" placeholder="${irp?"종목코드":"티커"}" class="amt rounded px-1.5 py-1 text-[13px]" style="width:5.5rem">${cls}</td>
+    <td class="py-1 text-right muted num">0% <button data-del="1" class="text-[11px] underline" aria-label="이 행 지우기">지우기</button></td>${oInputs(e, oAcct)}</tr>`;
+}
+function buildOrder(){
+  const T = OrderCalc.targetsFrom(D, oAcct) || [], st = oLoad(oAcct), h = st.h || {};
+  const krw = oAcct!=="us";
+  document.getElementById("ocHead").innerHTML = `<th class="font-normal pb-1">종목</th><th class="font-normal pb-1 text-right">목표</th><th class="font-normal pb-1 text-right">보유 수량</th><th class="font-normal pb-1 text-right">가격</th>`
+    + (oAcct==="nh" ? `<th class="font-normal pb-1 text-right">전일 종가</th>` : "");
+  document.getElementById("ocBody").innerHTML = T.map(t=>`<tr data-code="${esc(t.code)}" class="border-t hair">
+      <td class="py-1"><div class="font-semibold text-[13px]">${esc(t.code)}</div><div class="text-[11px] muted">${esc(t.name)}${t.cls?" · "+(t.cls==="RISK"?"위험":"안전"):""}</div></td>
+      <td class="py-1 text-right num">${pct(t.weight)}</td>${oInputs(h[t.code]||{}, oAcct)}</tr>`).join("")
+    + (st.extra||[]).map(oExtraRow).join("");
+  document.getElementById("ocCash").value = st.cash || "";
+  document.getElementById("ocBand").checked = !!st.band;
+  document.getElementById("ocCashLabel").textContent = oAcct==="us" ? "주문가능금액 USD" : oAcct==="nh" ? "대기자금(현금성자산) KRW" : "현금(예수금) KRW";
+  document.getElementById("ocHelp").innerHTML = {
+    us: "보유 수량과 주문 화면 현재가를 넣으세요. 순서: ① 매도 전부 → ② 주문가능금액 확인 → ③ 매수(비중 큰 순) → ④ 남은 돈 BIL($30 여유).",
+    samsung: "순서: ① 위험자산 매도 → ② 안전자산 매수 → ③ 위험자산 매수 → ④ 남은 돈 329750. 위험자산 70% 한도는 주문 시점에 검사됩니다.",
+    nh: "교체매수: 매도는 <b>좌수</b>, 매수는 <b>비율(합 100%)</b>. 대기자금은 매도 목록에 넣지 않습니다. 매수 몫은 종목마다 <b>전일 종가의 130% 이상</b>이어야 해서 전일 종가를 넣으면 그 값으로 검사합니다(비우면 현재가로 대신)."
+  }[oAcct];
+  oBuilt = oAcct + "|" + (D.official.signal_month||"");
+}
+function oMoney(x){ return oAcct==="us" ? "$"+(Math.round(x*100)/100).toLocaleString("en-US") : Math.round(x).toLocaleString("ko-KR")+"원"; }
+let oLast = null;
+function computeOrder(){
+  const st = oRead(), T = OrderCalc.targetsFrom(D, oAcct) || [];
+  const holdings = T.map(t=>{ const v = st.h[t.code]||{}; return {code:t.code, name:t.name, cls:t.cls, qty:v.qty===""||v.qty==null?0:v.qty, price:v.price, prevClose:v.prev}; })
+    .concat(st.extra.filter(e=>e.code).map(e=>({code:e.code, name:e.code, extra:true, cls:e.cls||null, qty:e.qty===""?0:e.qty, price:e.price, prevClose:e.prev})));
+  const p = OrderCalc.plan({account:oAcct, targets:T, holdings, cash:st.cash===""?0:st.cash, skipBand:st.band?0.01:0});
+  oLast = p;
+  const out = document.getElementById("ocOut");
+  if(!p.ok){ out.innerHTML = `<div class="rounded-lg px-3 py-2 badge-def text-xs">계산하지 않았습니다 — 주문하지 마세요<ul class="list-disc pl-4 mt-1">${p.errors.map(e=>"<li>"+esc(e)+"</li>").join("")}</ul></div>`; return; }
+  let html = `<p class="text-[11px] muted">평가액 ${oMoney(p.total)}${p.nh?" (보유 ETF "+oMoney(p.nh?p.securities:0)+" + 대기자금)":""}${p.riskPath?" · 이번 주문 뒤 위험자산 "+pct(p.riskPath[p.riskPath.length-1])+" (한도 70%)":""}</p>`;
+  if(p.nh && p.nh.stageNote) html += `<div class="rounded-lg px-3 py-2 badge-def text-xs mt-2">${esc(p.nh.stageNote)}</div>`;
+  p.steps.forEach(s=>{
+    if(!s.orders.length) return;
+    html += `<h3 class="text-xs font-semibold mt-3">${esc(s.title)}</h3><table class="w-full text-[13px] num">`
+      + s.orders.map(o=>`<tr class="border-t hair"><td class="py-1">${esc(o.code)} <span class="muted text-[11px]">${esc(o.name)}</span></td>`
+        + (o.ratio!=null ? `<td class="py-1 text-right font-semibold">${o.ratio}%</td><td class="py-1 text-right muted">약 ${oMoney(o.amount)} · ${o.estQty}주</td>`
+                         : `<td class="py-1 text-right font-semibold">${o.side} ${o.qty}주</td><td class="py-1 text-right muted">약 ${oMoney(o.amount)}</td>`) + `</tr>`).join("")
+      + `</table>`;
+    if(s.nhSell) html += `<p class="text-[11px] muted mt-1">→ 화면의 총 매도예정금액이 약 ${oMoney(p.nh.swap.proceeds)}인지 확인하고 매수 비율을 넣으세요.</p>`;
+  });
+  if(!p.steps.some(s=>s.orders.length)) html += `<p class="text-xs muted mt-2">주문할 것이 없습니다.</p>`;
+  const kept = p.rows.filter(r=>r.sell>0 && r.qty-r.sell>0);
+  if(kept.length) html += `<p class="text-[11px] muted mt-2">매도 뒤 남김: ${kept.map(r=>esc(r.code)+" "+(r.qty-r.sell)+"주").join(" · ")}</p>`;
+  if(p.warnings.length) html += `<div class="rounded-lg px-3 py-2 badge-def text-xs mt-2">⚠ ${p.warnings.map(esc).join("<br>⚠ ")}</div>`;
+  out.innerHTML = html;
+}
+function renderOrder(rebuild){
+  if(!D) return;
+  const g = OrderCalc.gate(D, S), o = D.official;
+  document.getElementById("ocTarget").textContent = `${O_NAME[oAcct]} · 공식 목표(Adaptive) 신호 ${o.signal_month} → 보유 ${o.holding_month}`;
+  document.getElementById("ocGate").classList.toggle("hidden", g.ok);
+  document.getElementById("ocGate").textContent = g.ok ? "" : "⛔ 주문표를 만들지 않습니다: " + g.reason;
+  document.getElementById("ocForm").classList.toggle("hidden", !g.ok);
+  if(!g.ok) return;
+  if(rebuild || oBuilt !== oAcct + "|" + (o.signal_month||"")) buildOrder();
+  computeOrder();
+}
+document.querySelectorAll("[data-oacct]").forEach(b=>b.onclick=()=>{ oAcct=b.dataset.oacct;
+  document.querySelectorAll("[data-oacct]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderOrder(true); });
+document.getElementById("tab-order").addEventListener("input", e=>{ if(e.target.closest("#ocForm")){ oSave(); computeOrder(); } });
+document.getElementById("tab-order").addEventListener("change", e=>{ if(e.target.closest("#ocForm")){ oSave(); computeOrder(); } });
+document.getElementById("ocBody").addEventListener("click", e=>{ const b = e.target.closest("[data-del]"); if(!b) return;
+  b.closest("tr").remove(); oSave(); computeOrder(); });
+document.getElementById("ocAdd").onclick=()=>{ document.getElementById("ocBody").insertAdjacentHTML("beforeend", oExtraRow({})); };
+document.getElementById("ocClear").onclick=()=>{ if(!confirm(O_NAME[oAcct]+" 주문표 입력을 지울까요?")) return;
+  try{ localStorage.removeItem(oKey(oAcct)); }catch(e){} renderOrder(true); };
+document.getElementById("ocCopy").onclick=()=>{ if(!oLast) return;
+  const o = D.official, txt = OrderCalc.planText(oLast, {title:O_NAME[oAcct], months:`신호 ${o.signal_month} → 보유 ${o.holding_month}`});
+  const done = ()=>{ const b=document.getElementById("ocCopy"); b.textContent="복사했습니다"; setTimeout(()=>b.textContent="주문표 복사",1500); };
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, ()=>prompt("복사해 주세요", txt)); else prompt("복사해 주세요", txt); };
+// </order-calc>
 
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ if(b.disabled) return; view=b.dataset.view;
   document.querySelectorAll("[data-view]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderAll(); });
@@ -344,8 +480,9 @@ document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{ range=+b.da
   document.querySelectorAll("[data-range]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderTrend(); });
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected", x===b));
-  ["us","irp","trend"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
-  if(b.dataset.tab==="trend") renderTrend(); });
+  ["us","irp","trend","order"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
+  if(b.dataset.tab==="trend") renderTrend();
+  if(b.dataset.tab==="order") renderOrder(true); });
 (()=>{ const el=document.getElementById("usdAmt"); el.value = lsGet("usdAmt");
   el.oninput=()=>{ lsSet("usdAmt", el.value); renderUS(); }; })();
 (()=>{ const el=document.getElementById("krwAmt"); el.value = lsGet(krwKey(acct));
