@@ -23,7 +23,7 @@ on:
         options: [reference_only, core_only, reference_then_proxy, proxy]
         default: reference_only
       release_month:
-        description: "수동 해제 (YYYY-MM): 10일 마감으로 BLOCKED 된 신호월. 공식 F2R·원작자 Core 일치·입력 정상일 때만 잠김. 평소에는 비워 두세요."
+        description: "수동 해제 (YYYY-MM): 10일 마감으로 BLOCKED 된 신호월, 또는 잠금 전 점검(SANITY_HOLD)으로 보류된 신호월(확인 뒤). 공식 F2R·원작자 Core 일치·입력 정상일 때만 잠김. 평소에는 비워 두세요."
         type: string
         default: ""
       release_reason:
@@ -236,6 +236,20 @@ jobs:
               echo "::error::could not commit the delivery record; it is in the run artifact"
           fi
           exit 1
+
+      # Daily heartbeat (handbook manual 'heartbeat'): one line from every scheduled run, success or
+      # failure, unless this run already delivered another message.  A day without a line = the batch
+      # did not run.  Writes nothing; a delivery failure never fails the run (the missing line shows it).
+      - name: Heartbeat (one Telegram line per scheduled run)
+        if: always() && github.event_name == 'schedule' && env.TG_TOKEN != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+          COMMIT_OUTCOME: ${{ steps.commit.outcome }}
+          TG_OUTCOME: ${{ steps.tg.outcome }}
+          TGFAIL_OUTCOME: ${{ steps.tgfail.outcome }}
+        run: python tools/heartbeat.py
 
       # Everything this run knew, kept 90 days even if the commit or the alert failed.
       - uses: actions/upload-artifact@v6

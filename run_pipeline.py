@@ -151,6 +151,15 @@ INTEGRITY_WINDOW = 400           # trading days checked for gaps / jumps (covers
 MAX_DAILY_MOVE = 0.25            # |daily return| above this for a diversified ETF = data error
 FROZEN_ALL_DAYS = 2              # all 18 closes unchanged this many days in a row = frozen feed
 FROZEN_ONE_DAYS = 10             # one ticker unchanged this many days in a row = stale ticker
+# Pre-lock sanity of the record about to be locked (handbook design 'pre-lock sanity').  Weights are
+# re-checked in the exact form that is saved (a failure is a hold that no manual release can pass).
+# Turnover: one-way |new Adaptive - previous official Adaptive| / 2 above this holds the lock (PENDING,
+# then BLOCKED on day 10) and alerts at once; a reviewed manual release may still lock it.  0.85 sits
+# 15 points above the largest month seen: our committed lock (117 months, CI 2026-12-20) max 0.700
+# (2018-12), 5 months above 0.5; the author's published V3 history max 0.630 (Core, 115 months), so it
+# only fires on a month unlike any seen so far.
+LOCK_WEIGHT_TOL = 1e-8           # same as tools/lock_guard.py weights_ok on the saved lock (10-decimal rounding adds <= 9e-10)
+MAX_LOCK_TURNOVER = 0.85
 # The official lock waits until the author's F2R Top-4 for that month is published (2-8 days after
 # month-end in 2026-08..10).  Locking a preview/proxy F2R would freeze a Core that differs from the
 # author's.  Set to "0" only as an emergency override.
@@ -1770,6 +1779,44 @@ def rebalance_action(live, official: dict) -> dict:
     return out
 
 
+def target_turnover(new: dict, prev: dict | None) -> float | None:
+    """One-way target-to-target turnover between two weight dicts (None without a previous target)."""
+    if not prev:
+        return None
+    keys = set(new) | set(prev)
+    return sum(abs(float(new.get(k, 0)) - float(prev.get(k, 0))) for k in keys) / 2
+
+
+def lock_sanity(d: dict, prev: dict | None) -> tuple[list[str], list[str]]:
+    """(hard, soft) problems of a record about to be locked, checked in its saved (JSON) form.
+    hard: malformed weights -> never locked (also not by a manual release).
+    soft: turnover vs the previous official above MAX_LOCK_TURNOVER -> held for a human look."""
+    hard: list[str] = []
+    for k in ("core", "adaptive"):
+        w = d.get(k) or {}
+        bad = [a for a in w if a not in UNIVERSE]
+        vals = [float(v) for v in w.values()]
+        if not w or bad or any(not math.isfinite(v) for v in vals):
+            hard.append(f"{k} weights malformed ({bad[:3] or 'empty or non-finite'})")
+            continue
+        if min(vals) < -TOL:
+            hard.append(f"{k} has a negative weight {min(vals):.6f}")
+        if abs(sum(vals) - 1.0) > LOCK_WEIGHT_TOL:
+            hard.append(f"{k} weights sum to {sum(vals):.10f}, not 100%")
+    if not hard:
+        rb = float(d["risk_budget"])
+        exp = {a: float(d["core"].get(a, 0)) * rb for a in UNIVERSE}
+        exp["BIL"] += 1.0 - rb
+        gap = max(abs(exp[a] - float(d["adaptive"].get(a, 0))) for a in UNIVERSE)
+        if gap > LOCK_WEIGHT_TOL:
+            hard.append(f"adaptive != core x RB {rb:.4f} + BIL (max gap {gap:.2e})")
+    soft: list[str] = []
+    t = None if hard or not prev else target_turnover(d["adaptive"], prev.get("adaptive"))
+    if t is not None and t > MAX_LOCK_TURNOVER:
+        soft.append(f"turnover {t:.1%} vs {prev['signal_month']} above the {MAX_LOCK_TURNOVER:.0%} sanity limit")
+    return hard, soft
+
+
 def official_hold_reason(d: dict, ref, sm: str, live: bool, laa: pd.Series | None = None,
                          f2r: pd.Series | None = None) -> str | None:
     """Why this month may not be locked yet (None = complete and verified)."""
@@ -1918,6 +1965,14 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         hold = official_hold_reason(d, ref, sm, live=(kind == "LIVE"), laa=bridge_laa, f2r=bridge_f2r)
         if hold and hold.startswith("Core differs"):
             _event(oev, sm, "CORE_MISMATCH", now_utc, hold)
+        sanity_soft: list[str] = []
+        if kind == "LIVE":                              # pre-lock sanity (history is never re-judged)
+            hard, sanity_soft = lock_sanity(d, lock.get(latest) if latest else None)
+            if hard:                                    # appended: the original cause stays visible
+                hold = "; ".join(filter(None, [hold, "pre-lock sanity: " + "; ".join(hard)]))
+            if not hold and sanity_soft and release != sm:
+                hold = "pre-lock sanity: " + "; ".join(sanity_soft)
+                _event(oev, sm, "SANITY_HOLD", now_utc, hold)
         if rel is not None and rel["signal_month"] == sm:
             acore = _author_core(ref, sm)
             rel["checks"].update({"f2r_source": d["sources"]["f2r"], "tfaa_source": d["sources"].get("tfaa"),
@@ -1960,13 +2015,17 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                                                   if a.get("state") == "approved"]
             d["manual_release"]["approval_type"] = rel["authorization"]["approval_type"]
             rel["outcome"] = "LOCKED"
+            if sanity_soft:                             # what this reviewed release accepted
+                rel["checks"]["sanity_override"] = sanity_soft
+                d["manual_release"]["sanity_override"] = sanity_soft
             rel["locked"] = {"state": d["state"], "risk_budget": d["risk_budget"],
                              "adaptive_source": d["sources"]["adaptive"]}
             kind_ko = {"independent": "독립 승인", "self-confirmation": "본인 재확인(1인 승인)"}.get(
                 rel["authorization"]["approval_type"], "?")
             _event(oev, sm, "MANUAL_RELEASE", now_utc,
                    f"by {rel['actor']}, {kind_ko} {d['manual_release']['approved_by']}: {rel['reason']}; "
-                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified", once=False)
+                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified"
+                   + (f"; sanity hold accepted: {'; '.join(sanity_soft)}" if sanity_soft else ""), once=False)
         else:
             d["origin"] = "LIVE"
         if kind == "LIVE":
