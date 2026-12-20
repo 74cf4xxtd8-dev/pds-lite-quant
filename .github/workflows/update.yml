@@ -237,6 +237,20 @@ jobs:
           fi
           exit 1
 
+      # Daily heartbeat (handbook manual 'heartbeat'): one line from every scheduled run, success or
+      # failure, unless this run already delivered another message.  A day without a line = the batch
+      # did not run.  Writes nothing; a delivery failure never fails the run (the missing line shows it).
+      - name: Heartbeat (one Telegram line per scheduled run)
+        if: always() && github.event_name == 'schedule' && env.TG_TOKEN != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+          COMMIT_OUTCOME: ${{ steps.commit.outcome }}
+          TG_OUTCOME: ${{ steps.tg.outcome }}
+          TGFAIL_OUTCOME: ${{ steps.tgfail.outcome }}
+        run: python tools/heartbeat.py
+
       # Everything this run knew, kept 90 days even if the commit or the alert failed.
       - uses: actions/upload-artifact@v6
         if: always()

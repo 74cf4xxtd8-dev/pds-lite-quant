@@ -329,6 +329,11 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
    - 다른 모델 이름의 V3 모양 워크북, 두 시트 형식이 다른 워크북은 '사용 불가'(보류)로 본다. `--mode reference`(워크북 그대로 따라 하기)는 V3 형식을 거부한다.
 4. 운영자 중지가 아님.
 5. 마감 안에 충족(5.3절).
+6. **잠금 전 점검**(2026-12-20 추가) [코드: `lock_sanity`, `target_turnover`; 테스트: `tests/test_prelock_guards.py`]. 저장될 형태(JSON) 그대로 다시 본다.
+   - 비중: Core·Adaptive 각각 유니버스 밖 종목·숫자 아님·음수 없음, 합계 100%(±1e-8, `LOCK_WEIGHT_TOL`), Adaptive = Core × RB + 나머지 BIL. 어기면 보류하고 **수동 해제로도 잠그지 않는다**(`decide`의 `check_weights`와 같은 검사를 저장 형태로 한 번 더).
+   - 회전율: 직전 공식 달 Adaptive 대비 편도 회전율(3.8절)이 **70%**(`MAX_LOCK_TURNOVER`)를 넘으면 보류하고 즉시 `SANITY_HOLD` 사건(월 1회 알림)을 남긴다. 10일까지 그대로면 `BLOCKED`. 사람이 확인한 뒤 수동 해제(6.5절)로는 잠글 수 있고, 받아들인 내용이 `manual_releases.json` `checks.sanity_override`에 남는다.
+   - 70% 근거: 원작자 공개 이력(2026-12-20 받은 `PDS_Portfolio_History_Current_Definition.xlsx`, V3 정의)에서 Core 115개월 편도 회전율 최대 63.0%(2018-12), 상위 1% 48.3%, Adaptive 68개월 최대 48.5%. 지금까지 한 번도 없던 크기의 변화에만 걸린다. 우리 잠금 이력의 최대값은 CI(`test_limit_sits_above_every_committed_official_month`)가 확인한다.
+   - 한계: 원작자 Core와 1e-6까지 맞아야 잠기므로(3번), 우리 쪽 데이터만 틀린 경우는 이미 3번이 막는다. 회전율 점검은 **원작자와 우리가 같이 틀린 경우**(공통 시세 오류, 원작자 계산 오류)를 사람 눈으로 한 번 더 보게 하는 장치다. 실제로 큰 국면 전환이 온 달이면 잠금이 며칠 늦어질 수 있다.
 
 차이가 1e-6을 넘으면 `CORE_MISMATCH` 사건(월 1회 알림)과 함께 잠그지 않는다. 2026-09·10월은 원작자 F2R과 Core가 월말 2일 뒤 같은 날 공개됐다 [원작자, 검토서 기록].
 
@@ -496,6 +501,7 @@ flowchart TD
 | 8 | Telegram alert (state) | 실행 성공 + 커밋 성공 + 알릴 사건 있음 + `TELEGRAM_TOKEN` 있음 | `send_alert.py state` |
 | 9 | Telegram alert on failure | 실행 또는 커밋 실패 + 토큰 있음 | `send_alert.py failure` |
 | 10 | Record alert delivery failure | 8·9가 실패(전달 안 됨) | `run_status.json`을 추가 커밋하고 실행을 실패로 표시 |
+| 10b | Heartbeat | 예약 실행 + 토큰 있음, 항상 | `tools/heartbeat.py`: 이번 실행에서 다른 알림(8·9)이 전달되지 않았으면 생존 신고 한 줄. `continue-on-error`, 아무것도 쓰지 않음 |
 | 11 | upload-artifact | 항상 | `pds-lite-run-<실행 ID>`(90일): `docs/data/`, `run_result.json`, `run.log`, `release_auth.json` |
 
 - `release-gate` 작업은 `release_month`가 있을 때만 돌고, 거부되면 `run` 작업도 돌지 않는다. 해제가 아닌 실행에서는 건너뛴다.
@@ -516,6 +522,7 @@ flowchart TD
 - 전달 확인: Telegram 응답 `ok: true`를 확인하고 실패하면 5초 뒤 1회 재시도. 그래도 실패하면 `delivery.status = failed`, 상태 알림은 `notify_pending`으로 넘겨 다음 성공 실행이 "(재전송)"으로 다시 보낸다. 실패한 실행 사이에서도 보존된다.
 - `delivery` 기록 위치: `send_alert.py`는 커밋 단계 **뒤에** `run_status.json`을 고친다. 실패면 "Record alert delivery failure" 단계가 추가 커밋하지만, 성공(`sent`)·`skipped_no_telegram_secret`은 커밋되지 않아 그 실행의 아티팩트 `pds-lite-run-<ID>`(`docs/data/run_status.json`)와 단계 로그(JSON 한 줄)에만 있다. 다음 실행은 `delivery`를 이어 쓰지 않는다 [코드].
 - **Telegram 시크릿이 없으면 알림 단계 자체가 실행되지 않는다**(`env.TG_TOKEN != ''` 조건). 이때 `delivery` 기록도 남지 않고, 알림 대상 사건은 `notify_pending`으로 넘어가지 않는다. 사건 자체는 `official_events.json`과 `run_status.json`(`notify`, `recent[].notified`)에 남는다. `skipped_no_telegram_secret`은 토큰은 있는데 채팅 ID가 비었을 때만 기록된다.
+- **생존 신고(heartbeat)** [코드: `tools/heartbeat.py`, 2026-12-20 추가]: 예약 실행마다(28~31일, 1~10일, 금요일 22:40 UTC = 다음 날 07:40 KST) 성공·실패와 관계없이 한 줄을 보낸다. 같은 실행에서 상태 알림이나 실패 알림이 이미 전달됐으면 보내지 않는다(그 알림이 생존 증거). 문구: 🟢/🔴, 실행 결과, action, 유효 공식 달, **다음 신고 예정 시각**. 예약이 빠졌거나 워크플로가 꺼졌거나 Actions 장애로 배치 자체가 안 돈 날은 아무 것도 오지 않으므로, 예정 시각에 줄이 없으면 배치가 안 돈 것이다. 수동·push 실행에는 보내지 않는다. 전달 실패는 실행을 실패로 만들지 않는다(줄이 없는 것 자체가 신호).
 - 현재: Telegram 시크릿 미설정(2026-11-26 확인) → 알림이 전달되지 않는 상태 [데이터]. 지금 상태는 [미확인].
 
 ### 7.6 Pages 배포 [코드, 데이터]
