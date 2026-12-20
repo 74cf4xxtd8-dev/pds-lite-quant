@@ -154,11 +154,12 @@ FROZEN_ONE_DAYS = 10             # one ticker unchanged this many days in a row 
 # Pre-lock sanity of the record about to be locked (handbook design 'pre-lock sanity').  Weights are
 # re-checked in the exact form that is saved (a failure is a hold that no manual release can pass).
 # Turnover: one-way |new Adaptive - previous official Adaptive| / 2 above this holds the lock (PENDING,
-# then BLOCKED on day 10) and alerts at once; a reviewed manual release may still lock it.  0.70 sits
-# above every month of the author's published history (Core 115 months 2017-05..2026-11: max 0.630,
-# p99 0.483; Adaptive 68 months: max 0.485), so it only fires on a month unlike any seen so far.
+# then BLOCKED on day 10) and alerts at once; a reviewed manual release may still lock it.  0.85 sits
+# 15 points above the largest month seen: our committed lock (117 months, CI 2026-12-20) max 0.700
+# (2018-12), 5 months above 0.5; the author's published V3 history max 0.630 (Core, 115 months), so it
+# only fires on a month unlike any seen so far.
 LOCK_WEIGHT_TOL = 1e-8           # same as tools/lock_guard.py weights_ok on the saved lock (10-decimal rounding adds <= 9e-10)
-MAX_LOCK_TURNOVER = 0.70
+MAX_LOCK_TURNOVER = 0.85
 # The official lock waits until the author's F2R Top-4 for that month is published (2-8 days after
 # month-end in 2026-08..10).  Locking a preview/proxy F2R would freeze a Core that differs from the
 # author's.  Set to "0" only as an emergency override.

@@ -58,8 +58,8 @@ def test_turnover_limit_is_soft_and_one_way():
     hard, soft = NEW.lock_sanity(_rec({"AGG": 1.0}), prev)                  # 100% one-way
     assert hard == [] and len(soft) == 1 and "turnover 100.0% vs 2026-10" in soft[0]
     near = _rec({"SPY": 1 - NEW.MAX_LOCK_TURNOVER + 0.01, "AGG": NEW.MAX_LOCK_TURNOVER - 0.01})
-    assert NEW.lock_sanity(near, prev) == ([], [])                          # 69% passes
-    assert NEW.MAX_LOCK_TURNOVER == 0.70 and NEW.LOCK_WEIGHT_TOL == 1e-8
+    assert NEW.lock_sanity(near, prev) == ([], [])                          # just under the limit passes
+    assert NEW.MAX_LOCK_TURNOVER == 0.85 and NEW.LOCK_WEIGHT_TOL == 1e-8
 
 
 def test_limit_sits_above_every_committed_official_month(capsys):
@@ -75,7 +75,8 @@ def test_limit_sits_above_every_committed_official_month(capsys):
         print(f"months locked over the limit by reviewed release: {sorted(accepted)}")
     with capsys.disabled():
         print(f"\n::notice::committed lock {len(hist)} months: max one-way turnover {worst[1]:.3f} ({worst[0]}), "
-              f"months above 0.5: {sum(x > 0.5 for _, x in t)}, limit {NEW.MAX_LOCK_TURNOVER}")
+              f"months above 0.5: {sum(x > 0.5 for _, x in t)}, limit {NEW.MAX_LOCK_TURNOVER}, "
+              f"top 5: {[(m, round(x, 3)) for m, x in sorted(t, key=lambda y: -y[1])[:5]]}")
     assert max(judged, default=0.0) <= NEW.MAX_LOCK_TURNOVER
 
 

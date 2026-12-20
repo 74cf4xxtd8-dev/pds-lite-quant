@@ -181,7 +181,7 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 | `CORE_MISMATCH` | 자체 Core가 원작자 Core와 1e-6 넘게 다름(월 1회) | ⚠️ |
 | `LOCKED` | 공식 확정 | ✅ |
 | `BLOCKED` | 10일 마감 보류(월 1회) | ⛔ |
-| `SANITY_HOLD` | 잠금 전 점검 보류: 직전 공식 대비 편도 회전율 70% 초과(월 1회, ① 5.2절 6번) | 🛑 |
+| `SANITY_HOLD` | 잠금 전 점검 보류: 직전 공식 대비 편도 회전율 85% 초과(월 1회, ① 5.2절 6번) | 🛑 |
 | `MANUAL_RELEASE` / `MANUAL_RELEASE_REJECTED` | 수동 해제 잠금 / 거부(요청마다) | 🔓 / ✋ |
 | `OPERATOR_HALT` | 중지 시작. **파일에는 남지 않고** `run_status.json`의 `notify`·`recent`에만 | ⛔ |
 
