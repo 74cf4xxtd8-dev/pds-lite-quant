@@ -83,7 +83,7 @@ flowchart LR
 | `.github/workflows/rollback-check.yml` | 33 | 롤백 사전 점검 수동 실행 |
 | `.github/workflows/ops-audit.yml` | 28 | 권한 점검(매월 11일·수동) |
 | `tests/` | 2,009 | `test_reference_only.py`(59개 함수), `test_equivalence.py`(4개), `_harness.py`, `conftest.py` |
-| `requirements.txt` | 4 | pandas≥2.2, numpy≥1.26, openpyxl≥3.1, yfinance≥0.2.50 (상한 없음) |
+| `requirements.txt` | 4 | pandas==3.1.2, numpy==2.5.5, openpyxl==3.1.5, yfinance==1.8.0 (직접 의존 4개만 고정, D-P4 ②. 하위 의존은 고정하지 않음) |
 | `handbook/` | – | 이 문서들 |
 
 ### 2.3 외부 입력 [코드]
@@ -97,7 +97,7 @@ flowchart LR
 | 원작자 PDS 워크북 (`REF_WORKBOOK_URL`) | `fetch_reference_workbook()` | 원작자 Core 대조, 원작자 Adaptive 값 | 원작자 Core가 없으므로 실시간 달은 잠그지 않음. Adaptive는 RB = 1 |
 
 ### 2.4 실행 환경 [코드]
-GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없어 실행할 때마다 최신 패키지가 설치된다(9.4절 위험).
+GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존 4개를 고정해(D-P4 ②) 이 4개는 실행마다 같은 버전이 설치된다. 하위 의존(requests·lxml 등)은 고정하지 않아 바뀔 수 있다(9.4절 위험).
 
 ---
 
@@ -619,7 +619,7 @@ flowchart TD
 ### 9.4 구현 한계
 - NYSE 휴장일은 고정 규칙이라 임시 휴장을 모른다. 월 마지막 날이 임시 휴장이면 그 달 종료 판정이 다음 달 첫 거래일 뒤로 밀린다 [코드 판독].
 - 10일 예약 실행이 23:59:59 UTC를 넘겨 시작되면 자료가 완비돼도 BLOCKED. 예약 시각 22:40부터 여유는 약 80분이다.
-- `requirements.txt` 상한이 없어 pandas·yfinance 새 버전이 동작을 바꿀 수 있다. 무결성 검사·fail-closed가 잘못된 값을 막지만 실행 실패는 가능하다.
+- `requirements.txt`는 직접 의존 4개만 고정한다(D-P4 ②). 하위 의존 새 버전이 동작을 바꿀 수 있고, 고정 버전을 올리는 일은 별도 PR이 필요하다. 무결성 검사·fail-closed가 잘못된 값을 막지만 실행 실패는 가능하다.
 - Actions 버전이 Node 20 대상(경고만, 현재 정상).
 - 대시보드 IRP 탭의 Core/Adaptive 기준이 추이 탭의 토글을 따른다(IRP 탭에는 토글이 없음). RB = 1이면 같은 값이다.
 - 잠금 화면 분류(`record_class`), 빈 달, 감사 기록, 참고 원장, 수동 해제 기록은 JSON에만 있고 대시보드에 표시되지 않는다.
