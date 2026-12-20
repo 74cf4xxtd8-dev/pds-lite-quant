@@ -68,11 +68,15 @@ def test_limit_sits_above_every_committed_official_month(capsys):
         pytest.skip("no committed lock in this checkout")
     hist = json.loads(COMMITTED_LOCK.read_text(encoding="utf-8"))
     t = [(b["signal_month"], NEW.target_turnover(b["adaptive"], a["adaptive"])) for a, b in zip(hist, hist[1:])]
+    accepted = {d["signal_month"] for d in hist if (d.get("manual_release") or {}).get("sanity_override")}
     worst = max(t, key=lambda x: x[1]) if t else (None, 0.0)
+    judged = [x for m, x in t if m not in accepted]       # a month a reviewed release accepted stays in the
+    if accepted:                                          # notice, but never fails CI (the lock is append-only)
+        print(f"months locked over the limit by reviewed release: {sorted(accepted)}")
     with capsys.disabled():
         print(f"\n::notice::committed lock {len(hist)} months: max one-way turnover {worst[1]:.3f} ({worst[0]}), "
               f"months above 0.5: {sum(x > 0.5 for _, x in t)}, limit {NEW.MAX_LOCK_TURNOVER}")
-    assert worst[1] <= NEW.MAX_LOCK_TURNOVER
+    assert max(judged, default=0.0) <= NEW.MAX_LOCK_TURNOVER
 
 
 # ───────────────────────────────────────────── engine: hold, alert, block, reviewed release
@@ -109,6 +113,10 @@ def test_turnover_hold_alerts_blocks_and_only_a_reviewed_release_locks(dl, tmp_p
     assert h[-1]["signal_month"] == "2026-10" and h[-1]["origin"] == "MANUAL_RELEASE"
     rel = json.loads(NEW.RELEASES_JSON.read_text(encoding="utf-8"))[-1]
     assert rel["outcome"] == "LOCKED" and rel["checks"]["sanity_override"][0].startswith("turnover")
+    assert h[-1]["manual_release"]["sanity_override"] == rel["checks"]["sanity_override"]
+    assert "sanity hold accepted: turnover" in [e for e in _events() if e["event"] == "MANUAL_RELEASE"][-1]["detail"]
+    rels = json.loads(NEW.RELEASES_JSON.read_text(encoding="utf-8"))
+    assert all("sanity_override" not in r["checks"] for r in rels if r["outcome"] != "LOCKED")
 
 
 def test_normal_turnover_locks_as_before(dl, tmp_path):
@@ -166,6 +174,8 @@ def test_heartbeat_text():
     assert "결과 저장(커밋) 실패" in HB.text(st, True, False, now)
     assert "PDS_HALT 켜짐" in HB.text(dict(st, operator_halt=True), True, True, now)
     assert "판단 없음" in HB.text({}, True, True, now)
+    y = HB.text(st, True, True, now, state_alert_failed=True)
+    assert y.startswith("[PDS-Lite] 🟡") and "상태 알림 전달 실패" in y
 
 
 @pytest.mark.parametrize("env, sends", [
@@ -174,6 +184,7 @@ def test_heartbeat_text():
     ({"RUN_OUTCOME": "failure", "TG_OUTCOME": "skipped", "TGFAIL_OUTCOME": "failure"}, True),
     ({"RUN_OUTCOME": "success", "TG_OUTCOME": "success"}, False),        # state alert already went out
     ({"RUN_OUTCOME": "failure", "TGFAIL_OUTCOME": "success"}, False),    # failure alert already went out
+    ({"RUN_OUTCOME": "success", "TG_OUTCOME": "failure"}, True),         # state alert lost -> 🟡 line
 ])
 def test_heartbeat_sends_only_when_nothing_else_arrived(tmp_path, monkeypatch, env, sends):
     sent = []
@@ -190,6 +201,8 @@ def test_heartbeat_sends_only_when_nothing_else_arrived(tmp_path, monkeypatch, e
     assert bool(sent) == sends
     if sends and env["RUN_OUTCOME"] == "failure":
         assert "🔴" in sent[0]
+    if sends and env.get("TG_OUTCOME") == "failure":
+        assert "🟡" in sent[0]
 
 
 def test_heartbeat_undelivered_and_no_secret(tmp_path, monkeypatch):

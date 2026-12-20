@@ -157,7 +157,7 @@ FROZEN_ONE_DAYS = 10             # one ticker unchanged this many days in a row 
 # then BLOCKED on day 10) and alerts at once; a reviewed manual release may still lock it.  0.70 sits
 # above every month of the author's published history (Core 115 months 2017-05..2026-11: max 0.630,
 # p99 0.483; Adaptive 68 months: max 0.485), so it only fires on a month unlike any seen so far.
-LOCK_WEIGHT_TOL = 1e-8
+LOCK_WEIGHT_TOL = 1e-8           # same as tools/lock_guard.py weights_ok on the saved lock (10-decimal rounding adds <= 9e-10)
 MAX_LOCK_TURNOVER = 0.70
 # The official lock waits until the author's F2R Top-4 for that month is published (2-8 days after
 # month-end in 2026-08..10).  Locking a preview/proxy F2R would freeze a Core that differs from the
@@ -1967,14 +1967,13 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         sanity_soft: list[str] = []
         if kind == "LIVE":                              # pre-lock sanity (history is never re-judged)
             hard, sanity_soft = lock_sanity(d, lock.get(latest) if latest else None)
-            if hard:
-                hold = "pre-lock sanity: " + "; ".join(hard)
+            if hard:                                    # appended: the original cause stays visible
+                hold = "; ".join(filter(None, [hold, "pre-lock sanity: " + "; ".join(hard)]))
             if not hold and sanity_soft and release != sm:
                 hold = "pre-lock sanity: " + "; ".join(sanity_soft)
                 _event(oev, sm, "SANITY_HOLD", now_utc, hold)
         if rel is not None and rel["signal_month"] == sm:
             acore = _author_core(ref, sm)
-            rel["checks"]["sanity_override"] = sanity_soft    # what the reviewed release accepted
             rel["checks"].update({"f2r_source": d["sources"]["f2r"], "tfaa_source": d["sources"].get("tfaa"),
                                   "author_core_published": acore is not None,
                                   "author_core_max_abs_diff": None if acore is None else
@@ -2015,13 +2014,17 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                                                   if a.get("state") == "approved"]
             d["manual_release"]["approval_type"] = rel["authorization"]["approval_type"]
             rel["outcome"] = "LOCKED"
+            if sanity_soft:                             # what this reviewed release accepted
+                rel["checks"]["sanity_override"] = sanity_soft
+                d["manual_release"]["sanity_override"] = sanity_soft
             rel["locked"] = {"state": d["state"], "risk_budget": d["risk_budget"],
                              "adaptive_source": d["sources"]["adaptive"]}
             kind_ko = {"independent": "독립 승인", "self-confirmation": "본인 재확인(1인 승인)"}.get(
                 rel["authorization"]["approval_type"], "?")
             _event(oev, sm, "MANUAL_RELEASE", now_utc,
                    f"by {rel['actor']}, {kind_ko} {d['manual_release']['approved_by']}: {rel['reason']}; "
-                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified", once=False)
+                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified"
+                   + (f"; sanity hold accepted: {'; '.join(sanity_soft)}" if sanity_soft else ""), once=False)
         else:
             d["origin"] = "LIVE"
         if kind == "LIVE":

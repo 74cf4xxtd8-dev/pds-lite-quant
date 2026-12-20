@@ -14,6 +14,7 @@ means the batch did not run.
 * Writes nothing (run_status.json is already committed); prints one JSON record.  Exit 0 sent /
   skipped, exit 3 not delivered (the workflow step is continue-on-error: a missing line is itself
   the signal).
+* 🟡 when the run was fine but its state alert was not delivered (send_alert.py resends it next run).
 """
 from __future__ import annotations
 
@@ -53,7 +54,7 @@ def _kst(t: datetime) -> str:
     return f"{k:%m-%d}({WEEKDAY_KO[k.weekday()]}) {k:%H:%M}"
 
 
-def text(status: dict, run_ok: bool, commit_ok: bool, now_utc: datetime) -> str:
+def text(status: dict, run_ok: bool, commit_ok: bool, now_utc: datetime, state_alert_failed: bool = False) -> str:
     nxt = f"다음 신고 {_kst(next_run_utc(now_utc))}경"
     if not run_ok or not commit_ok:
         what = "파이프라인" if not run_ok else "결과 저장(커밋)"
@@ -61,7 +62,11 @@ def text(status: dict, run_ok: bool, commit_ok: bool, now_utc: datetime) -> str:
                 f"직전 Official 유지 · {nxt}")
     act = status.get("action") or {}
     code = act.get("code") or "NONE"
-    s = f"[PDS-Lite] 🟢 생존 신고 {_kst(now_utc)} · 실행 정상 · {ACTION_KO.get(code, code)}"
+    if state_alert_failed:
+        s = (f"[PDS-Lite] 🟡 생존 신고 {_kst(now_utc)} · 실행 정상, 그러나 상태 알림 전달 실패(다음 실행이 재전송) "
+             f"· {ACTION_KO.get(code, code)}")
+    else:
+        s = f"[PDS-Lite] 🟢 생존 신고 {_kst(now_utc)} · 실행 정상 · {ACTION_KO.get(code, code)}"
     if act.get("in_force"):
         s += f" (유효 공식 {act['in_force']})"
     if status.get("operator_halt"):
@@ -89,7 +94,8 @@ def main(argv=None) -> int:
         status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     except ValueError:
         status = {}
-    msg = text(status, env.get("RUN_OUTCOME") == "success", env.get("COMMIT_OUTCOME", "success") != "failure", now)
+    msg = text(status, env.get("RUN_OUTCOME") == "success", env.get("COMMIT_OUTCOME", "success") != "failure", now,
+               state_alert_failed=env.get("TG_OUTCOME") == "failure")
     ok, err = send_alert.telegram(msg, token, chat)
     print(json.dumps({"kind": "heartbeat", "status": "sent" if ok else "failed", "error": err or None},
                      ensure_ascii=False))

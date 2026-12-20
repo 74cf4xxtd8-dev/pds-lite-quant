@@ -23,7 +23,7 @@ on:
         options: [reference_only, core_only, reference_then_proxy, proxy]
         default: reference_only
       release_month:
-        description: "수동 해제 (YYYY-MM): 10일 마감으로 BLOCKED 된 신호월. 공식 F2R·원작자 Core 일치·입력 정상일 때만 잠김. 평소에는 비워 두세요."
+        description: "수동 해제 (YYYY-MM): 10일 마감으로 BLOCKED 된 신호월, 또는 잠금 전 점검(SANITY_HOLD)으로 보류된 신호월(확인 뒤). 공식 F2R·원작자 Core 일치·입력 정상일 때만 잠김. 평소에는 비워 두세요."
         type: string
         default: ""
       release_reason:
