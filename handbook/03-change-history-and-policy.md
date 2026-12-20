@@ -52,6 +52,7 @@
 | 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-external-backup`), 총괄PM 요청 | **② 매뉴얼 12.4-B 추가: git 이력 없이 외부 백업(Telegram 전송본)만으로 복구하는 절차**(B1~B7, 두 출처 대조, 자동 검사가 빨갛게 나오는 경우의 소유자 명시 승인). 독립 검토 반영: 필수 상태 검사가 없어 빨간 PR도 병합됨을 명시(12.1·B6), 외부 복구 때 `lock-guard`가 첫 항목에서 끝나므로 사람이 볼 B5-확인 목록, 정상 전송본 기준(이전 전송본이 모두 앞부분과 바이트 일치), 저장소 분실 순서 B-②. 12.10절에 코드 검증 제안(미구현) 추가. 문서만 변경 |
 | 2026-12-19 | (이 PR) | 작성 Claude(브랜치 `feat/order-sheet-calculator`), 소유자 D-P2(12-05 착수 승인)·12-19 "당길 수 있는 작업만 당겨서" | **주문표 계산기**(3.8절, ② 1.11절). 대시보드에 "주문표" 탭 추가: 보유 수량·가격·현금 입력 → 계좌별 매도·남김·매수 수량, 농협 교체 비율. 계산은 새 파일 `docs/order_calc.js`(순수 계산). 목표는 Official Adaptive만, 배너·중지·대조 불일치 때는 만들지 않음. 입력은 브라우저 localStorage에만. 엔진·잠금·`docs/data` 변경 없음. 새 테스트 `tests/test_order_calc.py` |
 | 2026-12-20 | (이 PR) | 작성 Claude(브랜치 `docs/handbook-10-4-merged`), 총괄PM 요청 | 8장 항목 9·10과 2장 Node 행의 상태를 병합 완료로 고침(PR #30·#31), ① 9.4절 Node 20 문장 갱신. 문서만 바뀜 |
+| 2026-12-20 | (이 PR) | 작성 Claude(브랜치 `fix/numpy-py311-marker`), 총괄PM 요청(소유자 PC 설치 실패 보고) | `requirements.txt` numpy를 환경 마커로 나눔: Python 3.12 이상 2.5.5(Actions, 변화 없음), 3.11은 2.4.6. PR #31 고정값 numpy 2.5.5가 3.12 이상만 지원해 소유자 PC(3.11)에서 설치 실패. ① 2.2·2.4절, PM-07 갱신 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].

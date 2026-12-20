@@ -83,7 +83,7 @@ flowchart LR
 | `.github/workflows/rollback-check.yml` | 33 | 롤백 사전 점검 수동 실행 |
 | `.github/workflows/ops-audit.yml` | 28 | 권한 점검(매월 11일·수동) |
 | `tests/` | 2,009 | `test_reference_only.py`(59개 함수), `test_equivalence.py`(4개), `_harness.py`, `conftest.py` |
-| `requirements.txt` | 4 | pandas==3.1.2, numpy==2.5.5, openpyxl==3.1.5, yfinance==1.8.0 (직접 의존 4개만 고정, D-P4 ②. 하위 의존은 고정하지 않음) |
+| `requirements.txt` | 6 | pandas==3.1.2, numpy==2.5.5(Python 3.12 이상)·2.4.6(Python 3.11), openpyxl==3.1.5, yfinance==1.8.0 (직접 의존 4개만 고정, D-P4 ②. numpy 2.5는 3.12 이상만 지원해 환경 마커로 나눔. 하위 의존은 고정하지 않음) |
 | `handbook/` | – | 이 문서들 |
 
 ### 2.3 외부 입력 [코드]
@@ -97,7 +97,7 @@ flowchart LR
 | 원작자 PDS 워크북 (`REF_WORKBOOK_URL`) | `fetch_reference_workbook()` | 원작자 Core 대조, 원작자 Adaptive 값 | 원작자 Core가 없으므로 실시간 달은 잠그지 않음. Adaptive는 RB = 1 |
 
 ### 2.4 실행 환경 [코드]
-GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존 4개를 고정해(D-P4 ②) 이 4개는 실행마다 같은 버전이 설치된다. 하위 의존(requests·lxml 등)은 고정하지 않아 바뀔 수 있다(9.4절 위험).
+GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존 4개를 고정해(D-P4 ②) 이 4개는 실행마다 같은 버전이 설치된다. numpy만 Python 버전에 따라 다르다(3.12 이상 2.5.5, 3.11은 2.4.6. 로컬 setup 최소 3.11). 하위 의존(requests·lxml 등)은 고정하지 않아 바뀔 수 있다(9.4절 위험).
 
 ---
 
