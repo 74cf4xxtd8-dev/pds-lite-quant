@@ -10,18 +10,19 @@
  "operator_halt": false,
  "notify": [],
  "notify_pending": [],
- "finished_utc": "2026-12-12T11:59:04Z",
+ "finished_utc": "2026-12-19T01:39:23Z",
  "event": "schedule",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/48971394151",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/50426452842",
  "log_tail": [
   "[warn] UNRATE via FRED failed: GET failed: https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE: The read operation timed out",
-  "[data] prices 2015-01-02..2026-12-11, UNRATE via BLS (last 2026-11)",
+  "[data] prices 2015-01-02..2026-12-17, UNRATE via BLS (last 2026-11)",
+  "[info] author workbook is ADAA_INTEGRATED_USD_V3_0: compared through the V3 bridge (PDBC read as DBC)",
   "[diag] FAA canonical_v016: 76/115 exact",
   "[diag] FAA legacy_v011: 115/115 exact",
   "[diag] FAA peer_rank: 83/115 exact",
-  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW']",
+  "OK engine (reference_only): official 2026-11->2026-12 NORMAL RB=100.00%; wrote ['official_history.json', 'reference_adaptive.json', 'official_events.json', 'manual_releases.json', 'portfolio_latest.json']; flags=['2026-12: F2R_PREVIEW', '2026-12: TFAA_PREVIEW', 'REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352', 'REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187']",
   "ACTION FOLLOW_OFFICIAL 2026-11: 공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음.",
-  "validation: 115/115 months exact, max diff 1.67e-16"
+  "validation: 115/115 months exact, max diff 1.11e-16"
  ],
  "recent": [
   {
@@ -293,8 +294,103 @@
    "new_locks": 0,
    "notified": [],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/48971394151"
+  },
+  {
+   "at_utc": "2026-12-15T07:18:42+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49486579791"
+  },
+  {
+   "at_utc": "2026-12-15T07:33:18+00:00",
+   "ok": false,
+   "event": "push",
+   "action": null,
+   "month": null,
+   "reason": null,
+   "operator_halt": null,
+   "tfaa_unavailable": null,
+   "new_locks": null,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49488777008"
+  },
+  {
+   "at_utc": "2026-12-15T07:56:33+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49492335952"
+  },
+  {
+   "at_utc": "2026-12-15T10:06:39+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49514620015"
+  },
+  {
+   "at_utc": "2026-12-17T00:26:16+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49941007632"
+  },
+  {
+   "at_utc": "2026-12-17T00:37:40+00:00",
+   "ok": true,
+   "event": "push",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/49942808561"
+  },
+  {
+   "at_utc": "2026-12-19T01:39:23+00:00",
+   "ok": true,
+   "event": "schedule",
+   "action": "FOLLOW_OFFICIAL",
+   "month": "2026-11",
+   "reason": null,
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/50426452842"
   }
  ],
+ "tfaa_unavailable": {
+  "since": null,
+  "alerted": false
+ },
  "lock_manifest": {
   "file": "docs/data/official_history.json",
   "sha256": "bb7004b15aeeb4bc1708fa4a16ae8123db09b2449ffdbcff2dde447bb46f7dda",
@@ -308,7 +404,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "282d03323539140c91bd6e9a0cc10b486ddea97b",
+  "download_commit": "635d5eb55c6757de0d849f0a2de7f777a807209d",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }

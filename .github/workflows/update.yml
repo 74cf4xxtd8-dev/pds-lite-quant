@@ -73,9 +73,9 @@ jobs:
         id: start
         run: echo "t=$(date -u +%s)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -104,6 +104,18 @@ jobs:
         run: |
           set -o pipefail
           python run_pipeline.py --mode "$RUN_MODE" 2>&1 | tee run.log
+
+      # Watch record of the author's public inputs (not yet / stalled / changed; handbook design 4.3).
+      # Reference only: runs after the pipeline, the pipeline never reads it, a failure here never
+      # fails the job, and it writes only docs/data/author_watch.json (committed by the rules below).
+      - name: Author publication watch (reference only)
+        if: steps.run.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PDS_HALT: ${{ vars.PDS_HALT || '' }}
+        run: python tools/author_watch.py --summary
 
       - name: Record run status (readable without Actions UI; keeps the last 60 runs)
         id: status
@@ -226,7 +238,7 @@ jobs:
           exit 1
 
       # Everything this run knew, kept 90 days even if the commit or the alert failed.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: pds-lite-run-${{ github.run_id }}

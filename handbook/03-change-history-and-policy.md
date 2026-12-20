@@ -42,6 +42,15 @@
 | 2026-12-06 | PR #21 `40a2282` | 소유자 승인 병합(12-06), 작성 Claude(브랜치 `docs/g07-approval-layers`), 소유자 결정 G-07(이슈 #20) | **결재 범위 3층(G-07)·금융 판단 위임(G-05)**, 소유자 창구 = 총괄PM, `CLAUDE.md`·handbook ③ 5.1·2장, PM-02·06·07·08·11·13·14, `Concept.md` 7장 |
 | 2026-12-10 | PR #25 `f52aed2` | 소유자 승인 진행(12-10 22:00 KST), 병합 승인 12-10 23:01, 작성 Claude(브랜치 `fix/save-json-lf`) | **`save_json`을 바이트 쓰기로** 바꿔 Windows에서도 LF로 쓴다(Linux 출력 바이트 불변). `setup.ps1`·`run.ps1`에 프로세스 한정 `PYTHONUTF8=1`. Windows 알려진 실패 6건 → 1건으로 문구 정정. 새 테스트 `tests/test_save_json_bytes.py` |
 | 2026-12-11 | (이 PR) | 작성 Claude(브랜치 `fix/windows-test-harness`), 소유자 PC 실측 12-10·12-11 | Windows 로컬 실패 4건 중 3건 수정. **`tools/lock_manifest.py` `--verify-link`가 링크 경로를 `str(LOCK)`으로 만들어 Windows에서 역슬래시가 들어가 `bad_url`** → `LOCK.as_posix()`(Linux 출력 불변). `tests/_harness.py` 임시 폴더를 `tempfile.gettempdir()`로(Windows에 `/tmp` 없음). 새 테스트 `tests/test_link_path_posix.py`. 남은 Windows 실패는 `test_network_failure_is_unknown` 1건(닫힌 포트 연결이 Windows에서 timeout으로 분류, 두 결과 모두 ok=None)으로 수용 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/tfaa-unavailable-alert`) | **`TFAA_UNAVAILABLE` 지속 알림**(WBS 10.1, I-07). 성공한 실행마다 TFAA 수신 실패 여부를 `run_status.json` `recent`에 기록하고, 실패가 끊김 없이 45시간 이상 이어지면 Telegram 알림 1회(`TFAA_UNAVAILABLE_PERSISTENT`), 다시 읽히면 회복 알림 1회. 알림만 하며 잠금·목표 비중은 바꾸지 않는다. `run_pipeline.write_run_result`가 `flags`(TFAA 항목만)를 `run_result.json`에 추가(운영 데이터 아님). 실행 간격은 예약(28~10일 매일, 그 밖에는 금요일)을 따르므로 월중에는 다음 금요일 실행에서 알려질 수 있다. 새 테스트 `tests/test_tfaa_persistence.py`. 독립 검토 대상 |
+| 2026-12-15 | PR #33 | 작성 Claude(브랜치 `fix/live-test-unusable-author-workbook`) | **실데이터 테스트가 비교할 수 없는 원작자 워크북을 다루도록** 수정. PR #32 병합 뒤 원작자 워크북이 V3.0(DBC→PDBC·USDU)이라 `fetch_reference_workbook()`이 `None`을 돌려주고, `test_live_new_code_on_the_committed_lock`이 `KeyError: 'definition'`으로 실패했다. 이제 (1) v2.0 정의 일치 검사(≥115개월 전부 일치)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)과 오늘 실데이터로 **항상** 실행, (2) 현재 워크북이 쓸 수 있으면 기존 검사 그대로, (3) 쓸 수 없으면 원본을 직접 받아 사유가 알려진 것(Model identity `ADAA_INTEGRATED_USD_V3_0`, 빠진 열 DBC뿐)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·잠금 바이트 동일·직전 공식 유지를 확인. 다음 달 최종 확인 시각(2026-12 신호월이면 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패(보류가 조용히 길어지지 않게). 다운로드 실패·다른 사유는 실패. 테스트·문서만 바뀜(`run_pipeline.py`·`docs/data` 변경 없음). V3.0 대응 자체는 별도 작업 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/author-v3-bridge`), 총괄PM 요청 | **원작자 V3 연결 대조**(3.6절). 원작자 워크북 `ADAA_INTEGRATED_USD_V3_0`(PDBC·USDU)을 역산한 관계로 우리 V2 Core와 대조해 1월 잠금의 원작자 대조를 되살린다. 매매 목표는 V2 그대로. `normalize_reference_workbook`·`v3_bridge`·`core_vs_author`, 새 테스트 `tests/test_author_v3_bridge.py`. 독립 검토 대상 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/v3-shadow-engine`), 총괄PM 요청 | **V3 그림자 계산(정보용)**(3.7절). 우리 V2 슬리브 + 시세로 계산한 DF(Defense First)로 원작자 V3 Core를 다시 계산해 `validation.v3_shadow`에 싣는다. 잠금·목표·플래그·원작자 대조에는 쓰지 않는다. PDBC·USDU는 별도 내려받기(`fetch_v3_extra_prices`, 실패 = 그림자 없음). `V3_SHADOW=off`로 끔. 새 테스트 `tests/test_v3_shadow.py`, 실데이터 `test_live_v3_shadow_matches_author_v3` |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-manual-ch12`) | **② 매뉴얼 12장(잠금 파일 백업과 복구) 추가.** PR #5(2026-11-26, 미병합)의 내용을 현재 main 코드(`tools/lock_guard.py` 복구 검사, `tools/lock_manifest.py`, `pds-lock-restore` 환경 승인)에 맞춰 다시 쓴 것. 코드·워크플로·`docs/data` 변경 없음. `lock_guard.py`·`tests.yml`·README가 이미 "12장"을 가리키고 있었으나 장이 없었다 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/author-watch`), 총괄PM 요청 | **원작자 공개물 감시 기록**(G-06 자립 진단 질문 2, 미해결 과제 12). 새 도구 `tools/author_watch.py`가 파이프라인 **다음 단계**에서 원작자 워크북·F2R·TFAA를 따로 받아, 원작자별로 공개됨·아직(마감 전)·늦음·멈춤 의심·받을 수 없음·형식 변경 의심을 정하고, 모델 식별자·스키마·정책 파일·이미 공개된 달의 재작성 같은 방식 변경을 사건으로 `docs/data/author_watch.json`에 기록한다(① 4.3절). **참고용**: `run_pipeline.py`는 바뀌지 않았고 이 파일을 읽지 않으며, 단계는 `continue-on-error`라 잠금·목표·보류·알림에 영향이 없다. 알림 연결은 하지 않았다(후속). `update.yml`에 단계 1개 추가. 새 테스트 `tests/test_author_watch.py`. `docs/data` 새 파일이라 ②. 새 맥락 Opus 검토 "수정 후 승인" 12건 반영(거짓 재작성 사건 방지, 끊김 동안 비교 기준 유지, 시간 제한 등) |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `feat/lock-backup-telegram`), 소유자 결정(12-15 20:39 KST, 결정 카드 "Telegram 자동 전송으로 진행") | **잠금 외부 백업 자동화.** 새 잠금(LOCKED·MANUAL_RELEASE) 알림 직후 백업 파일 4개를 Telegram 문서로 전송(`tools/send_alert.py`, 응답 ok + 저장 크기 = 보낸 바이트일 때만 성공, 실패 시 다음 실행이 재전송). 수동 실행 전용 워크플로 `lock-backup.yml`(읽기 전용) 추가. 독립 검토(새 맥락) 권고 반영: 실패 시 새 잠금 알림만 재전송, 예외·시간 초과 대비(파일당 25초), 오류 기록에서 토큰 가림, 업로드 경계·파일명 정리, 수동 백업이 손상된 `run_status.json`에 영향받지 않게 함. 테스트 `tests/test_lock_backup.py`에 17건 추가, 기존 시험 서버 핸들러가 문서 전송을 따로 받도록 수정(검증 범위 축소 없음). 파이프라인·잠금 계산·`docs/data` 변경 없음. 매뉴얼 12.2절 갱신 |
+| 2026-12-15 | (이 PR) | 작성 Claude(브랜치 `docs/lock-restore-external-backup`), 총괄PM 요청 | **② 매뉴얼 12.4-B 추가: git 이력 없이 외부 백업(Telegram 전송본)만으로 복구하는 절차**(B1~B7, 두 출처 대조, 자동 검사가 빨갛게 나오는 경우의 소유자 명시 승인). 독립 검토 반영: 필수 상태 검사가 없어 빨간 PR도 병합됨을 명시(12.1·B6), 외부 복구 때 `lock-guard`가 첫 항목에서 끝나므로 사람이 볼 B5-확인 목록, 정상 전송본 기준(이전 전송본이 모두 앞부분과 바이트 일치), 저장소 분실 순서 B-②. 12.10절에 코드 검증 제안(미구현) 추가. 문서만 변경 |
+| 2026-12-19 | (이 PR) | 작성 Claude(브랜치 `feat/order-sheet-calculator`), 소유자 D-P2(12-05 착수 승인)·12-19 "당길 수 있는 작업만 당겨서" | **주문표 계산기**(3.8절, ② 1.11절). 대시보드에 "주문표" 탭 추가: 보유 수량·가격·현금 입력 → 계좌별 매도·남김·매수 수량, 농협 교체 비율. 계산은 새 파일 `docs/order_calc.js`(순수 계산). 목표는 Official Adaptive만, 배너·중지·대조 불일치 때는 만들지 않음. 입력은 브라우저 localStorage에만. 엔진·잠금·`docs/data` 변경 없음. 새 테스트 `tests/test_order_calc.py` |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
@@ -151,6 +160,47 @@
 | 독립 검토(새 맥락) | 판정 "수정 후 승인": 잘못된 잠금 경로 없음. 반영한 것 — ① 자료 모양이 다른 TFAA 페이지가 실행 전체를 멈추던 경우(신호 종가 누락·숫자, 행이 객체 등)를 빈 목록 + 경고로, ② 공개값 인정 조건 강화(이력 행 상태·`historyClock` CLOSED, 공식 블록의 `signal`·OPEN 시계·GMV `partial` 일치, 같은 달 이력 행과 다르면 둘 다 버림), ③ 원작자 워크북에 같은 달 Core 행이 여럿이고 값이 다르면 잠그지 않음(`author's Core rows for this month disagree`)·검증에서 불일치로 셈, ④ 검증에서 계산 못 한 달(`skipped`)을 대조 개월 수에 넣어 '전부 일치'로 읽히지 않게 함, ⑤ 대기·중지 메시지에 TFAA 명시, ⑥ 문서 표기 수정. 미반영(후속): `TFAA_UNAVAILABLE`이 이틀 이상 이어지면 알림 |
 | 검증 | 오프라인: 기존 202 + `tests/test_core_v2.py` 36 = 238 통과(v1.0 전환 검증 6개도 `v1_5`로 통과). 테스트 조정: 합성 TFAA 입력을 하네스에 추가(모든 기존 테스트가 v2.0 경로로 실행. 독립 검토 반영 뒤에는 `historyClock`·`signal`·GMV `partial`도 실제 페이지 모양대로 만든다), 잘못된 공식 블록의 거부 사유 문구를 구체화(`…: target or signal close invalid`), Preview 메모 기대값에 `TFAA_PREVIEW` 추가, 수동 해제 Core 차이 기대값 1e-12 → 5e-11(잠금 기록의 소수 10자리 반올림. 잠금 조건 1e-6은 그대로). 실데이터(CI live): 현재 정의 전 달 일치(≥115) + 잠긴 v1.5 116개월 = 원작자 v1.5 공개본(slackquant-research `634ffce` 고정 사본, sha256 검사) |
 | 롤백 | 병합 전: 브랜치 삭제. 병합 후 v2.0 잠금이 생기기 전: revert. 생긴 뒤: revert해도 v2.0 잠금 기록은 남고(추가 전용), v1.5 코드는 원작자 v2 Core와 맞지 않아 새 달을 잠그지 않는다(보유 유지). `CORE_DEFINITION=v1_5`로 되돌리는 것도 같은 결과라 이득이 없다(워크플로는 이 값을 받지 않으며, 바꾸려면 코드 PR이 필요) |
+
+### 3.6 원작자 V3 연결 대조 (2026-12-15, 브랜치 `feat/author-v3-bridge`)
+
+| 항목 | 내용 |
+|---|---|
+| 배경 | 12-15 16:20 KST 원작자가 워크북을 `ADAA_INTEGRATED_USD_V3_0`으로 교체: 전략 8개(DF = Defense First 추가), DBC → PDBC, USDU 추가, 과거 이력 전체를 새 정의로 재구성. 원작자 표시는 `SHADOW_ONLY`·`PUBLIC_RESEARCH_ONLY`·`operational_install_authorized: false`. 같은 날 엔진 비교 단계가 `KeyError`로 실패 → PR #32로 '사용 불가 → 보류' 처리. 이 상태로는 1월 잠금이 원작자 대조를 못 해 10일에 BLOCKED가 된다 |
+| 역산 | 원작자 V2 이력(교체 직전 판)과 V3 이력 115개월(2017-05~2026-11): **V3 = 1/4·LAA + 1/10·F2R + 3/20·DF + 10/13·(V2 − 1/4·LAA − 1/10·F2R)**, 최대 오차 1.1e-16. 즉 LAA 25%·F2R 10%는 그대로, DF 15% 추가, HAA·BAA·ADM·FAA·TFAA는 65% → 50%로 같은 비율 축소(V3 비중: HAA 3/26, BAA·ADM·FAA 각 7/78, LAA 1/4, TFAA 3/26, F2R 1/10, DF 3/20). DF 몫은 매달 TLT·GLD·PDBC·USDU 순위 40/30/20/10과 SPY 대체로 정확히 분해됨. 나머지 슬리브의 선택은 115개월 모두 V2와 같음(PDBC는 DBC 자리) [역산, `pm/reports/2026-12_원작자V3_대응분석.md`] |
+| 결정 | 에이전트 결정(G-05): **1단계 = 대조만 복구, 매매 목표는 V2 유지.** V3 행을 위 관계로 우리 V2 Core와 대조해 1e-6 기준을 되살린다. 실자금 목표 산출 방식은 바뀌지 않는다. V3로 매매하는 2단계는 DF 규칙 실데이터 검증·IRP 대응(PDBC·USDU)·원작자 운영 반영 확인 뒤 소유자 결정(①) |
+| 엔진 | `normalize_reference_workbook`(V2 형식 그대로, V3 형식은 모델 이름 확인 뒤 PDBC→DBC, USDU 유지, 그 밖은 사용 불가), `author_is_v3`, `v3_bridge`(비DF 14종 1e-6 + 남는 부분이 DF 한 벌인지), `core_vs_author`(V2·V3 공통 비교, NaN은 불일치로). 잠금 판정·현재 정의 검증·잠금 기록 대조·FAA 변형 진단·수동 해제 점검이 모두 이 비교를 쓴다. `validation.author_model` 추가. `--mode reference`는 V3 형식 거부. 우리 쪽 입력에 NaN이 있으면 불일치. **Adaptive: V3 워크북의 원작자 RB는 `AUTHOR_V3_ADAPTIVE` = `applied`(소유자 결정 D-V3RB, 12-15)로 V2 행과 같은 규칙으로 적용(출처 `REFERENCE_…_AT_LOCK_V3`). `not_applied`면 RB 1.0(`CORE_DEFAULT_AUTHOR_V3_RB_NOT_APPLIED`).** 대조 최대 오차가 없을 때 출력·화면이 죽지 않게 함. `ENGINE_VERSION` 변경 없음(Core 계산 불변) |
+| 영향 | 잠긴 기록·Core·IRP 변환 변경 없음. 원작자 워크북이 V3이면 대조 경로가 바뀌고, **원작자 V3 RB를 1월 잠금부터 적용(소유자 결정 D-V3RB, 12-15 "적용")** — 원작자 V3 RB는 V2 대비 69개월 중 4개월 다름(상태 반전 2개월). V2 형식으로 돌아오면 종전과 같음 |
+| 검증 | 오프라인: 아래 PR 본문 참고. 실제 원작자 워크북 두 판(V2 직전판·V3)으로 연결 대조 115/115(최대 1.1e-16), 한 종목 1%p 오차는 115개월 모두 걸러냄. 실데이터(CI live, `523de04`): 엔진 재계산 vs 원작자 V3 115/115, 최대 1.1e-16, 잠금 바이트 불변 |
+| 독립 검토(새 맥락) | 판정 "수정 후 승인": 잘못된 Core가 통과하는 경로 없음(1~2개 슬리브 오류 조합은 DF 격자에 못 들어감, 대안 혼합 20가지 불일치). 반영 — ① V3 워크북이면 원작자 RB 출처도 V3로 바뀌는 문제를 소유자 결정으로 분리하고 기본값 RB 1.0, ② 대조 최대 오차가 None일 때 print·화면 오류, ③ 우리 쪽 NaN을 0으로 읽던 것, ④ 허용오차 주석, ⑤ 테스트 단언 정정, ⑥ 문서 수치. 미반영(후속): 원작자 워크북 고정 사본 실데이터 테스트, 잠금 기록에 V3 대조 경로 표시 |
+| 롤백 | revert. 되돌리면 PR #32 상태(원작자 V3 워크북 = 사용 불가 → 보류)로 돌아간다 |
+
+---
+
+### 3.7 V3 그림자 계산 (2026-12-15, 브랜치 `feat/v3-shadow-engine`)
+
+| 항목 | 내용 |
+|---|---|
+| 배경 | 3.6절 1단계는 원작자 V3 행에서 "DF 한 벌"이 남는지만 본다. V3로 매매를 바꿀지(①) 판단하려면 V3를 우리 손으로 계산할 수 있어야 한다 |
+| DF 규칙 | 시세 재현으로 확정(115/115): TLT·GLD·PDBC·USDU를 월말 배당조정 종가 1·3·6·12개월 수익률의 단순평균으로 순위 → 40/30/20/10%, 점수가 BIL의 같은 점수 이하면 그 몫은 SPY [시험, `pm/reports/2026-12_DF규칙_시세재현.md`, PR #37] |
+| 엔진 | `fetch_v3_extra_prices`(PDBC·USDU, 실패 시 None, 예외 없음), `df_frame`(PDBC를 DBC 열로), `sleeve_df`, `v3_core_from`, `v3_shadow`(전 달 재계산·원작자 V3 대조·최신 달 V3 Core·DF·V2 대비 편도 차이). `run_engine`이 `validation.v3_shadow`에 정보로만 싣는다. 내부 오류는 `available: false`로 바뀌고 엔진은 계속된다. `UNIVERSE`·가격 무결성 검사·잠금·IRP 변환·`ENGINE_VERSION` 변경 없음 |
+| 영향 | 잠긴 기록·공식 목표·조치·플래그 변경 없음(테스트로 확인). 실행마다 Yahoo 내려받기 1회 추가. `latest.json`에 `validation.v3_shadow` 필드가 생긴다(화면 표시는 아직 없음) |
+| 검증 | 오프라인 새 테스트 9개(규칙·브리지 일치·불일치 탐지·실패 내성·잠금 불변). 실데이터: CI live `test_live_v3_shadow_matches_author_v3`(원작자 워크북이 V3이면 ≥115개월 전부 1e-6) |
+| 롤백 | revert, 또는 `V3_SHADOW=off`(내려받기·계산 생략) |
+
+---
+
+### 3.8 주문표 계산기 (2026-12-19, 브랜치 `feat/order-sheet-calculator`)
+
+| 항목 | 내용 |
+|---|---|
+| 배경 | 매달 계좌별 수량을 손으로 계산·입력하다 실수가 났다(2026-12 농협: 남길 좌수를 매도 좌수로 입력, 대기자금을 매도 목록에 넣어 130% 오류). D-P2(12-05)로 "1월 전 구현, 브라우저 저장만, 주문 자동화 아님, 독립 검토"가 승인됐다 |
+| 범위 | 대시보드 탭 1개 + 계산 파일 1개. 주문 전송·증권사 연동·서버 저장 없음(S-01 범위 안). 목표 비중은 `portfolio_latest.json`의 `official`을 그대로 읽는다. 엔진(`run_pipeline.py`)·잠금·`docs/data`·워크플로 변경 없음 |
+| 규칙 | ② 5.1절·Concept 5.2절을 그대로 코드로: 남김 = 내림(목표금액 ÷ 가격), 매도 = 보유 − 남김, 매수 = 내림(부족분 ÷ 가격), 남은 돈 BIL($30 여유)·329750. 삼성은 위험 매도 → 안전 매수 → 위험 매수 순서와 단계별 70% 검사. 농협은 교체 1건(매도 좌수, 매수 정수 % 합 100) + 대기자금 매수 별도, 130% 미달 매수는 가장 큰 몫에 합침, 5종 초과면 ① 위험 매도 → 안전 매수(남는 대금은 329750)만 계산 |
+| 안전장치 | `OrderCalc.gate`: `action`이 `FOLLOW_OFFICIAL`이 아니거나, 운영자 중지, Official 상태 ≠ `OFFICIAL`, 원작자 Core 대조가 N/N이 아니면 주문표를 만들지 않는다. 입력 오류(가격 없음, 정수가 아닌 수량, 목표 합 ≠ 100%, 현금 부족, 위험자산 70% 초과)면 계산 결과 대신 "주문하지 마세요" |
+| 검증 | 오프라인 새 테스트 27개(node로 JS 실행. 계좌별 순서·수량·비율·130%·5종 분할·대기자금·입력 오류·gate·실제 공식 목표 + 무작위 보유 75건(농협은 교체 + 대기자금 매수 뒤 목표 근처인지까지)·화면 연결·네트워크 호출 없음). 헤드리스 브라우저로 탭 동작·저장 확인(CDN 스타일 없이) |
+| 독립 검토(새 맥락, 12-19) | 판정 "수정 후 승인": 매도 ≤ 보유, 현금 부족 차단, 순서·Official 전용 확인(무작위 2,000건). 반영 — ① `run_status.json`을 못 읽으면 주문표를 만들지 않음(운영자 중지를 놓치지 않게) ② 농협 대기자금 매수 5종 초과 때 작은 몫을 합쳐 5종·합 100% ③ 농협 ±1%p 생략에서도 329750은 생략하지 않고, 매수 후보가 없으면 329750으로 ④ 종목 코드 대문자·공백 정리, 목표 종목 중복 추가 차단 ⑤ 추가 행 지우기 ⑥ 테스트 보강 |
+| 확인 못 한 것 | 농협 대기자금 매수를 은행 화면에서 넣는 방식, 매수 비율에 소수 입력 가능 여부(지금은 정수 %), 삼성 70% 검사의 증권사 계산 방식. 실제 주문 화면과의 대조는 1월 리밸런싱 때 처음 된다 |
+| 롤백 | revert. 화면 탭과 계산 파일만 사라지고 운영 데이터·잠금에는 영향 없다. 브라우저에 남은 입력(`oc_*`)은 쓰이지 않을 뿐이다 |
 
 ---
 
@@ -286,10 +336,11 @@
 | 6 | `ops-audit` 수동 실행, 전체 ✅ 확인 | 소유자 | – |
 | 7 | 첫 실제 운영 검증 12/1~12/11(② 3.2절 체크리스트) | 소유자 | 예정 |
 | 8 | 7장 차이 R1~R8, D1~D2, C1~C3 정정 여부 결정(정정하면 별도 PR) | 소유자 결정 | 미결 |
-| 9 | Actions Node 24 버전 갱신 PR(checkout@v6, setup-python@v6, upload-artifact@v6) | 승인 후 | 미착수 |
+| 9 | Actions Node 24 버전 갱신 PR(checkout@v6, setup-python@v6, upload-artifact@v6) | 소유자 병합 승인 | PR 작성됨(병합 대기). 병합 뒤 update-portfolio·잠금 바이트 불변 확인 |
 | 10 | `requirements.txt` 버전 고정(재현성) | 소유자 병합 승인 | PR 작성됨(병합 대기). 직접 의존 4개를 12-12 운영 실행 설치 버전으로 고정 |
 | 11 | LIVE 기록 3~6개월 축적 후 운영 평가. 주문 자동화 여부는 그 뒤 별도 결정 | 소유자 | 관찰 중 |
-| 12 | 원작자 공개 시각·형식 감시(공개물 스냅샷 수집기, 권고안 §5) | 제안 | 미착수 |
+| 12 | 원작자 공개 시각·형식 감시(공개물 스냅샷 수집기, 권고안 §5) | 제안 | 1단계 PR 작성(`tools/author_watch.py`, ① 4.3절 `author_watch.json`): 공개 지연·멈춤 의심·방식 변경 기록(참고용). 원본 파일 스냅샷 보관은 하지 않음(G-06 질문 4) |
+| 13 | 원작자 워크북 유니버스 변경 대응: 12-15 워크북이 DBC 열을 PDBC로 바꾸고 USDU를 더함(모델 ADAA_INTEGRATED_USD_V3_0). 1단계: V3 연결 대조로 원작자 대조 복구, 매매 목표는 V2 유지(3.6절). 2단계: V3 목표로 전환할지·언제부터인지는 DF 규칙 실데이터 검증과 원작자 운영 반영 확인 뒤 소유자 결정 | 담당 에이전트 조사, 적용 시점은 소유자 | 가드 병합(PR #32). 1단계 PR 작성됨(병합 대기) |
 | 13 | 10일 마감과 예약 지연 여유(약 80분) 검토 | 제안 | 미착수 |
 | 14 | 대시보드에 `record_class`·빈 달·감사 기록 표시 검토 | 제안 | 미착수 |
 | 15 | 봇 데이터 별도 브랜치(`data`) 분리 후 main에 PR 필수 규칙 적용(더 강한 보호) | 나중 대안 | 미착수 |
