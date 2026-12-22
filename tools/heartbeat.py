@@ -4,13 +4,16 @@
 
 Why: every other alert is sent by a run.  A run that never started (schedule dropped, workflow
 disabled, Actions outage) sends nothing, and silence looks like "nothing changed".  With one line
-from every scheduled run the owner can see a missing day: no line by about 09:00 KST on a run day
-means the batch did not run.
+from every scheduled run the owner can see a missing day.  GitHub starts the schedule late (3.0 to
+23.1 hours over the 17 scheduled runs of 2026-11-28..12-19), so judge by the next morning, not by
+the slot: no message by 08:00 KST on the day after the due day means the batch probably did not run
+-> check Actions (operator manual 6.1; the day-10 deadline follows 3.3 instead).
 
 * Not sent when this run already delivered another Telegram message (state alert or failure alert,
   told by the workflow through TG_OUTCOME / TGFAIL_OUTCOME): that message is the proof of life.
 * Says when the next line is due (the update-portfolio schedule: 22:40 UTC on days 28-31, 1-10 and
-  Fridays, i.e. 07:40 KST the next morning).
+  Fridays, i.e. 07:40 KST the next morning).  That is the scheduled slot, not an arrival time, and
+  the text says so.
 * Writes nothing (run_status.json is already committed); prints one JSON record.  Exit 0 sent /
   skipped, exit 3 not delivered (the workflow step is continue-on-error: a missing line is itself
   the signal).
@@ -30,6 +33,7 @@ import send_alert  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
 RUN_UTC = (22, 40)                      # must match .github/workflows/update.yml (tested)
+LATE_NOTE = "실제로는 몇 시간에서 하루 가까이 늦을 수 있음"
 WEEKDAY_KO = "월화수목금토일"
 ACTION_KO = {"FOLLOW_OFFICIAL": "공식 목표 유효", "WAIT": "잠금 대기", "HALTED": "자동 리밸런싱 중지",
              "NONE": "판단 없음"}
@@ -55,7 +59,7 @@ def _kst(t: datetime) -> str:
 
 
 def text(status: dict, run_ok: bool, commit_ok: bool, now_utc: datetime, state_alert_failed: bool = False) -> str:
-    nxt = f"다음 신고 {_kst(next_run_utc(now_utc))}경"
+    nxt = f"다음 신고 예정 {_kst(next_run_utc(now_utc))}({LATE_NOTE})"
     if not run_ok or not commit_ok:
         what = "파이프라인" if not run_ok else "결과 저장(커밋)"
         return (f"[PDS-Lite] 🔴 생존 신고 {_kst(now_utc)} · 실행은 됐지만 {what} 실패, 실패 알림도 전달 안 됨. "
