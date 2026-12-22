@@ -54,6 +54,7 @@
 | 2026-12-20 | (이 PR) | 작성 Claude(브랜치 `docs/handbook-10-4-merged`), 총괄PM 요청 | 8장 항목 9·10과 2장 Node 행의 상태를 병합 완료로 고침(PR #30·#31), ① 9.4절 Node 20 문장 갱신. 문서만 바뀜 |
 | 2026-12-20 | (이 PR) | 작성 Claude(브랜치 `fix/numpy-py311-marker`), 총괄PM 요청(소유자 PC 설치 실패 보고) | `requirements.txt` numpy를 환경 마커로 나눔: Python 3.12 이상 2.5.5(Actions, 변화 없음), 3.11은 2.4.6. PR #31 고정값 numpy 2.5.5가 3.12 이상만 지원해 소유자 PC(3.11)에서 설치 실패. ① 2.2·2.4절, PM-07 갱신 |
 | 2026-12-20 | (이 PR) | 작성 Claude(브랜치 `safety/pre-lock-guards`), 총괄PM 요청(소유자 12-20 외부 검토 기반 안전장치) | **잠금 전 점검**(① 5.2절 6번: 저장 형태 비중 재검사, 직전 공식 대비 편도 회전율 85% 초과 보류 + `SANITY_HOLD` 알림, 수동 해제로만 통과)과 **생존 신고**(① 7.5절, `tools/heartbeat.py`, `update.yml` 단계 10b). 일간 수익률 이상치(±25%, ① 4.2절)·비중 합계 검사는 이미 있어 기준값을 바꾸지 않음. 테스트 `tests/test_prelock_guards.py`(새 파일) |
+| 2026-12-22 | (이 PR) | 작성 Claude(브랜치 `docs/manual-schedule-delay`), 총괄PM 요청(이슈 #49) | **예약 지연 실측(17건, 3.0~23.1시간)에 맞춘 문서 수정.** ② 3장·3.3절(10일 마감 전 수동 확인)·6.1절(생존 신고 판단 기준 10:00 → 다음 날 08:00 KST), 8.1·8.3절(회전율 보류의 수동 해제), 2.4절(`REFERENCE_…_AT_LOCK_V3`), ① 7.2·7.5·9.4절. 문서만 바뀜. `tools/heartbeat.py`의 문구는 그대로 |
 
 - 잠금 파일 `official_history.json`은 `88decb7` 이후 바이트 단위로 바뀌지 않았다(blob `241dd18`, `88decb7` = `a847bfa` = `4c747f3` = `e6b1822`).
 - 연구 브랜치 `adaptive-research`(원작자 Adaptive 역추적·시뮬레이션 코드 `research/adaptive/`)는 원격 저장소에 없다. 세션 권한 문제로 git bundle 파일로만 전달됐다 [데이터: 원격 브랜치 목록에 없음].
