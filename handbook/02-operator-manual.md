@@ -202,7 +202,7 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 | 권한 점검(ops-audit) | 11일 03:17 | 11일 12:17 |
 | 코드 변경 시 | main에 `run_pipeline.py`·`update.yml`·`requirements.txt`가 바뀌면 즉시 1회 | – |
 
-- 위 시각은 **예정 시각**이다. GitHub 사정으로 실제 시작은 몇 시간씩 늦는다. 2026-11-28~12-19의 예약 실행 17건은 모두 성공했지만 예정보다 **3.0~23.1시간** 늦게 시작했고, 가장 이른 시작이 10:37 KST였다 [데이터: Actions 실행 기록]. 이 매뉴얼에서 예약 실행의 "07:40"·"아침"은 모두 예정 시각이며, 알림은 그날 낮부터 다음 날 아침 사이에 올 수 있다.
+- 위 시각은 **예정 시각**이다. GitHub 사정으로 실제 시작은 몇 시간씩 늦는다. 2026-11-28~12-19의 예약 실행 17건은 모두 성공했지만 예정보다 **3.0~23.1시간** 늦게 시작했고, 예정일 당일 10:37 KST보다 일찍 시작한 적은 없다 [데이터: Actions 실행 기록]. 이 매뉴얼에서 예약 실행의 "07:40"·"아침"은 모두 예정 시각이며, 알림은 그날 낮부터 다음 날 아침 사이에 올 수 있다.
 - 1~10일은 보유월 기준이다. 예: 11월 신호월이면 12월 1~10일(UTC).
 
 ### 3.1 12월 예시 (2026-11 신호월) [추정 포함]
@@ -228,13 +228,16 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 - [ ] 원작자 F2R·Core 공개 시각과 확정 시각의 차이(다음 달 운영 판단에 사용).
 
 ### 3.3 10일 마감 전 수동 확인 (예약 지연 대비)
-자동 잠금 마감은 보유월 10일 23:59:59 UTC(**11일 08:59 KST**)다. 마지막 예약 실행은 예정 시각부터 마감까지 약 80분뿐이라, 3장에 적은 지연이면 마감 뒤에 시작된다. 그러면 자료가 다 있어도 잠기지 않고 ⛔ 보류가 된다 [코드: `lock_deadlines`]. 그래서 ✅ 확정 알림이 아직 없으면 사람이 실행한다.
+자동 잠금 마감은 보유월 10일 23:59:59 UTC(**11일 08:59 KST**)다. 마지막 예약 실행은 예정 시각부터 마감까지 약 80분뿐이라, 3장에 적은 지연이면 마감 뒤에 시작된다. 그러면 자료가 다 있어도 잠기지 않고 ⛔ 보류가 된다 [코드: `lock_deadlines`]. 그래서 ✅ 확정 알림이 없고 **화면의 Official 신호월도 아직 이전 달이면** 사람이 실행한다(알림 전달만 실패했을 수 있으므로 화면을 함께 본다).
 
 | 시점(KST) | 조건 | 할 일 |
 |---|---|---|
-| 10일 21:00경 | ✅ 없음 | Actions → update-portfolio → Run workflow(브랜치 `main`, 입력 기본값) 1회 |
-| 11일 08:00~08:30 | 여전히 ✅ 없음 | 같은 실행을 한 번 더. 08:59를 넘겨 계산이 시작되면 자동으로 잠기지 않는다 |
+| 10일 21:00경 | 미확정(위 조건) | Actions → update-portfolio → Run workflow(브랜치 `main`, 입력 기본값) 1회 |
+| 11일 08:00~08:30 | 여전히 미확정 | 새로 Run workflow 1회. 08:59를 넘겨 계산이 시작되면 자동으로 잠기지 않는다 |
 
+- 누르기 전에 노란 점(대기·실행 중) 실행이 있으면 끝난 뒤 새로 누른다. 옛 실행의 Re-run은 쓰지 않는다. 실행은 만들어진 시점의 커밋을 받으므로, 그 사이 봇이 커밋하면 결과 저장(push)이 거부될 수 있다 [추정: GitHub 동작, 운영 관찰 없음].
+- 끝나면 실행이 초록이고 화면의 Official이 새 신호월인지 확인한다. "커밋 실패"면 08:59 전에 새로 실행한다.
+- 11일 07:00 KST(10일 22:00 UTC)부터의 실행은 자료가 없거나 맞지 않으면 ⏳가 아니라 바로 ⛔ 보류로 기록하고 알린다. 그래도 08:59 전에 자료가 갖춰지면 입력 기본값으로 다시 실행해 정상으로 잠글 수 있다. 그 뒤에는 8장 [코드: `run_engine`].
 - 수동 실행도 같은 검사를 거친다. 자료가 없거나 원작자 Core와 다르면 잠기지 않으므로 이 실행으로 검사를 건너뛸 수는 없다.
 - 수동 실행은 소유자가 직접 하거나, 에이전트가 하려면 건별 승인을 받는다(`CLAUDE.md` 결재 범위 ②).
 - 수동 실행에는 생존 신고가 오지 않는다. 상태가 바뀌지 않으면 알림이 없으므로 Actions에서 실행 결과를 본다.
@@ -301,7 +304,7 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 ### 6.1 무엇이 오나
 상태가 바뀔 때만 보낸다: ⏳ 잠금 대기 시작(월 1회), ⚠️ 원작자 Core 불일치, ✅ 공식 확정, ⛔ 10일 보류, 🔓/✋ 수동 해제·거부, ⛔ 운영자 중지(중지 시작 때), 실행·커밋 실패. 🛑 잠금 전 점검 보류. 1~10일의 반복 확인, 상태 변화 없는 실행은 상태 알림을 보내지 않는다. 메시지 끝에 대시보드 주소가 붙는다.
 
-**생존 신고**: 예약 실행마다(KST 기준 매월 29일~다음 달 11일, 그리고 토요일 07:40경) 위 알림이 없었던 날에는 "🟢 생존 신고 … 다음 신고 MM-DD(요일) 07:40경" 한 줄이 온다. 문구의 "07:40경"은 예정 시각이고 실제로는 몇 시간씩 늦게 온다(3장). **예정일 다음 날 08:00 KST까지 아무 메시지도 없으면 이상으로 보고 확인한다.** 그 전에는 대개 지연이다 → Actions → update-portfolio에서 그 예정분의 실행이 있는지 보고, 없으면 PDS 세션에 알린다. 매일 도는 기간에는 아침에 온 메시지가 전날 예정분일 수 있다. 10일 마감은 이 기준으로 기다리지 말고 3.3절을 따른다. 🔴 줄은 실행은 됐지만 실패했고 실패 알림도 전달되지 않았다는 뜻, 🟡 줄은 실행은 정상인데 상태 알림이 전달되지 않았다는 뜻이다(다음 실행이 재전송).
+**생존 신고**: 예약 실행마다(KST 기준 매월 29일~다음 달 11일, 그리고 토요일 07:40경) 위 알림이 없었던 날에는 "🟢 생존 신고 … 다음 신고 MM-DD(요일) 07:40경" 한 줄이 온다. 문구의 "07:40경"은 예정 시각이고 실제로는 몇 시간씩 늦게 온다(3장). **예정일 다음 날 08:00 KST까지 아무 메시지도 없으면 이상으로 보고 확인한다.** 그 전에는 대개 지연이다 → Actions → update-portfolio에서 그 예정분의 `schedule` 실행이 있는지 보고, 없으면 PDS 세션에 알린다. 매일 도는 기간에는 아침에 온 메시지가 전날 예정분일 수 있다. 10일 마감은 이 기준으로 기다리지 말고 3.3절을 따른다. 🔴 줄은 실행은 됐지만 실패했고 실패 알림도 전달되지 않았다는 뜻, 🟡 줄은 실행은 정상인데 상태 알림이 전달되지 않았다는 뜻이다(다음 실행이 재전송).
 
 ### 6.2 설정 (최초 1회)
 1. Telegram에서 `@BotFather` → `/newbot` → 이름 지정 → **봇 토큰**을 받는다. 토큰은 비밀번호처럼 다룬다.
@@ -389,10 +392,11 @@ Settings → Environments → New environment `pds-manual-release`
 ### 8.3 해제 전 확인
 - `run_status.json`의 `action.reason`이나 화면 경고 `REBALANCE_HALTED <월>: <사유>`를 본다.
   - 사유가 **"official data complete only after the lock deadline"**이면 지금은 공식 자료가 갖춰졌다는 뜻이다(해제 가능성 있음).
-  - 사유가 **"pre-lock sanity: turnover … above the 85% sanity limit"**뿐이면 회전율 보류다. 원인을 확인한 뒤 해제할 수 있다. 10일 전에는 `REBALANCE_HALTED`가 아니라 `OFFICIAL_PENDING <월>: <사유>`로 보인다.
+  - 사유가 **"pre-lock sanity: turnover … above the 85% sanity limit"**뿐이면 회전율 보류다. 원인을 확인한 뒤 해제할 수 있다. 11일 07:00 KST 전 실행에서는 `REBALANCE_HALTED`가 아니라 `OFFICIAL_PENDING <월>: <사유>`로 보인다.
   - 사유가 "pre-lock sanity:"로 시작하지만 `weights`·`negative weight`·`adaptive != core` 같은 비중 오류면 해제해도 거부된다. PDS 세션에 알린다.
-  - 사유가 "F2R official not published …", "author's Core … not published", "Core differs …"이면 아직 자료가 없거나 맞지 않는다. 해제해도 거부된다.
-- 이 사유는 마지막 실행 시점 기준이다. 필요하면 먼저 Run workflow(입력 기본값)로 한 번 실행해 최신 사유를 본다.
+  - 사유가 "F2R official not published …", "TFAA official not published …", "author's Core … not published", "Core differs …"이면 아직 자료가 없거나 맞지 않는다. 해제해도 거부된다.
+- 이 사유는 마지막 실행 시점 기준이다. **해제 전에 반드시** Run workflow(입력 기본값)로 한 번 실행해 최신 사유를 본다. 회전율 초과는 다른 보류 사유가 없을 때만 표시되고, 해제 실행은 회전율 85% 점검을 통과시킨다(`sanity_override`로 기록만 남음). 이 확인 없이는 초과를 모르고 잠글 수 있다 [코드: `run_engine`].
+  - 자료 미공개로 보류된 달은 마감 뒤 자료가 갖춰지면 이 실행의 사유가 "official data complete only after the lock deadline" 또는 회전율 보류로 바뀐다.
 
 ### 8.4 절차
 1. Actions → update-portfolio → Run workflow
@@ -400,7 +404,7 @@ Settings → Environments → New environment `pds-manual-release`
    - `release_month`: 보류된 신호월(예: `2026-11`)
    - `release_reason`: 확인한 내용(예: "원작자 F2R 공식 Top-4와 Core 12/12 공개 확인, 사유 complete only after the lock deadline")
    - 나머지 기본값(mode `engine`, adaptive_mode `reference_only`, commit 체크)
-2. 실행 화면에 "Waiting for review"가 뜨면 **Review deployments** → `pds-manual-release` 선택 → 코멘트 → **Approve and deploy**. 거부하면 아무것도 실행되지 않는다(데이터 무변경).
+2. 실행 화면에 "Waiting for review"가 뜨면 **Review deployments** → `pds-manual-release` 선택 → 코멘트 → **Approve and deploy**. 거부하면 아무것도 실행되지 않는다(데이터 무변경). 승인은 바로 한다. 기다리는 사이 다른 실행이 커밋하면 결과 저장이 거부될 수 있다(3.3절).
 3. 승인 뒤 파이프라인이 승인 정보와 데이터를 다시 검사한다(① 6.5절 표).
 4. 결과
    - **LOCKED**: 🔓 알림. `official_history.json`에 그 달이 `origin: MANUAL_RELEASE`로 추가되고, `manual_releases.json` `outcome: LOCKED`, 배너가 사라진다. 새 Official로 5장 절차를 따른다.
@@ -419,7 +423,7 @@ Settings → Environments → New environment `pds-manual-release`
 | 원작자 F2R·워크북 수신 실패 | `F2R_UNAVAILABLE`, `REFERENCE_UNAVAILABLE` | 잠금이 안 되고 대기 → 10일 보류로 갈 수 있음. 원작자 공개 주소·형식이 바뀌었는지 확인. 코드 수정은 별도 PR(③ 5장) |
 | 원작자 Core 불일치 | ⚠️ 알림, `CORE_MISMATCH` 사건, 화면 하단 불일치 | 잠그지 않음(정상 동작). 원작자 워크북의 그 달 Core와 `portfolio_latest.json` `preview`(대기 중인 달)를 비교. Yahoo 가격 차이 또는 원작자 정의 변경일 수 있음. 판단이 어려우면 PDS_HALT |
 | 커밋·push 실패 | "커밋 실패" 알림, 실행 실패 | 결과 미저장. 아티팩트 `pds-lite-run-<ID>`에 이번 결과가 있음. 다음 실행이 다시 판단. 다른 커밋과 동시에 push한 경우가 흔함 |
-| 10일 실행 실패·지연 | 실패 알림, 또는 11일 아침까지 실행 없음 | 10일 23:59:59 UTC(11일 08:59 KST) 전에 Run workflow로 다시 실행하면 정상 판정(자료가 갖춰졌으면 잠금)된다. 그 뒤에는 자동 잠금이 없고, 다음 예약 실행(금요일 또는 28일)에서 BLOCKED로 기록된다. 그 사이 보유 유지 |
+| 10일 실행 실패·지연 | 실패 알림, 또는 11일 아침까지 실행 없음 | 10일 23:59:59 UTC(11일 08:59 KST) 전에 Run workflow로 다시 실행하면 정상 판정(자료가 갖춰졌으면 잠금)된다. 그 뒤에는 자동 잠금이 없고, 늦게 시작한 10일 실행이나 다음 예약 실행(금요일 또는 28일)에서 BLOCKED로 기록된다. 그 사이 보유 유지 |
 | 화면이 안 열림·"데이터를 불러오지 못했습니다" | Actions의 pages-build-deployment, 저장소 `docs/data` | 공식 목표는 저장소 `docs/data/portfolio_latest.json`과 `official_history.json`에 그대로 있다 |
 | 예약 실행이 멈춤 | Actions 탭에 최근 실행 없음, GitHub 메일 | 60일 무활동 등으로 꺼졌으면 Actions → update-portfolio → Enable workflow |
 | **잠금이 이상해 보임** | 화면, `official_history.json` | 매매하지 않는다 → PDS_HALT(7장) → 기록 보존 → 보고. 파이프라인은 잠금을 고치지 않는다. 되돌려야 하면 **12장 복구 절차**로만 한다(③ 6장) |
@@ -430,7 +434,7 @@ Settings → Environments → New environment `pds-manual-release`
 2. **워크플로 끄기**: Actions → update-portfolio → ⋯ → Disable workflow. 되돌리기 커밋의 push 트리거와 예약 실행이 구버전을 돌리지 못하게 막는다. 구버전은 `PDS_HALT`를 무시하므로 이 단계가 핵심이다.
 3. **사전 점검**: Actions → rollback-check → Run workflow → `target_ref` = 되돌릴 커밋 SHA. 오늘 데이터로 그 코드를 현재 데이터 사본에 돌려 새로 잠길 달, 빈 달 채우기, 기존 달 변경을 보고한다(저장소에 쓰지 않음). 결론이 "수동 검토 필요"(종료 코드 2)면 멈춘다.
 4. 점검 결과를 받아들일 수 있을 때만 `git revert` → PR → 병합(워크플로가 꺼져 있어 자동 실행 없음).
-5. 워크플로를 다시 켤 때는 예약 시각(22:40 UTC = 07:40 KST; 매월 28~31일, 1~10일, 금요일)을 피해 켜고, 곧바로 Run workflow를 `commit` 해제(false)로 한 번 실행해 결과를 본다. 구버전은 `PDS_HALT`를 모르므로 켜는 순간부터 예약 실행이 실제로 잠그고 커밋한다.
+5. 워크플로를 다시 켤 때는 예약 시각(22:40 UTC = 07:40 KST; 매월 28~31일, 1~10일, 금요일)을 피해 켜고, 곧바로 Run workflow를 `commit` 해제(false)로 한 번 실행해 결과를 본다. 예약은 3~23시간 늦게 시작되므로(3장) 07:40만 피해서는 막을 수 없다. 켜기 전에 대기 중인 실행이 없는지 본다. 구버전은 `PDS_HALT`를 모르므로 켜는 순간부터 예약 실행이 실제로 잠그고 커밋한다.
 6. 점검에서 빈 달 채우기가 나오면 워크플로를 끈 채 보유를 유지하고 그 달 처리를 따로 결정한다.
 7. 새 코드로 다시 돌아올 때 `PDS_HALT`를 지운다.
 
