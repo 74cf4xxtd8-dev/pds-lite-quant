@@ -21,12 +21,13 @@ next_milestones:
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
   - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
 this_week:
-  - {task: "1월 농협 전체 전환 주문 설계 (WBS 6.7, 비공개 계획서 확인 후)", who: agent, when: "2026-12-30까지"}
+  - {task: "1월 농협 전체 전환 주문 설계 (WBS 6.7) 검토·병합", who: agent, when: "2026-12-30까지"}
   - {task: "1월 리밸런싱 런북 (WBS 6.8) 검토·병합", who: agent, when: "2026-12-30까지"}
   - {task: "생존 신고 문구·옛 설명 정정 PR 승인", who: owner, when: "2026-12-30까지"}
 decisions_pending:
   - {id: D-HB, title: "생존 신고 문구 수정 PR 병합 승인 (②, fix/heartbeat-schedule-wording)", due: 2026-12-30, recommended: "승인", default: "지금 문구 유지(예정 시각이 도착 시각처럼 읽힘). 잠금에는 영향 없음"}
   - {id: D-RB, title: "1월 리밸런싱 런북 PR 병합 승인 (②, docs/jan-rebalance-runbook)", due: 2026-12-30, recommended: "승인", default: "handbook ② 5장만으로 진행"}
+  - {id: D-NH, title: "1월 농협 전환 주문 설계 PR 병합 승인 (②, docs/nh-jan-swap-design)", due: 2026-12-30, recommended: "승인", default: "handbook ② 5.1절만으로 진행"}
   - {id: D-DOC, title: "다른 문서의 옛 설명 정정 PR 병합 승인 (②, docs/old-delay-wording)", due: 2026-12-30, recommended: "승인", default: "1월 잠금 뒤로 미룸"}
 blocked: []
 risks_top:
