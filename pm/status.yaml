@@ -4,11 +4,11 @@ schema: pm-status/v1
 project: pds-lite
 name: PDS-Lite
 priority: 1
-updated: 2026-12-22
-updated_by: PDS agent (local Claude Code session, issue #49)
+updated: 2026-12-23
+updated_by: portfolio PM thread (issue #49)
 phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
 health: yellow
-health_reason: "1월 준비 중 농협 전체 전환 설계(6.7)와 런북(6.8)이 계획 기한을 넘김, 12-30까지 마무리 예정. 12-31~01-10 병합 중지. 12월 전환은 3계좌 모두 완료(12-10). 원작자 V3 대조 복구(PR #34)·잠금 전 점검·생존 신고(PR #47)·주문표 계산기(PR #44) 병합"
+health_reason: "1월 준비 문서 병합 완료(12-23: PR #52·#53·#54·#55·#56). 노란색 이유: 농협 전환이 두 건 이상이면 12월 속도 기준 M7(01-15)을 넘김, 건수는 1월 목표 확정 뒤에 앎. 주문표 계산기는 1월이 첫 실사용. 12-31~01-10 병합 중지"
 owner_time:
   period: A
   blocks: "월·화·목 저녁 + 토·일 오전 (금 휴식)"
@@ -17,18 +17,12 @@ owner_time:
 next_milestones:
   - {id: M5, title: "12월 전환 완료 (3계좌 체결)", due: 2026-12-07, status: done, done: 2026-12-10, note: "농협 매수 지연 12-09 체결(은행 교체 약 6영업일)"}
   - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
-  - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned}
+  - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned, note: "농협 1건이면 01-11까지 접수 시 충족. 2건은 01-04 접수해도 01-18 예상(12월 속도)"}
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
   - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
 this_week:
-  - {task: "1월 농협 전체 전환 주문 설계 (WBS 6.7) 검토·병합", who: agent, when: "2026-12-30까지"}
-  - {task: "1월 리밸런싱 런북 (WBS 6.8) 검토·병합", who: agent, when: "2026-12-30까지"}
-  - {task: "생존 신고 문구·옛 설명 정정 PR 승인", who: owner, when: "2026-12-30까지"}
-decisions_pending:
-  - {id: D-HB, title: "생존 신고 문구 수정 PR 병합 승인 (②, fix/heartbeat-schedule-wording)", due: 2026-12-30, recommended: "승인", default: "지금 문구 유지(예정 시각이 도착 시각처럼 읽힘). 잠금에는 영향 없음"}
-  - {id: D-RB, title: "1월 리밸런싱 런북 PR 병합 승인 (②, docs/jan-rebalance-runbook)", due: 2026-12-30, recommended: "승인", default: "handbook ② 5장만으로 진행"}
-  - {id: D-NH, title: "1월 농협 전환 주문 설계 PR 병합 승인 (②, docs/nh-jan-swap-design)", due: 2026-12-30, recommended: "승인", default: "handbook ② 5.1절만으로 진행"}
-  - {id: D-DOC, title: "다른 문서의 옛 설명 정정 PR 병합 승인 (②, docs/old-delay-wording)", due: 2026-12-30, recommended: "승인", default: "1월 잠금 뒤로 미룸"}
+  - {task: "생존 신고 새 문구 확인 (병합 뒤 첫 예약 실행의 Telegram)", who: owner, when: "2026-12-27 오전까지"}
+decisions_pending: []
 blocked: []
 risks_top:
   - {id: R-04, note: "주문 입력 실수 (12월 농협 좌수 반대 입력을 접수 전에 발견)"}
