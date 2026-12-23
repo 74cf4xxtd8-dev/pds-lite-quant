@@ -170,7 +170,10 @@ def test_heartbeat_text():
     st = {"action": {"code": "WAIT", "in_force": "2026-11"}, "operator_halt": False}
     s = HB.text(st, True, True, now)
     assert s.startswith("[PDS-Lite] 🟢 생존 신고 01-05(화) 07:46") and "잠금 대기 (유효 공식 2026-11)" in s
-    assert s.endswith("다음 신고 01-06(수) 07:40경") and "\n" not in s
+    due = "다음 신고 예정 01-06(수) 07:40(실제로는 몇 시간에서 하루 가까이 늦을 수 있음)"
+    assert s.endswith(due) and "\n" not in s
+    for ok, commit, lost in [(False, True, False), (True, False, False), (True, True, True)]:   # 🔴 🔴 🟡
+        assert HB.text(st, ok, commit, now, state_alert_failed=lost).endswith(due)
     assert "🔴" in HB.text(st, False, True, now) and "파이프라인 실패" in HB.text(st, False, True, now)
     assert "결과 저장(커밋) 실패" in HB.text(st, True, False, now)
     assert "PDS_HALT 켜짐" in HB.text(dict(st, operator_halt=True), True, True, now)
