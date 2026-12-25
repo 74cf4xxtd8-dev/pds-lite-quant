@@ -466,8 +466,8 @@ Settings → Environments → New environment `pds-manual-release`
 |---|---|---|---|
 | 1 | Telegram 시크릿 2개 + 시험(6장) | Settings → Secrets and variables → Actions | ✅ 12-01부터 전송 확인 |
 | 2 | Actions 실패 이메일 | 계정 Settings → Notifications → Actions | 미확인 |
-| 3 | Ruleset `main-protect`: Active, 기본 브랜치, Restrict deletions + Block force pushes, 우회 없음. PR 필수·상태 검사 필수는 켜지 않음(봇 커밋이 막힘) | Settings → Rules → Rulesets | ✅ 12-22 `ops-audit` |
-| 4 | 환경 `pds-manual-release`(8.2절) | Settings → Environments | ✅ 12-22 `ops-audit` |
+| 3 | Ruleset `main-protect`: Active, 기본 브랜치, Restrict deletions + Block force pushes, 우회 없음. PR 필수·상태 검사 필수는 켜지 않음(봇 커밋이 막힘) | Settings → Rules → Rulesets | ✅ 12-22 `ops-audit`, 우회 없음은 12-26 Rulesets API |
+| 4 | 환경 `pds-manual-release`(8.2절) | Settings → Environments | ✅ 12-22 `ops-audit`. 허용 브랜치가 `main` 하나인 것은 12-22 소유자가 화면에서 확인 |
 | 5 | Actions 기본 권한 "Read repository contents", PR 생성·승인 허용 끔, 허용 액션 제한, 포크 PR 승인 필요 | Settings → Actions → General | 미확인 |
 | 6 | 임시 브랜치 삭제: `probe-token-permissions`, `reference-only-failsafe`, `fix-flag-scope`, `fix-lock-test-generalize`. G-07: main에 병합된 것은 에이전트 정리(③), `probe-token-permissions`는 소유자 결정(②) | Branches | `probe-token-permissions`만 남음 |
 | 7 | `ops-audit` 수동 실행 → 모두 ✅ 확인 | Actions → ops-audit | 12-22 실행, ⚠️ 1건(③ 8장 6번) |
