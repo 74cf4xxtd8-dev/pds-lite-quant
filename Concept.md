@@ -350,7 +350,7 @@ flowchart LR
 ## 11. 참고 자료
 - 원작자 저장소: `slackquant80/adaa-decision-diversification`, `slackquant80/slackquant-research`, `slackquant80/f2r-forecast-to-rank-allocation` (GitHub 공개)
 - 원작자 문서: PDS System Documentation v1.5, v2.0(2026-12-01), v3.0(2026-12-16) · MVAR System Documentation v3.0(2026-12-01), v3.1(2026-12-16)
-- 원작자 논문(PDF 미확인): TFAA SSRN 7757240(2026-12-10 개정), MVAR SSRN 7770281(2026-12-15 개정)
+- 원작자 논문(PDF 미확인): TFAA SSRN 7757240(2026-12-10 개정), MVAR SSRN 7770281(2026-12-15 개정), ADAA SSRN 7251518(2026-12-16 개정), 모델 채택 연구 SSRN 7460378(2026-09)
 - PDS-Lite 정본: `handbook/01-system-design.md`, `handbook/02-operator-manual.md`, `handbook/03-change-history-and-policy.md`, `CLAUDE.md`
 - 비공개 분석 기록(Claude.ai 프로젝트 문서): PDS 역추적 결과, PDS v2 대응분석, F2R 모델채택 재현 분석, Adaptive 원작자 역추적 보고서·운용적용 권고안, reference_only 변경검토서, IRP 계좌별 매핑 설계서, 실계좌 전환 계획서
 - 사업관리: `pm/` (PM-01~PM-14), `ToDo.md`
