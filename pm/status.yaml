@@ -19,7 +19,7 @@ next_milestones:
   - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
   - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned, note: "농협 1건이면 01-11까지 접수 시 충족. 2건은 01-04 접수해도 01-18 예상(12월 속도)"}
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
-  - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
+  - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned, note: "1·2장 초안 병합(12-26 PR #28·#59, 총괄PM 승인). 완료 아님: S-07 재판단과 PDS 에이전트 확정이 남음"}
 this_week:
   - {task: "생존 신고 새 문구 확인 (12-26 11:38 KST 전송분)", who: owner, when: "2026-12-27 오전까지"}
   - {task: "생존 신고 첫 실제 전송 (예약 실행 51884902251, 12-26 11:36 KST 시작, 전송 기록 sent)", who: pds, when: "2026-12-26", status: done}
