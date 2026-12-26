@@ -294,7 +294,8 @@ USD·KRW 입력값은 그 휴대폰 브라우저에만 저장된다(localStorage
 - 매도·매수가 5종을 넘으면 교체를 2건으로 나눈다.
   - ① 위험자산 매도 → 안전자산 매수
   - ② ①의 매수 체결 뒤, 안전자산 매도 → 위험자산 매수
-  - 이 순서면 은행이 위험자산 한도를 어느 방식으로 검사하든 걸리지 않는다.
+  - 이 순서는 위험자산 한도(70%)에 걸릴 가능성을 줄이지만 **없애지는 못한다.** ②에 위험자산 매도가 섞이는 달에는, 은행이 매도분을 빼지 않고 검사하면 70%를 넘을 수 있다. 12월에는 그렇게 세면 넘는 한 건이 거부되지 않았다(확인은 한 번뿐). 근거: `pm/reports/2027-01_농협_전환_주문설계.md`.
+  - 한도 초과로 거부되면 **같은 건을 그대로 다시 내지 않는다.** 그 건에 위험자산 매도가 있으면 위험자산 매도만 같은 좌수로 329750 100%로 먼저 접수한다. 앱에서 **완료**로 바뀌고 새 좌수가 보유 화면에 보이면, 보유 좌수·현재가·전일 종가를 새로 넣고 다시 계산한다. 위험자산 매도가 없는데 거부되면 멈추고 PDS 세션에 알린다.
 - 좌수 = 보유 − 남길 좌수. 남길 좌수 = 내림(남길 금액 ÷ 현재가). 화면의 매도예정금액이 주문표의 매도 금액과 맞는지 보고 제출한다.
 
 ---
@@ -460,17 +461,17 @@ Settings → Environments → New environment `pds-manual-release`
 | 아무 때나 | Settings → Applications에서 이 저장소에 쓰기 권한이 있는 앱 점검 |
 
 ### 10.2 최초 설정 체크리스트 (소유자)
-2026-11-26 기준 상태다. 이후 변경은 [미확인]이므로 설정 후 `ops-audit`로 확인한다.
+2026-12-26에 실행 기록으로 확인한 상태다. 기록으로 볼 수 없는 항목은 "미확인"으로 두었다.
 
-| # | 설정 | 위치 | 2026-11-26 |
+| # | 설정 | 위치 | 2026-12-26 |
 |---|---|---|---|
-| 1 | Telegram 시크릿 2개 + 시험(6장) | Settings → Secrets and variables → Actions | 미설정 |
+| 1 | Telegram 시크릿 2개 + 시험(6장) | Settings → Secrets and variables → Actions | ✅ 12-01부터 전송 확인 |
 | 2 | Actions 실패 이메일 | 계정 Settings → Notifications → Actions | 미확인 |
-| 3 | Ruleset `main-protect`: Active, 기본 브랜치, Restrict deletions + Block force pushes, 우회 없음. PR 필수·상태 검사 필수는 켜지 않음(봇 커밋이 막힘) | Settings → Rules → Rulesets | 미설정 |
-| 4 | 환경 `pds-manual-release`(8.2절) | Settings → Environments | 미설정 |
+| 3 | Ruleset `main-protect`: Active, 기본 브랜치, Restrict deletions + Block force pushes, 우회 없음. PR 필수·상태 검사 필수는 켜지 않음(봇 커밋이 막힘) | Settings → Rules → Rulesets | ✅ 12-22 `ops-audit`, 우회 없음은 12-26 Rulesets API |
+| 4 | 환경 `pds-manual-release`(8.2절) | Settings → Environments | ✅ 12-22 `ops-audit`. 허용 브랜치가 `main` 하나인 것은 12-22 소유자가 화면에서 확인(총괄PM 대화) |
 | 5 | Actions 기본 권한 "Read repository contents", PR 생성·승인 허용 끔, 허용 액션 제한, 포크 PR 승인 필요 | Settings → Actions → General | 미확인 |
-| 6 | 임시 브랜치 삭제: `probe-token-permissions`, `reference-only-failsafe`, `fix-flag-scope`, `fix-lock-test-generalize`. G-07: main에 병합된 것은 에이전트 정리(③), `probe-token-permissions`는 소유자 결정(②) | Branches | 남아 있음 |
-| 7 | `ops-audit` 수동 실행 → 모두 ✅ 확인 | Actions → ops-audit | – |
+| 6 | 임시 브랜치 삭제: `probe-token-permissions`, `reference-only-failsafe`, `fix-flag-scope`, `fix-lock-test-generalize`. G-07: main에 병합된 것은 에이전트 정리(③), `probe-token-permissions`는 소유자 결정(②) | Branches | `probe-token-permissions`만 남음 |
+| 7 | `ops-audit` 수동 실행 → 모두 ✅ 확인 | Actions → ops-audit | 12-22 실행, ⚠️ 1건(③ 8장 6번) |
 | 8 | 계정 2단계 인증, classic PAT 사용 안 함 | 계정 설정 | 미확인 |
 
 5번 뒤에는 다음 운영 실행에서 봇 커밋이 정상인지 확인한다(① 9.5절 미확인 항목).

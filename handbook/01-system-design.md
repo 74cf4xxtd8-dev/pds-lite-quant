@@ -140,7 +140,7 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존
   - `F2R_PUBLISHED`: `historical_targets.full_history`의 순위, 또는 `live_state.official`의 보유 비중
   - `F2R_PREVIEW`: `live_state.preview`. 월중 추정
   - `F2R_PROXY_MOMENTUM`: JSON에 그 달이 없을 때의 **자체 대체**. F2R 11종을 평균비율(1,3,6,12)로 정렬해 Top-4, 동점은 원작자 고정 순서
-- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20%)은 특징량이 비공개라 계산하지 않는다 [원작자].
+- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2)은 특징량과 결합 비중이 비공개라 계산하지 않는다 [원작자]. 모델 채택 연구에 나오는 Chronos-2 20%는 과거 연구 설정이고 현재 운영값이 아니다.
 - **잠금에는 `F2R_PUBLISHED`만 쓴다**(5.2절).
 
 ### 3.4b TFAA 15% (v2.0) [코드: `tfaa_book`, `tfaa_weights`]
@@ -523,7 +523,7 @@ flowchart TD
 - `delivery` 기록 위치: `send_alert.py`는 커밋 단계 **뒤에** `run_status.json`을 고친다. 실패면 "Record alert delivery failure" 단계가 추가 커밋하지만, 성공(`sent`)·`skipped_no_telegram_secret`은 커밋되지 않아 그 실행의 아티팩트 `pds-lite-run-<ID>`(`docs/data/run_status.json`)와 단계 로그(JSON 한 줄)에만 있다. 다음 실행은 `delivery`를 이어 쓰지 않는다 [코드].
 - **Telegram 시크릿이 없으면 알림 단계 자체가 실행되지 않는다**(`env.TG_TOKEN != ''` 조건). 이때 `delivery` 기록도 남지 않고, 알림 대상 사건은 `notify_pending`으로 넘어가지 않는다. 사건 자체는 `official_events.json`과 `run_status.json`(`notify`, `recent[].notified`)에 남는다. `skipped_no_telegram_secret`은 토큰은 있는데 채팅 ID가 비었을 때만 기록된다.
 - **생존 신고(heartbeat)** [코드: `tools/heartbeat.py`, 2026-12-20 추가]: 예약 실행마다(UTC 28~31일·1~10일·금요일 22:40 = KST로는 29~1일·2~11일·토요일 07:40) 성공·실패와 관계없이 한 줄을 보낸다. 같은 실행에서 상태 알림이나 실패 알림이 이미 전달됐으면 보내지 않는다(그 알림이 생존 증거). 문구: 🟢/🔴, 실행 결과, action, 유효 공식 달, **다음 신고 예정 시각**(실제로는 몇 시간에서 하루 가까이 늦을 수 있다는 안내 포함). 예약이 빠졌거나 워크플로가 꺼졌거나 Actions 장애로 배치 자체가 안 돈 날은 아무 것도 오지 않으므로, 예정일 다음 날 08:00 KST까지 줄이 없으면 배치가 안 돈 것으로 보고 확인한다(예약 시작이 몇 시간씩 늦으므로 예정 시각 기준으로 판단하지 않는다, ② 6.1절). 수동·push 실행에는 보내지 않는다. 전달 실패는 실행을 실패로 만들지 않는다(줄이 없는 것 자체가 신호).
-- 현재: Telegram 시크릿 미설정(2026-11-26 확인) → 알림이 전달되지 않는 상태 [데이터]. 지금 상태는 [미확인].
+- 현재: Telegram 시크릿 설정됨. 2026-12-01 첫 상태 알림부터 12-02·12-03 상태 알림, 12-15 실패 알림이 모두 전송됨(단계 로그 `sent`) [데이터]. 생존 신고의 첫 실제 전송은 2026-12-26 새벽 기준 [미확인].
 
 ### 7.6 Pages 배포 [코드, 데이터]
 - 설정: main 브랜치 `/docs` 폴더(README 설치 2단계). 저장소 설정 화면은 직접 확인하지 않았다 [미확인]. main에 push될 때마다 GitHub의 `pages-build-deployment`가 배포한다. 2026-11-26 병합·데이터 커밋 4건 모두 배포 성공 [데이터].
@@ -538,7 +538,7 @@ flowchart TD
 - 봇 토큰(GITHUB_TOKEN) 권한은 `run` 작업에만 `contents: write`, `actions: read`다. 나머지 워크플로는 읽기 전용.
 - 수동 해제가 실제로 잠기려면 요청자 admin + main + 보호 환경 승인 + 사유 + 데이터 검사가 모두 필요하다(6.5절). `PDS_HALT` 변경과 수동 실행은 쓰기 권한이 있으면 누구나 할 수 있다(개인 저장소에서는 소유자와 협업자).
 - `ops-audit` 점검 항목: 협업자가 소유자 1명(admin)뿐인지, main 삭제·강제 푸시 금지 규칙, 봇 커밋을 막는 규칙이 없는지, 환경 검토자·승인 형태·관리자 우회·배포 브랜치 제한, 워크플로별 쓰기 권한, 이 실행이 본 `PDS_HALT`, 최근 35일 main 커밋 출처(봇은 `docs/data`만, 그 밖은 PR 경유). Actions 기본 권한 같은 항목은 GITHUB_TOKEN으로 읽을 수 없어 "직접 확인"으로 표시한다. 종료 코드는 항상 0(보고 전용).
-- 마지막으로 확인된 설정(2026-11-26): 협업자 소유자 1명 ✅, main 보호 규칙 없음 ⚠️, 환경 `pds-manual-release` 없음 ⚠️(수동 해제 항상 거부), Telegram 시크릿 없음, 봇 외 커밋 6건이 PR 없이 들어옴 ⚠️(2026-11-25 v1.0 초기 구축 커밋, 35일 뒤 목록에서 빠짐) [데이터]. 그 뒤의 변경은 [미확인].
+- 마지막으로 확인된 설정(2026-12-22 `ops-audit`): 협업자 소유자 1명 ✅, main 삭제·강제 푸시 금지 ✅, 환경 `pds-manual-release`·`pds-lock-restore` 필수 검토자와 관리자 우회 끔 ✅, 봇 외 커밋은 도구가 읽은 최근 100건까지 모두 PR 경유(35일 전체는 132건이고, 읽지 못한 32건에 11-25 초기 직접 커밋 6건이 있음), 사람 커밋의 `docs/data` 변경 ⚠️ 1건(PR #31 브랜치의 main 병합 커밋, 실제 데이터 변경 없음. ③ 8장 6번) [데이터]. Actions 기본 권한은 [미확인].
 
 ---
 

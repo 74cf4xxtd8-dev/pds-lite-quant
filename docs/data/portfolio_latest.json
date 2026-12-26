@@ -2,12 +2,14 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-20T20:42:57+00:00",
- "generated_at_kst": "2026-12-21 05:42 KST",
- "market_asof": "2026-12-18",
+ "generated_at_utc": "2026-12-26T02:37:55+00:00",
+ "generated_at_kst": "2026-12-26 11:37 KST",
+ "market_asof": "2026-12-24",
  "flags": [
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW"
+  "2026-12: TFAA_PREVIEW",
+  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
+  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -823,7 +825,7 @@
    "adaptive": "CORE_DEFAULT_PREVIEW",
    "adaptive_mode": "reference_only",
    "unrate_carried": false,
-   "asof": "2026-12-18",
+   "asof": "2026-12-24",
    "reference_seen": {
     "status": "PREVIEW",
     "state": "NORMAL",
@@ -833,9 +835,9 @@
    "proxy": {
     "state": "NORMAL",
     "rb": 1.0,
-    "sigma": 0.085239,
+    "sigma": 0.085913,
     "vol_budget": 1.0,
-    "trend12_excess": 0.041467
+    "trend12_excess": 0.059051
    },
    "sleeves": {
     "HAA": {
@@ -845,15 +847,16 @@
      "BIL": 1.0
     },
     "ADM": {
-     "LQD": 0.166667,
      "VNQ": 0.166667,
+     "HYG": 0.166667,
      "BIL": 0.666667
     },
     "FAA": {
      "SPY": 0.166667,
      "DBC": 0.166667,
      "VNQ": 0.166667,
-     "BIL": 0.5
+     "HYG": 0.166667,
+     "BIL": 0.333333
     },
     "LAA": {
      "QQQ": 0.25,
@@ -870,15 +873,15 @@
     "BIL": 1.0
    }
   },
-  "turnover_one_way": 0.03888888890000002,
-  "est_cost": 7.777777780000005e-05,
+  "turnover_one_way": 0.0388888889,
+  "est_cost": 7.777777780000001e-05,
   "us": [
    {
     "ticker": "BIL",
     "name": "T-Bill 1-3M",
-    "core": 0.5527777778,
-    "adaptive": 0.5527777778,
-    "delta": 0.019444444500000047,
+    "core": 0.5333333333,
+    "adaptive": 0.5333333333,
+    "delta": 0.0,
     "class": "Cash"
    },
    {
@@ -922,6 +925,14 @@
     "class": "Real Assets / Other"
    },
    {
+    "ticker": "HYG",
+    "name": "High Yield",
+    "core": 0.0388888889,
+    "adaptive": 0.0388888889,
+    "delta": 0.0388888889,
+    "class": "Fixed Income"
+   },
+   {
     "ticker": "EWY",
     "name": "MSCI Korea",
     "core": 0.03125,
@@ -946,14 +957,6 @@
     "class": "Real Assets / Other"
    },
    {
-    "ticker": "LQD",
-    "name": "IG Corp",
-    "core": 0.0194444444,
-    "adaptive": 0.0194444444,
-    "delta": 0.0194444444,
-    "class": "Fixed Income"
-   },
-   {
     "ticker": "EEM",
     "name": "MSCI EM",
     "core": 0.0125,
@@ -965,15 +968,15 @@
   "asset_class": {
    "core": {
     "Equity": 0.2444444444,
-    "Fixed Income": 0.0819444444,
+    "Fixed Income": 0.1013888889,
     "Real Assets / Other": 0.1208333333,
-    "Cash": 0.5527777778
+    "Cash": 0.5333333333
    },
    "adaptive": {
     "Equity": 0.2444444444,
-    "Fixed Income": 0.0819444444,
+    "Fixed Income": 0.1013888889,
     "Real Assets / Other": 0.1208333333,
-    "Cash": 0.5527777778
+    "Cash": 0.5333333333
    }
   },
   "irp_accounts": {
@@ -984,7 +987,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5527777778,
+       "weight": 0.5333333333,
        "from": [
         "BIL"
        ],
@@ -1049,22 +1052,24 @@
        "notes": []
       },
       {
+       "code": "182490",
+       "name": "TIGER 단기선진하이일드(합성 H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "HYG"
+       ],
+       "notes": [
+        "HYG: 대체: 단기 선진국 하이일드"
+       ]
+      },
+      {
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
        "weight": 0.03125,
        "from": [
         "EWY"
-       ],
-       "notes": []
-      },
-      {
-       "code": "458260",
-       "name": "TIGER 미국투자등급회사채액티브(H)",
-       "class": "SAFE",
-       "weight": 0.0194444444,
-       "from": [
-        "LQD"
        ],
        "notes": []
       },
@@ -1079,8 +1084,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.4041666666,
+     "risk_after_cap": 0.4041666666,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1093,7 +1098,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5527777778,
+       "weight": 0.5333333333,
        "from": [
         "BIL"
        ],
@@ -1158,22 +1163,24 @@
        "notes": []
       },
       {
+       "code": "182490",
+       "name": "TIGER 단기선진하이일드(합성 H)",
+       "class": "RISK",
+       "weight": 0.0388888889,
+       "from": [
+        "HYG"
+       ],
+       "notes": [
+        "HYG: 대체: 단기 선진국 하이일드"
+       ]
+      },
+      {
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
        "weight": 0.03125,
        "from": [
         "EWY"
-       ],
-       "notes": []
-      },
-      {
-       "code": "458260",
-       "name": "TIGER 미국투자등급회사채액티브(H)",
-       "class": "SAFE",
-       "weight": 0.0194444444,
-       "from": [
-        "LQD"
        ],
        "notes": []
       },
@@ -1188,8 +1195,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.4041666666,
+     "risk_after_cap": 0.4041666666,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1204,7 +1211,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5527777778,
+       "weight": 0.5333333333,
        "from": [
         "BIL"
        ],
@@ -1271,6 +1278,18 @@
        ]
       },
       {
+       "code": "468630",
+       "name": "KODEX iShares미국투자등급회사채액티브",
+       "class": "SAFE",
+       "weight": 0.0388888889,
+       "from": [
+        "HYG"
+       ],
+       "notes": [
+        "HYG: 농협 대체: 하이일드 ETF 없음"
+       ]
+      },
+      {
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
@@ -1279,18 +1298,6 @@
         "EWY"
        ],
        "notes": []
-      },
-      {
-       "code": "468630",
-       "name": "KODEX iShares미국투자등급회사채액티브",
-       "class": "SAFE",
-       "weight": 0.0194444444,
-       "from": [
-        "LQD"
-       ],
-       "notes": [
-        "LQD: 농협 대체: LQD 재간접, 환노출"
-       ]
       },
       {
        "code": "195980",
@@ -1317,7 +1324,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5527777778,
+       "weight": 0.5333333333,
        "from": [
         "BIL"
        ],
@@ -1384,6 +1391,18 @@
        ]
       },
       {
+       "code": "468630",
+       "name": "KODEX iShares미국투자등급회사채액티브",
+       "class": "SAFE",
+       "weight": 0.0388888889,
+       "from": [
+        "HYG"
+       ],
+       "notes": [
+        "HYG: 농협 대체: 하이일드 ETF 없음"
+       ]
+      },
+      {
        "code": "069500",
        "name": "KODEX 200",
        "class": "RISK",
@@ -1392,18 +1411,6 @@
         "EWY"
        ],
        "notes": []
-      },
-      {
-       "code": "468630",
-       "name": "KODEX iShares미국투자등급회사채액티브",
-       "class": "SAFE",
-       "weight": 0.0194444444,
-       "from": [
-        "LQD"
-       ],
-       "notes": [
-        "LQD: 농협 대체: LQD 재간접, 환노출"
-       ]
       },
       {
        "code": "195980",
@@ -1433,7 +1440,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5527777778,
+      "weight": 0.5333333333,
       "from": [
        "BIL"
       ],
@@ -1498,22 +1505,24 @@
       "notes": []
      },
      {
+      "code": "182490",
+      "name": "TIGER 단기선진하이일드(합성 H)",
+      "class": "RISK",
+      "weight": 0.0388888889,
+      "from": [
+       "HYG"
+      ],
+      "notes": [
+       "HYG: 대체: 단기 선진국 하이일드"
+      ]
+     },
+     {
       "code": "069500",
       "name": "KODEX 200",
       "class": "RISK",
       "weight": 0.03125,
       "from": [
        "EWY"
-      ],
-      "notes": []
-     },
-     {
-      "code": "458260",
-      "name": "TIGER 미국투자등급회사채액티브(H)",
-      "class": "SAFE",
-      "weight": 0.0194444444,
-      "from": [
-       "LQD"
       ],
       "notes": []
      },
@@ -1528,8 +1537,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.36527777770000003,
-    "risk_after_cap": 0.36527777770000003,
+    "risk_before_cap": 0.4041666666,
+    "risk_after_cap": 0.4041666666,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -1542,7 +1551,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5527777778,
+      "weight": 0.5333333333,
       "from": [
        "BIL"
       ],
@@ -1607,22 +1616,24 @@
       "notes": []
      },
      {
+      "code": "182490",
+      "name": "TIGER 단기선진하이일드(합성 H)",
+      "class": "RISK",
+      "weight": 0.0388888889,
+      "from": [
+       "HYG"
+      ],
+      "notes": [
+       "HYG: 대체: 단기 선진국 하이일드"
+      ]
+     },
+     {
       "code": "069500",
       "name": "KODEX 200",
       "class": "RISK",
       "weight": 0.03125,
       "from": [
        "EWY"
-      ],
-      "notes": []
-     },
-     {
-      "code": "458260",
-      "name": "TIGER 미국투자등급회사채액티브(H)",
-      "class": "SAFE",
-      "weight": 0.0194444444,
-      "from": [
-       "LQD"
       ],
       "notes": []
      },
@@ -1637,8 +1648,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.36527777770000003,
-    "risk_after_cap": 0.36527777770000003,
+    "risk_before_cap": 0.4041666666,
+    "risk_after_cap": 0.4041666666,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -4185,7 +4196,10 @@
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": []
+  "events": [
+   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
+   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
+  ]
  },
  "flags_scoped": {
   "official": [],
@@ -4193,7 +4207,10 @@
    "F2R_PREVIEW",
    "TFAA_PREVIEW"
   ],
-  "run": []
+  "run": [
+   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
+   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
+  ]
  },
  "action": {
   "code": "FOLLOW_OFFICIAL",
