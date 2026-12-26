@@ -54,7 +54,7 @@ Adaptive = RB·Core + (1−RB)·BIL        (NORMAL: RB=1, DEFENSIVE: 0.55 ≤ RB
 - **원작자 값은 참고 원장에 분리**: `reference_adaptive.json`에 원작자 공개 Adaptive 행과 처음 확인한 시각·수정 이력을 추가 전용으로 기록한다. 잠금 이후 공개·수정된 값은 잠금을 바꾸지 않는다(화면 flags에 `AUTHOR_REFERENCE … not applied`로 표시).
 - **월간 목표 확정 조건**: 그 달의 원작자 **F2R 공식 Top-4**가 공개되고, 원작자가 공개한 그 달 **Core 행이 자체 계산 Core와 일치(오차 ≤1e-6)**할 때만 잠근다. 2026-09·10월은 둘 다 월말 2일 뒤 같은 날 공개됐다. Adaptive는 잠그는 순간 이미 공개된 원작자 공식값만 반영하고, 이후 공개값은 참고 원장에만 남는다.
 - **매월 1~10일 매일 확인**: 조건이 안 갖춰지면 `OFFICIAL_PENDING`(⏳ 잠금 대기). 직전 Official이 유효하고 리밸런싱하지 않는다. Preview로 대체하지 않는다.
-- **10일 마감 → BLOCKED**: 10일 22:40 UTC 실행(마지막 확인)에도 미확보면 그 달은 잠그지 않는다. `action.code = HALTED`, 화면 상단 배너와 Telegram ⛔: **현재 보유 자산 유지, 자동 리밸런싱 중지**. 마감 뒤에 데이터가 들어와도 자동으로 잠그지 않는다.
+- **10일 마감 → BLOCKED**: 자동 잠금은 10일 23:59:59 UTC(11일 08:59 KST)까지다. 그때까지 미확보면 그 달은 잠그지 않는다. `action.code = HALTED`, 화면 상단 배너와 Telegram ⛔: **현재 보유 자산 유지, 자동 리밸런싱 중지**. 마감 뒤에 데이터가 들어와도 자동으로 잠그지 않는다. 예정상 마지막 확인은 10일 22:40 UTC 실행이지만 예약 시작이 몇 시간씩 늦어 마감을 넘길 수 있으므로, 10일 21:00 KST까지 확정이 없으면 수동으로 확인한다(handbook ② 3.3절).
 - **수동 해제(예외)**: 직접 확인한 뒤 Actions → update-portfolio → Run workflow(브랜치 `main`)에서 `release_month=YYYY-MM`과 `release_reason`(승인 사유, 필수). 실행은 보호 환경 `pds-manual-release`의 **검토자 승인**을 기다리고, 승인돼도 요청자가 admin이고 main에서 돌았으며 이 실행에 승인 기록이 있을 때만 다음 점검으로 넘어간다(아래 "GitHub 권한·설정"). 다음이 **모두** 맞을 때만 잠긴다(`origin: MANUAL_RELEASE`, 화면 분류 `RECONSTRUCTED`): 공식 F2R, 그 달 원작자 Core 일치, 원작자 Core 과거 이력 전부 일치, F2R·워크북 실시간 수신, UNRATE가 캐시가 아님, 가격 무결성 통과 및 최근 5일 이내 종가, 운영자 중지 아님. 하나라도 어긋나면 `MANUAL_RELEASE_REJECTED`. 이미 다음 달이 잠긴 뒤의 지난 달은 해제할 수 없다(건너뛴 달로 남음, `unlocked_gaps`).
 - **승인 기록**: 수동 해제 요청은 성공·거부 모두 `manual_releases.json`에 요청자(GitHub 계정)·권한, 승인자·승인 코멘트, 환경 보호 설정, 실행 URL, 사유, 점검 결과와 함께 추가 전용으로 남는다. 잠긴 달의 항목에도 `manual_release`(요청자·승인자)가 붙는다.
 - **감사 기록**: `official_events.json`에 PENDING·CORE_MISMATCH·BLOCKED·LOCKED·MANUAL_RELEASE(_REJECTED)·OPERATOR_HALT를 시각과 함께 추가 전용으로 남긴다. 매 실행 요약(최근 60회)은 `run_status.json`의 `recent`.
@@ -68,7 +68,7 @@ Adaptive = RB·Core + (1−RB)·BIL        (NORMAL: RB=1, DEFENSIVE: 0.55 ≤ RB
 | 항목 | 원작자 | PDS-Lite |
 |---|---|---|
 | Adaptive 상태/RB | 비공개 PPO 앙상블 + 변동성 확인 | 잠금 시점에 공개된 원작자 공식값만 반영, 그 외 RB=1.0(Core 100%). 자체 대체 규칙(SPY 12개월 추세 AND 변동성 예산<1)은 진단값으로만 기록 |
-| F2R | Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20% (피처·기간 비공개) | 원작자 공개 JSON의 Top-4 사용, 없으면 모멘텀 대체(동점은 원작자 고정 순서) |
+| F2R | Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 (특징량·결합 비중 비공개) | 원작자 공개 JSON의 Top-4 사용, 없으면 모멘텀 대체(동점은 원작자 고정 순서) |
 | 거래비용 | F2R 연구: 편도 10bp | 화면에 전월 목표 대비 회전율과 예상 비용(편도 10bp) 표시. 월중 비중 변화는 빠져 있어 실제보다 낮게 나옴 |
 | IRP | 해당 없음 | 국내 ETF 대체 매핑 + 위험자산 68% 목표 |
 
@@ -88,11 +88,11 @@ Adaptive = RB·Core + (1−RB)·BIL        (NORMAL: RB=1, DEFENSIVE: 0.55 ≤ RB
 2. **워크플로 끄기**: Actions → update-portfolio → ⋯ → Disable workflow (`gh workflow disable update-portfolio`). 되돌리기 커밋의 push 트리거와 예약 실행이 구버전을 돌리지 못하게 막는다(구버전은 `PDS_HALT`를 무시하므로 이 단계가 핵심).
 3. **사전 점검(dry run)**: Actions → rollback-check → `target_ref`=되돌릴 커밋. 오늘 데이터로 그 코드를 현재 `docs/data` 사본에 돌려 새로 잠길 달·빈 달 채우기·기존 달 변경을 보고한다(저장소에 쓰지 않음). 로컬: `python tools/rollback_check.py --ref <commit>`. 종료 코드 2 = 수동 검토 필요.
 4. 점검 결과를 확인하고 받아들일 수 있을 때만 `git revert` → push(워크플로가 꺼져 있어 자동 실행 없음).
-5. 워크플로를 다시 켤 때는 예약 시각(매일 22:40 UTC = 07:40 KST, 금요일 포함)을 피해서 켜고 곧바로 `commit=false`로 한 번 실행해 결과를 확인한다. 구버전은 `PDS_HALT`를 모르므로, 켜는 순간부터 예약 실행이 실제로 잠그고 커밋한다는 점에 유의한다.
+5. 워크플로를 다시 켤 때는 Actions에 대기·실행 중(노란 점)인 update-portfolio 실행이 없는지 보고 켠 뒤, 곧바로 `commit=false`로 한 번 실행해 결과를 확인한다. 예약 시각(28~31일·1~10일·금요일 22:40 UTC = 다음 날 07:40 KST)만 피해서는 부족하다. 실제 시작이 3.0~23.1시간 늦었으므로(handbook ② 3장) 예약 실행은 하루 중 언제든 시작될 수 있다고 본다. 구버전은 `PDS_HALT`를 모르므로, 켜는 순간부터 예약 실행이 실제로 잠그고 커밋한다는 점에 유의한다.
 6. 점검에서 빈 달 채우기가 나오면 워크플로를 끈 채 보유를 유지하고, 그 달을 어떻게 처리할지 따로 결정한다.
 
 ## GitHub 권한·설정
-개인 계정의 공개 저장소다. 현재 협업자는 소유자 1명(admin)이고, main에는 보호 규칙이 없다(2026-11-26 확인, `ops-audit`로 매월 재확인).
+개인 계정의 공개 저장소다. 현재 협업자는 소유자 1명(admin)이고, main에는 삭제·강제 푸시를 막는 규칙(`main-protect`)이 있다(2026-12-22 `ops-audit` 확인, 매월 재확인).
 
 ### 누가 무엇을 할 수 있나
 | 작업 | GitHub가 요구하는 권한 | 이 저장소에서 추가로 요구하는 것 |

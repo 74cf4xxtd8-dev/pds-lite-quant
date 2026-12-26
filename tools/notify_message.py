@@ -1,7 +1,7 @@
 """Telegram text for the state changes of one run (payload["notify"]); empty when nothing changed.
 
 Sent: waiting started (once per month), author-Core mismatch, official locked, day-10 block,
-manual release / rejection, operator halt, TFAA page unavailable for two days (and its recovery).  Not sent: the repeated daily checks of days 1-10 -
+manual release / rejection, operator halt, pre-lock sanity hold, TFAA page unavailable for two days (and its recovery).  Not sent: the repeated daily checks of days 1-10 -
 those stay in run_status.json ("recent") and official_events.json.  Failures are alerted by the
 workflow itself.
 """
@@ -60,6 +60,11 @@ def _line(e: dict, payload: dict) -> str:
         return (f"⚠️ 원작자 TFAA 페이지를 이틀 넘게 읽지 못하고 있습니다: {detail}\n"
                 f"주소·형식 변경이 의심됩니다. 공식 TFAA를 받지 못해 새 잠금은 되지 않습니다(잠금 기간일 때). "
                 f"PDS 세션에 확인을 요청하세요(운영 매뉴얼 TFAA_UNAVAILABLE 항목).")
+    if kind == "SANITY_HOLD":
+        return (f"🛑 {sm} 잠금 보류(잠금 전 점검): {detail}\n"
+                f"지금까지 공개 이력에 없던 큰 변화라 자동으로 잠그지 않습니다. 리밸런싱하지 말고 현재 보유를 "
+                f"유지하세요. PDS 세션에 확인을 요청하세요. 확인 뒤에는 release_month={sm}로 수동 해제할 수 "
+                f"있습니다(승인 환경 검토 필요).")
     if kind == "TFAA_RECOVERED":
         return f"✅ 원작자 TFAA 페이지를 다시 읽었습니다: {detail}"
     return f"ℹ️ {sm} {kind}: {detail}"

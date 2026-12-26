@@ -4,11 +4,11 @@ schema: pm-status/v1
 project: pds-lite
 name: PDS-Lite
 priority: 1
-updated: 2026-12-10
-updated_by: PDS agent (Claude.ai project session)
+updated: 2026-12-26
+updated_by: portfolio PM thread
 phase: "Phase 5 실계좌 전환 (집중기, ~2027-01-24)"
 health: yellow
-health_reason: "12월 전환 3계좌 체결 완료(한투 12-03, 삼성 12-07, 농협 12-09). 12-10 잔고 대조: 모든 종목 목표 ±1%p 이내. PR #21·#22 병합(12-06)"
+health_reason: "1월 준비 문서 병합 완료(12-23: PR #52·#53·#54·#55·#56). 노란색 이유: 농협 전환이 두 건 이상이면 12월 속도 기준 M7(01-15)을 넘김, 건수는 1월 목표 확정 뒤에 앎. 주문표 계산기는 1월이 첫 실사용. 12-31~01-10 병합 중지"
 owner_time:
   period: A
   blocks: "월·화·목 저녁 + 토·일 오전 (금 휴식)"
@@ -17,23 +17,22 @@ owner_time:
 next_milestones:
   - {id: M5, title: "12월 전환 완료 (3계좌 체결)", due: 2026-12-07, status: done, done: 2026-12-10, note: "농협 매수 지연 12-09 체결(은행 교체 약 6영업일)"}
   - {id: M6, title: "1월 공식 목표 잠금", due: 2027-01-10, status: planned}
-  - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned}
+  - {id: M7, title: "1월 리밸런싱 + 농협 전체 전환", due: 2027-01-15, status: planned, note: "농협 1건이면 01-11까지 접수 시 충족. 2건은 01-04 접수해도 01-18 예상(12월 속도)"}
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
   - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
 this_week:
-  - {task: "로컬 설치 확인 (setup.ps1 → run.ps1 dashboard)", who: owner, when: "2026-12-10 저녁"}
-  - {task: "저장소 정리 목록 (D-P3) 보고", who: agent, when: "2026-12-10"}
-decisions_pending:
-  - {id: D-P3, title: "원격 브랜치·열린 PR #5·#8 정리 (목록은 12-10)", due: 2026-12-13, recommended: "목록대로 정리"}
-  - {id: D-PR34, title: "PR #34 원작자 V3 연결 대조 병합 승인 (②)", due: 2027-01-01, recommended: "승인", default: "1월 잠금 BLOCKED, 12월 목표 보유 유지"}
+  - {task: "생존 신고 새 문구 확인 (12-26 11:38 KST 전송분)", who: owner, when: "2026-12-27 오전까지"}
+  - {task: "생존 신고 첫 실제 전송 (예약 실행 51884902251, 12-26 11:36 KST 시작, 전송 기록 sent)", who: pds, when: "2026-12-26", status: done}
+  - {task: "Preview 2026-12 추적 (12-24 종가 기준. 원작자 Preview와 V3 연결 조건 일치, 참고용)", who: pds, when: "2026-12-26", status: done}
+decisions_pending: []
 blocked: []
 risks_top:
   - {id: R-04, note: "주문 입력 실수 (12월 농협 좌수 반대 입력을 접수 전에 발견)"}
   - {id: R-01, note: "원작자 정의·형식 변경 (12월에 실제 발생, 대응 완료)"}
-  - {id: R-02, note: "GitHub 예약 지연으로 10일 마감 초과 위험"}
+  - {id: R-02, note: "GitHub 예약 지연(관찰 3.0~23.1시간)으로 10일 마감 초과 위험. 01-10 21:00 KST 수동 확인(handbook ② 3.3절)"}
 links:
   todo: ToDo.md
   wbs: pm/PM-03_WBS.md
   milestones: pm/PM-04_공정마일스톤.md
   dashboard: https://74cf4xxtd8-dev.github.io/pds-lite-quant/
-  open_prs: []
+  open_prs: [8, 28, 37, 39, 59, 64]

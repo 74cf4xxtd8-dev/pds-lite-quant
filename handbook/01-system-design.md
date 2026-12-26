@@ -69,7 +69,8 @@ flowchart LR
 | 경로 | 줄 수 | 역할 |
 |---|---|---|
 | `run_pipeline.py` | 1,495 | 엔진 전체: 수집, 슬리브·Core·Adaptive 계산, 잠금 판단, 안전장치, 화면 JSON |
-| `docs/index.html` | 332 | 대시보드(정적 HTML, Tailwind·Chart.js CDN) |
+| `docs/index.html` | 497 | 대시보드(정적 HTML, Tailwind·Chart.js CDN) |
+| `docs/order_calc.js` | 375 | 주문표 계산(보유 입력 → 계좌별 매도·남김·매수 수량, 농협 교체 비율). 순수 계산, 네트워크·저장 없음(② 1.11절) |
 | `docs/data/` | – | 운영 데이터 7개(4.3절). 봇만 커밋 |
 | `tools/record_run_status.py` | 126 | `run_status.json` 작성, 단계 출력(action·notify·halt) |
 | `tools/notify_message.py` | 90 | 알림 문구 |
@@ -82,7 +83,7 @@ flowchart LR
 | `.github/workflows/rollback-check.yml` | 33 | 롤백 사전 점검 수동 실행 |
 | `.github/workflows/ops-audit.yml` | 28 | 권한 점검(매월 11일·수동) |
 | `tests/` | 2,009 | `test_reference_only.py`(59개 함수), `test_equivalence.py`(4개), `_harness.py`, `conftest.py` |
-| `requirements.txt` | 4 | pandas≥2.2, numpy≥1.26, openpyxl≥3.1, yfinance≥0.2.50 (상한 없음) |
+| `requirements.txt` | 6 | pandas==3.1.2, numpy==2.5.5(Python 3.12 이상)·2.4.6(Python 3.11), openpyxl==3.1.5, yfinance==1.8.0 (직접 의존 4개만 고정, D-P4 ②. numpy 2.5는 3.12 이상만 지원해 환경 마커로 나눔. 하위 의존은 고정하지 않음) |
 | `handbook/` | – | 이 문서들 |
 
 ### 2.3 외부 입력 [코드]
@@ -96,7 +97,7 @@ flowchart LR
 | 원작자 PDS 워크북 (`REF_WORKBOOK_URL`) | `fetch_reference_workbook()` | 원작자 Core 대조, 원작자 Adaptive 값 | 원작자 Core가 없으므로 실시간 달은 잠그지 않음. Adaptive는 RB = 1 |
 
 ### 2.4 실행 환경 [코드]
-GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없어 실행할 때마다 최신 패키지가 설치된다(9.4절 위험).
+GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존 4개를 고정해(D-P4 ②) 이 4개는 실행마다 같은 버전이 설치된다. numpy만 Python 버전에 따라 다르다(3.12 이상 2.5.5, 3.11은 2.4.6. 로컬 setup 최소 3.11). 하위 의존(requests·lxml 등)은 고정하지 않아 바뀔 수 있다(9.4절 위험).
 
 ---
 
@@ -139,7 +140,7 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`에 상한이 없
   - `F2R_PUBLISHED`: `historical_targets.full_history`의 순위, 또는 `live_state.official`의 보유 비중
   - `F2R_PREVIEW`: `live_state.preview`. 월중 추정
   - `F2R_PROXY_MOMENTUM`: JSON에 그 달이 없을 때의 **자체 대체**. F2R 11종을 평균비율(1,3,6,12)로 정렬해 Top-4, 동점은 원작자 고정 순서
-- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20%)은 특징량이 비공개라 계산하지 않는다 [원작자].
+- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2)은 특징량과 결합 비중이 비공개라 계산하지 않는다 [원작자]. 모델 채택 연구에 나오는 Chronos-2 20%는 과거 연구 설정이고 현재 운영값이 아니다.
 - **잠금에는 `F2R_PUBLISHED`만 쓴다**(5.2절).
 
 ### 3.4b TFAA 15% (v2.0) [코드: `tfaa_book`, `tfaa_weights`]
@@ -254,6 +255,7 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 | `docs/data/manual_releases.json` | 파이프라인 | 성공한 운영 실행 | 추가 전용 수동 해제 기록 | 0건 |
 | `docs/data/unrate_cache.csv` | 파이프라인 | 실업률 수집 성공 시 | 실업률 캐시 | 2013-01~2026-10 |
 | `docs/data/run_status.json` | `record_run_status.py`, `send_alert.py` | **매 실행**(성공·실패·중지) | 최근 실행 상태, 최근 60회 기록 | ok, FOLLOW_OFFICIAL |
+| `docs/data/author_watch.json` | `tools/author_watch.py` | 파이프라인이 성공한 실행(중지 제외), 커밋은 7.4절 전체 커밋일 때만 | **원작자 공개물 감시 기록(참고용).** `events`·`first_seen`은 추가 전용, `latest`·`recent`(최근 60회)는 매번 새로 씀. 파이프라인은 읽지 않는다 | 병합 뒤 첫 실행에서 생김 |
 | `run_result.json` | 파이프라인 | 성공 시 | 이번 실행 결과(워크플로 전달용) | 커밋 안 함, 아티팩트에만 |
 | `release_auth.json` | `release_auth.py` | 수동 해제 요청 시 | 요청자·승인 정보 | 커밋 안 함 |
 | `run.log` | 워크플로 | 매 실행 | 실행 로그 | 커밋 안 함 |
@@ -276,6 +278,21 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 | `validation` | **현재 정의 재계산 vs 원작자 공개 Core**(`validate_definition`: `definition`, `months_checked`, `exact_matches`, `max_abs_diff`, `mismatches`), 잠금 기록과 원작자 값 비교(`locked_vs_author`, 참고), FAA 변형 진단, `new_official_locks` |
 | `reference` | 원작자 Adaptive 참고값(공식 달·Preview·대기 달) |
 | `unlocked_gaps`, `official_events`(최근 12), `notify`, `manual_release`, `config` | 운영 정보 |
+
+#### `author_watch.json` (원작자 공개물 감시, 참고용)
+원작자 공개물 세 가지(워크북·F2R 공개 상태·TFAA 페이지)가 "아직 안 나옴", "멈춤 의심", "방식 변경" 중 어디에 해당하는지 기록한다(G-06 자립 진단 질문 2, 8장 미해결 과제 12). **잠금 판정과 분리돼 있다**: 파이프라인 다음 단계에서 따로 돌고(`continue-on-error`), `run_pipeline.py`는 이 파일을 읽지 않으며, 오류가 나면 아무것도 쓰지 않고 이전 기록을 둔다. 잠금·목표 비중·보류·알림은 바뀌지 않는다.
+- 기대 신호월 = 지난 달(달력 기준). 원작자별 상태: `PUBLISHED`(나옴), `NOT_YET`(10일 22:00 UTC 마감 전), `LATE`(마감 지남, 그 파일 경로에 월말 뒤 커밋이 있거나 커밋 기록 확인 불가), `STALL_SUSPECT`(마감 지남 + 월말 뒤 그 경로 커밋 없음, 또는 2개월 이상 밀림), `UNREACHABLE`(받을 수 없음, `unreachable_since`), `FORMAT_CHANGED`(받았지만 읽을 수 없음).
+  - 세 파일 모두 원작자 자동화가 갱신하는 Preview 내용도 담고 있다. 그래서 `LATE`는 "이번 달 값이 곧 나온다"가 아니라 "파일은 아직 갱신되고 있다"는 뜻이고, `STALL_SUSPECT`는 "그 파일 갱신 자체가 멈췄다"는 뜻이다.
+- 사건(`events`, 추가 전용):
+  - `STATUS_CHANGED`: 상태가 바뀜. 매달 되풀이되는 `PUBLISHED`↔`NOT_YET`은 사건으로 남기지 않는다(공개 시각은 `first_seen`에 있다).
+  - `DEFINITION_CHANGED`: 워크북 Metadata `Model identity`·`Authority`·`Universe order`·`Core definition`·시트·열, F2R `schema_version`·규칙·최상위 키, TFAA 스키마·정책 목록이 바뀜.
+  - `POLICY_FILES_CHANGED`: 원작자 `scripts/*-policy.json` 목록·blob이 바뀜.
+  - `HISTORY_REWRITTEN`: 이미 공개된 달의 행이 1e-6보다 크게 바뀌었거나(시트·달별 요약값으로 비교) 사라짐. 새로 나타난 행(예: Core보다 며칠 늦게 나오는 Adaptive 행)은 재작성이 아니다. TFAA는 읽는 쪽이 하루씩 달을 빼는 경우가 있어 "사라짐"은 세지 않는다.
+- 끊긴 동안(`UNREACHABLE`·`FORMAT_CHANGED`)은 마지막으로 읽은 값을 `last_good`에 두고, 다시 읽히면 그것과 비교한다. 끊긴 사이의 정의 변경·재작성도 기록된다.
+- `first_seen`: 달마다 이 감시가 처음 본 시각(공개 지연 기록). 두 달이 한꺼번에 나오면 둘 다 적는다. `baseline_at_utc`와 같은 값은 감시를 시작할 때 이미 나와 있던 달이다.
+- 커밋 기록·정책 파일은 GitHub API(`GH_TOKEN`, 워크플로가 `github.token`으로 넣음)로 읽는다. 실패하면 `null`로 두고 사건을 만들지 않는다.
+- 네트워크는 호출당 15초, 전체 100초. 시간이 다 되면 남은 원작자는 `UNREACHABLE`로 적고 저장한다. 오류로 기록을 건너뛰면 Actions 경고(`::warning::`)를 남긴다.
+- 추가 전용은 이 도구가 실행마다 직전 기록과 비교해 지킨다. 커밋된 파일을 CI가 따로 검사하지는 않는다(다른 `docs/data` 파일처럼 PR로는 바꿀 수 없다: lock-guard).
 
 #### `run_status.json`
 `ok`, `action`, `operator_halt`, `notify`(이번 실행에서 알릴 사건), `notify_pending`(전달 실패로 미뤄진 알림), `finished_utc`, `event`(트리거), `run_url`, `log_tail`(마지막 40줄), `recent[]`(최근 60회: 시각, 성공 여부, action, 사유, 신규 잠금 수, `notified`, 실행 URL), 중지 때 `halt_report`, 알림을 시도했으면 `delivery`.
@@ -308,9 +325,15 @@ v1.5 계산 예(2026-10 신호월, 잠긴 Official) [데이터]:
 2. (v2.0) 그 달 TFAA 출처가 `TFAA_PUBLISHED`(`OFFICIAL_REQUIRES_TFAA_PUBLISHED=1`, 워크플로가 "1"로 고정). 페이지를 못 받았거나 Preview뿐이거나 목표가 잘못됐으면 잠그지 않는다.
 3. 원작자 워크북에 그 달 Core 행(PREVIEW 아님)이 있고, 자체 Core와 모든 종목 차이가 1e-6 이하(`OFFICIAL_REQUIRES_AUTHOR_CORE=1`, 워크플로가 "1"로 고정).
    - 원작자 워크북이 V3 형식(2026-12-15~, 모델 `ADAA_INTEGRATED_USD_V3_0`: PDBC·USDU 열)이면 **V3 연결 대조**로 판정한다 [코드: `normalize_reference_workbook`, `v3_bridge`, `core_vs_author`]. 역산한 관계 V3 = 1/4·LAA + 1/10·F2R + 3/20·DF + 10/13·(V2 Core − 1/4·LAA − 1/10·F2R)로 우리 V2 Core에서 원작자 V3 행을 예측해, DF(Defense First) 자산(TLT·GLD·PDBC·USDU·SPY)이 아닌 14종은 1e-6 안에서 같고, 남는 부분이 정확히 DF 한 벌(15% × 순위 40/30/20/10, 현금 필터 탈락분은 SPY)이어야 통과한다. PDBC는 DBC 자리로 읽는다. 잠그는 목표는 여전히 V2 Core다(V3로 매매하지 않음).
+   - **V3 그림자(정보용)**: 엔진은 우리 V2 슬리브 + 시세로 계산한 DF로 원작자 V3 Core도 다시 계산해 `validation.v3_shadow`에 싣는다(전 달 대조 결과, 최신 달 V3 Core·DF·V2 대비 편도 차이). 잠금 판정·목표·플래그에는 쓰지 않으며 PDBC·USDU 내려받기가 실패해도 엔진은 그대로 돈다 [코드: `v3_shadow`, `sleeve_df`; 변경 이력 ③ 3.7절].
    - 다른 모델 이름의 V3 모양 워크북, 두 시트 형식이 다른 워크북은 '사용 불가'(보류)로 본다. `--mode reference`(워크북 그대로 따라 하기)는 V3 형식을 거부한다.
 4. 운영자 중지가 아님.
 5. 마감 안에 충족(5.3절).
+6. **잠금 전 점검**(2026-12-20 추가) [코드: `lock_sanity`, `target_turnover`; 테스트: `tests/test_prelock_guards.py`]. 저장될 형태(JSON) 그대로 다시 본다.
+   - 비중: Core·Adaptive 각각 유니버스 밖 종목·숫자 아님·음수 없음, 합계 100%(±1e-8, `LOCK_WEIGHT_TOL`), Adaptive = Core × RB + 나머지 BIL. 어기면 보류하고 **수동 해제로도 잠그지 않는다**(`decide`의 `check_weights`와 같은 검사를 저장 형태로 한 번 더).
+   - 회전율: 직전 공식 달 Adaptive 대비 편도 회전율(3.8절)이 **85%**(`MAX_LOCK_TURNOVER`)를 넘으면 보류하고 즉시 `SANITY_HOLD` 사건(월 1회 알림)을 남긴다. 10일까지 그대로면 `BLOCKED`. 사람이 확인한 뒤 수동 해제(6.5절)로는 잠글 수 있고, 받아들인 내용이 `manual_releases.json` `checks.sanity_override`에 남는다.
+   - 85% 근거: **우리 잠금 117개월**(CI 계산, 2026-12-20) 편도 최대 70.0%(2018-12), 50% 초과 5개월. 원작자 공개 이력(2026-12-20 받은 `PDS_Portfolio_History_Current_Definition.xlsx`, V3 정의)에서 Core 115개월 편도 회전율 최대 63.0%(2018-12), 상위 1% 48.3%, Adaptive 68개월 최대 48.5%. 가장 큰 달보다 15%p 위라 지금까지 한 번도 없던 크기의 변화에만 걸린다(처음 정한 70%는 우리 이력 최대와 같아 올렸다). 이 수치는 원작자 **V3** Core 기준이고, 우리가 잠그는 것은 **V2 Core × RB**(1월 잠금부터 RB는 원작자 V3 값, D-V3RB)라 분포가 같지는 않다. 우리 잠금 이력의 최대값은 CI(`test_limit_sits_above_every_committed_official_month`, 실행 요약의 notice)가 매번 다시 계산해 확인한다. 근거 파일 sha256 `13fc4fcd…065208`(`pm/decisions.md` SAN-1). 수동 해제로 받아들인 달은 이 CI 확인에서 빠지고 `manual_release.sanity_override`에 남는다.
+   - 한계: 원작자 Core와 1e-6까지 맞아야 잠기므로(3번), 우리 쪽 데이터만 틀린 경우는 이미 3번이 막는다. 회전율 점검은 **원작자와 우리가 같이 틀린 경우**(공통 시세 오류, 원작자 계산 오류)를 사람 눈으로 한 번 더 보게 하는 장치다. 실제로 큰 국면 전환이 온 달이면 잠금이 며칠 늦어질 수 있다.
 
 차이가 1e-6을 넘으면 `CORE_MISMATCH` 사건(월 1회 알림)과 함께 잠그지 않는다. 2026-09·10월은 원작자 F2R과 Core가 월말 2일 뒤 같은 날 공개됐다 [원작자, 검토서 기록].
 
@@ -399,7 +422,7 @@ flowchart TD
 - 한계: 변수는 실행이 시작될 때 한 번 읽힌다. 중지 전에 이미 대기·실행 중이던 실행은 잠글 수 있다. 실행은 작업 단위 동시 실행 그룹 `update-portfolio`로 한 번에 하나씩만 돌기 때문에, 중지 후 수동 실행 1회가 HALTED로 끝나면 그 시점에 다른 실행은 없다(매뉴얼 7장 절차).
 
 ### 6.5 수동 해제 [코드: `release_input_problems`, `release_auth_problems`, `run_engine`]
-보류(BLOCKED)된 달을 사람이 승인해 잠그는 예외 절차다. 다음을 **모두** 통과해야 잠긴다. 하나라도 어긋나면 `REJECTED`.
+보류(BLOCKED)된 달, 또는 회전율 점검으로 보류(`SANITY_HOLD`)된 달을 사람이 승인해 잠그는 예외 절차다. 다음을 **모두** 통과해야 잠긴다. 하나라도 어긋나면 `REJECTED`.
 
 | 구분 | 검사 | 거부 문구(기록) |
 |---|---|---|
@@ -456,12 +479,12 @@ flowchart TD
 | cron (UTC) | KST | 목적 |
 |---|---|---|
 | `40 22 28-31 * *` | 매월 29일~다음 달 1일 07:40 | 월말: 마지막 거래일 뒤 첫 실행이 그 달을 잠금 대기/잠금으로 판정 |
-| `40 22 1-10 * *` | 매월 2~11일 07:40 | 1~10일 매일 확인. 10일 실행(11일 07:40 KST)이 마지막 확인 |
+| `40 22 1-10 * *` | 매월 2~11일 07:40 | 1~10일 매일 확인. 10일 실행(11일 07:40 KST 예정)이 마지막 확인. 지연되면 마감을 넘긴다(아래) |
 | `40 22 * * 5` | 매주 토요일 07:40 | 주간 Preview 갱신 |
 
 - 22:40 UTC는 미국 장 마감(20:00/21:00 UTC) 뒤다.
-- GitHub 예약 실행은 늦게 시작될 수 있다. 10일 실행이 11일 00:00 UTC를 넘기면 그날 자료가 완비돼도 BLOCKED가 된다(9.4절). 지연 폭은 [미확인].
-- 같은 시각에 두 cron이 겹치는 날(예: 금요일이 1~10일이나 28~31일인 날) 실행이 두 번 생기는지 [미확인]. 생겨도 실행은 하나씩 돌고, 사건 알림은 한 번만 나간다(월 1회 사건).
+- GitHub 예약 실행은 늦게 시작될 수 있다. 10일 실행이 11일 00:00 UTC를 넘기면 그날 자료가 완비돼도 BLOCKED가 된다(9.4절). 2026-11-28~12-19 예약 실행 17건의 시작 지연은 3.0~23.1시간이었다 [데이터: Actions 실행 기록]. 마감 전 수동 확인은 ② 3.3절.
+- 같은 시각에 두 cron이 겹치는 날(예: 금요일이 1~10일이나 28~31일인 날) 실행이 두 번 생긴다 [데이터: 2026-12-05 03:47·03:48 UTC]. 그래도 실행은 하나씩 돌고, 사건 알림은 한 번만 나간다(월 1회 사건).
 
 ### 7.3 `run` 작업 단계 [코드: `update.yml`]
 
@@ -471,12 +494,14 @@ flowchart TD
 | 2 | checkout, setup-python 3.12, Install | 항상 | `pip install -r requirements.txt` |
 | 3 | Release authorization | `release_month` 입력 시 | `release_auth.py` → `release_auth.json` |
 | 4 | Run pipeline | 항상 | `python run_pipeline.py --mode <mode>`. 환경: `ADAPTIVE_MODE`(기본 reference_only), `OFFICIAL_REQUIRES_*`="1" 고정, 해제 입력, `PDS_HALT`(저장소 변수) |
+| 4b | Author publication watch | 4 성공 | `tools/author_watch.py --summary` → `docs/data/author_watch.json`(4.3절). `continue-on-error`, 3분 제한, `PDS_HALT`면 아무것도 안 함. 실패해도 작업은 실패하지 않는다 |
 | 5 | Record run status | 항상 | `run_status.json` 작성. 출력 `action`, `notify`, `halt` |
 | 6 | Validation summary | 항상 | Actions 작업 요약에 결과 표시 |
 | 7 | Commit if changed | `commit` 입력이 false가 아니면 항상 | 7.4절 규칙으로 커밋·push |
 | 8 | Telegram alert (state) | 실행 성공 + 커밋 성공 + 알릴 사건 있음 + `TELEGRAM_TOKEN` 있음 | `send_alert.py state` |
 | 9 | Telegram alert on failure | 실행 또는 커밋 실패 + 토큰 있음 | `send_alert.py failure` |
 | 10 | Record alert delivery failure | 8·9가 실패(전달 안 됨) | `run_status.json`을 추가 커밋하고 실행을 실패로 표시 |
+| 10b | Heartbeat | 예약 실행 + 토큰 있음, 항상 | `tools/heartbeat.py`: 이번 실행에서 다른 알림(8·9)이 전달되지 않았으면 생존 신고 한 줄. `continue-on-error`, 아무것도 쓰지 않음 |
 | 11 | upload-artifact | 항상 | `pds-lite-run-<실행 ID>`(90일): `docs/data/`, `run_result.json`, `run.log`, `release_auth.json` |
 
 - `release-gate` 작업은 `release_month`가 있을 때만 돌고, 거부되면 `run` 작업도 돌지 않는다. 해제가 아닌 실행에서는 건너뛴다.
@@ -497,7 +522,8 @@ flowchart TD
 - 전달 확인: Telegram 응답 `ok: true`를 확인하고 실패하면 5초 뒤 1회 재시도. 그래도 실패하면 `delivery.status = failed`, 상태 알림은 `notify_pending`으로 넘겨 다음 성공 실행이 "(재전송)"으로 다시 보낸다. 실패한 실행 사이에서도 보존된다.
 - `delivery` 기록 위치: `send_alert.py`는 커밋 단계 **뒤에** `run_status.json`을 고친다. 실패면 "Record alert delivery failure" 단계가 추가 커밋하지만, 성공(`sent`)·`skipped_no_telegram_secret`은 커밋되지 않아 그 실행의 아티팩트 `pds-lite-run-<ID>`(`docs/data/run_status.json`)와 단계 로그(JSON 한 줄)에만 있다. 다음 실행은 `delivery`를 이어 쓰지 않는다 [코드].
 - **Telegram 시크릿이 없으면 알림 단계 자체가 실행되지 않는다**(`env.TG_TOKEN != ''` 조건). 이때 `delivery` 기록도 남지 않고, 알림 대상 사건은 `notify_pending`으로 넘어가지 않는다. 사건 자체는 `official_events.json`과 `run_status.json`(`notify`, `recent[].notified`)에 남는다. `skipped_no_telegram_secret`은 토큰은 있는데 채팅 ID가 비었을 때만 기록된다.
-- 현재: Telegram 시크릿 미설정(2026-11-26 확인) → 알림이 전달되지 않는 상태 [데이터]. 지금 상태는 [미확인].
+- **생존 신고(heartbeat)** [코드: `tools/heartbeat.py`, 2026-12-20 추가]: 예약 실행마다(UTC 28~31일·1~10일·금요일 22:40 = KST로는 29~1일·2~11일·토요일 07:40) 성공·실패와 관계없이 한 줄을 보낸다. 같은 실행에서 상태 알림이나 실패 알림이 이미 전달됐으면 보내지 않는다(그 알림이 생존 증거). 문구: 🟢/🔴, 실행 결과, action, 유효 공식 달, **다음 신고 예정 시각**(실제로는 몇 시간에서 하루 가까이 늦을 수 있다는 안내 포함). 예약이 빠졌거나 워크플로가 꺼졌거나 Actions 장애로 배치 자체가 안 돈 날은 아무 것도 오지 않으므로, 예정일 다음 날 08:00 KST까지 줄이 없으면 배치가 안 돈 것으로 보고 확인한다(예약 시작이 몇 시간씩 늦으므로 예정 시각 기준으로 판단하지 않는다, ② 6.1절). 수동·push 실행에는 보내지 않는다. 전달 실패는 실행을 실패로 만들지 않는다(줄이 없는 것 자체가 신호).
+- 현재: Telegram 시크릿 설정됨. 2026-12-01 첫 상태 알림부터 12-02·12-03 상태 알림, 12-15 실패 알림이 모두 전송됨(단계 로그 `sent`) [데이터]. 생존 신고의 첫 실제 전송은 2026-12-26 새벽 기준 [미확인].
 
 ### 7.6 Pages 배포 [코드, 데이터]
 - 설정: main 브랜치 `/docs` 폴더(README 설치 2단계). 저장소 설정 화면은 직접 확인하지 않았다 [미확인]. main에 push될 때마다 GitHub의 `pages-build-deployment`가 배포한다. 2026-11-26 병합·데이터 커밋 4건 모두 배포 성공 [데이터].
@@ -512,7 +538,7 @@ flowchart TD
 - 봇 토큰(GITHUB_TOKEN) 권한은 `run` 작업에만 `contents: write`, `actions: read`다. 나머지 워크플로는 읽기 전용.
 - 수동 해제가 실제로 잠기려면 요청자 admin + main + 보호 환경 승인 + 사유 + 데이터 검사가 모두 필요하다(6.5절). `PDS_HALT` 변경과 수동 실행은 쓰기 권한이 있으면 누구나 할 수 있다(개인 저장소에서는 소유자와 협업자).
 - `ops-audit` 점검 항목: 협업자가 소유자 1명(admin)뿐인지, main 삭제·강제 푸시 금지 규칙, 봇 커밋을 막는 규칙이 없는지, 환경 검토자·승인 형태·관리자 우회·배포 브랜치 제한, 워크플로별 쓰기 권한, 이 실행이 본 `PDS_HALT`, 최근 35일 main 커밋 출처(봇은 `docs/data`만, 그 밖은 PR 경유). Actions 기본 권한 같은 항목은 GITHUB_TOKEN으로 읽을 수 없어 "직접 확인"으로 표시한다. 종료 코드는 항상 0(보고 전용).
-- 마지막으로 확인된 설정(2026-11-26): 협업자 소유자 1명 ✅, main 보호 규칙 없음 ⚠️, 환경 `pds-manual-release` 없음 ⚠️(수동 해제 항상 거부), Telegram 시크릿 없음, 봇 외 커밋 6건이 PR 없이 들어옴 ⚠️(2026-11-25 v1.0 초기 구축 커밋, 35일 뒤 목록에서 빠짐) [데이터]. 그 뒤의 변경은 [미확인].
+- 마지막으로 확인된 설정(2026-12-22 `ops-audit`): 협업자 소유자 1명 ✅, main 삭제·강제 푸시 금지 ✅, 환경 `pds-manual-release`·`pds-lock-restore` 필수 검토자와 관리자 우회 끔 ✅, 봇 외 커밋은 도구가 읽은 최근 100건까지 모두 PR 경유(35일 전체는 132건이고, 읽지 못한 32건에 11-25 초기 직접 커밋 6건이 있음), 사람 커밋의 `docs/data` 변경 ⚠️ 1건(PR #31 브랜치의 main 병합 커밋, 실제 데이터 변경 없음. ③ 8장 6번) [데이터]. Actions 기본 권한은 [미확인].
 
 ---
 
@@ -550,6 +576,7 @@ flowchart TD
 | 화면 | `test_payload_keeps_every_field_the_dashboard_reads`, `test_preview_notes_are_scoped_to_the_preview`, `test_dashboard_flag_view_per_tab`(node로 화면 함수 실행) |
 | 회귀·롤백 | `test_regression_vs_pr_merge_base_offline`(참고), `test_rollback_compare_detects_every_change`, `test_rollback_to_the_pr_target_keeps_every_lock`(조건부) |
 | 실데이터(`PDS_LIVE_TEST=1`) | `test_live_new_code_on_the_committed_lock`(필수: 116/116, 잠금 바이트 동일. v2.0 정의 일치(≥115개월)는 원작자 v2.0 마지막 판 고정 사본(slackquant-research `57caa8b`, sha256 검사)으로 항상 확인. 현재 워크북을 엔진과 비교할 수 없을 때는 알려진 사유(V3.0, DBC 열 없음)일 때만 통과하고, 그때도 `REFERENCE_UNAVAILABLE` 보고·신규 잠금 없음·직전 공식 유지를 확인. 다음 달 최종 확인 시각(예: 2027-01-10 22:00 UTC)이 지나도 그 상태면 실패. 다운로드 실패나 다른 사유는 실패), `test_live_regression_vs_pr_merge_base`(참고) |
+| V3 그림자(정보용) | `tests/test_v3_shadow.py`(DF 규칙 3가지, 브리지 일치, 원작자 V3 일치·불일치 탐지, 실패 내성, 그림자 유무와 무관한 잠금·목표), 실데이터 `test_live_v3_shadow_matches_author_v3`(원작자 V3면 ≥115개월 전부 일치) |
 | v1.0 옵션 | `test_116_months_core_identical_before_after`, `test_diagnostic_mode_reproduces_base_exactly`, `test_rollback_base_code_reads_new_outputs`, `test_rollback_dry_run_flags_a_gap_fill`, `test_rollback_dry_run_clean_case`, `test_rollback_base_code_after_a_blocked_month`, `test_live_116_months_before_after` |
 
 `tests/test_equivalence.py`(4개): 엔진 불변식(합 1·음수 없음·1/2400 격자·RB 범위)과 IRP 상한은 기본으로 돈다. 원작자 Python 코드와의 슬리브 비교(`ADAA_REPO`)와 워크북 항등식(`PDS_XLSX`)은 환경변수가 있을 때만 돌고, 없으면 메시지만 출력하고 통과로 끝난다.
@@ -592,15 +619,15 @@ flowchart TD
 - 대시보드 미국 탭 문구의 "첫 미국 거래일 종가 근처 체결 가정"은 이 운영 규칙과 맞지 않는다(③ 7장).
 
 ### 9.3 외부 의존
-- 원작자 공개: F2R JSON·워크북의 공개 시각, 형식, 지속 여부. 형식이 바뀌면 수집이 실패하거나 매달 BLOCKED가 될 수 있다(안전 쪽 실패). 원작자는 기계가독 공개물에서 Adaptive 상태를 비공개로 표시한다 [원작자].
+- 원작자 공개: F2R JSON·워크북의 공개 시각, 형식, 지속 여부. 형식이 바뀌면 수집이 실패하거나 매달 BLOCKED가 될 수 있다(안전 쪽 실패). 공개 지연·멈춤·방식 변경은 `author_watch.json`(4.3절)에 따로 기록한다(참고용, 잠금과 무관). 원작자는 기계가독 공개물에서 Adaptive 상태를 비공개로 표시한다 [원작자].
 - Yahoo(yfinance 비공식 API), FRED/BLS, GitHub Actions 예약, Pages, CDN.
 - GitHub는 공개 저장소에 60일간 활동이 없으면 예약 워크플로를 끌 수 있다. 봇 커밋이 계속 생기므로 해당 가능성은 낮다고 보지만 [추정], 꺼지면 메일이 온다.
 
 ### 9.4 구현 한계
 - NYSE 휴장일은 고정 규칙이라 임시 휴장을 모른다. 월 마지막 날이 임시 휴장이면 그 달 종료 판정이 다음 달 첫 거래일 뒤로 밀린다 [코드 판독].
-- 10일 예약 실행이 23:59:59 UTC를 넘겨 시작되면 자료가 완비돼도 BLOCKED. 예약 시각 22:40부터 여유는 약 80분이다.
-- `requirements.txt` 상한이 없어 pandas·yfinance 새 버전이 동작을 바꿀 수 있다. 무결성 검사·fail-closed가 잘못된 값을 막지만 실행 실패는 가능하다.
-- Actions 버전이 Node 20 대상(경고만, 현재 정상).
+- 10일 예약 실행이 23:59:59 UTC를 넘겨 시작되면 자료가 완비돼도 BLOCKED. 예약 시각 22:40부터 여유는 약 80분인데 관측된 지연은 모두 3시간 이상이라(7.2절), 10일 예약 실행은 마감 뒤에 시작된다고 보고 ② 3.3절의 수동 확인으로 보완한다.
+- `requirements.txt`는 직접 의존 4개만 고정한다(D-P4 ②). 하위 의존 새 버전이 동작을 바꿀 수 있고, 고정 버전을 올리는 일은 별도 PR이 필요하다. 무결성 검사·fail-closed가 잘못된 값을 막지만 실행 실패는 가능하다.
+- Actions는 Node 24 대상 v6을 쓴다(PR #30, 2026-12-15 병합).
 - 대시보드 IRP 탭의 Core/Adaptive 기준이 추이 탭의 토글을 따른다(IRP 탭에는 토글이 없음). RB = 1이면 같은 값이다.
 - 잠금 화면 분류(`record_class`), 빈 달, 감사 기록, 참고 원장, 수동 해제 기록은 JSON에만 있고 대시보드에 표시되지 않는다.
 - 중지 중에는 `portfolio_latest.json`이 갱신되지 않아 화면의 "갱신" 시각이 멈춘다(배너로 중지를 표시).
@@ -611,7 +638,7 @@ flowchart TD
 | 현재 GitHub 설정(시크릿, main 규칙, 환경, Actions 기본 권한, 실패 메일) | 저장소 Settings, `ops-audit` 실행 |
 | Actions 기본 권한을 읽기 전용으로 바꾼 뒤 봇 커밋이 계속 되는지 | 설정 후 첫 운영 실행의 커밋 확인(워크플로가 `contents: write`를 직접 선언하므로 될 것으로 [추정]) |
 | Pages 원본 설정(main `/docs`) | Settings → Pages |
-| 예약 실행 지연 폭, cron 중복 실행 여부 | Actions 실행 기록 관찰 |
+| 예약 실행 지연 폭의 장기 추이(17건 관측: 3.0~23.1시간, 7.2절) | Actions 실행 기록 관찰 |
 | 환경이 없을 때 `release-gate`의 GitHub 동작 | 환경 생성 전에는 해제를 시도하지 않는다 |
 | IRP 대체 ETF의 규정상 위험·안전 분류, 매수 가능 여부 | 증권사·퇴직연금 규정 확인 |
 | 원작자 2026-11 이후 공개 시각 | 12/1~12/11 운영 관찰 |

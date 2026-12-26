@@ -110,6 +110,15 @@ V3_SCALE = (1 - sum(V3_ANCHORS.values()) - V3_DF_WEIGHT) / (1 - sum(V3_ANCHORS.v
 DF_ASSETS = ("TLT", "GLD", "DBC", "USDU")          # engine labels (DBC = the author's PDBC)
 DF_FALLBACK = "SPY"
 DF_RANK_WEIGHTS = (0.4, 0.3, 0.2, 0.1)
+# V3 shadow (information only, never traded, never locked): the author's V3 Core recomputed from our
+# V2 sleeves + the Defense First sleeve from prices.  DF rule reproduced 115/115 months
+# (pm/reports/2026-12_DF규칙_시세재현.md): score = mean of 1/3/6/12-month month-end returns over
+# TLT/GLD/PDBC/USDU, ranks 40/30/20/10, an asset scoring <= BIL's same score goes to SPY.
+# PDBC/USDU prices come from a separate download; any failure only marks the shadow unavailable.
+V3_SHADOW = os.environ.get("V3_SHADOW", "on")          # "off" skips the extra download
+V3_SHADOW_TICKERS = ["PDBC", "USDU"]
+DF_LOOKBACKS = (1, 3, 6, 12)
+DF_CASH = "BIL"
 # The bridge's 1e-6 tolerance is what separates a one-slot ADM/FAA error (7/78 x 1/6 = 0.014957) from
 # the 0.015 DF grid (4.3e-5 apart).  Keep the author-Core tolerance well below 4e-5.
 # Adaptive under a V3 workbook: the author's Risk Budget is then computed by the author's V3 model.
@@ -142,6 +151,15 @@ INTEGRITY_WINDOW = 400           # trading days checked for gaps / jumps (covers
 MAX_DAILY_MOVE = 0.25            # |daily return| above this for a diversified ETF = data error
 FROZEN_ALL_DAYS = 2              # all 18 closes unchanged this many days in a row = frozen feed
 FROZEN_ONE_DAYS = 10             # one ticker unchanged this many days in a row = stale ticker
+# Pre-lock sanity of the record about to be locked (handbook design 'pre-lock sanity').  Weights are
+# re-checked in the exact form that is saved (a failure is a hold that no manual release can pass).
+# Turnover: one-way |new Adaptive - previous official Adaptive| / 2 above this holds the lock (PENDING,
+# then BLOCKED on day 10) and alerts at once; a reviewed manual release may still lock it.  0.85 sits
+# 15 points above the largest month seen: our committed lock (117 months, CI 2026-12-20) max 0.700
+# (2018-12), 5 months above 0.5; the author's published V3 history max 0.630 (Core, 115 months), so it
+# only fires on a month unlike any seen so far.
+LOCK_WEIGHT_TOL = 1e-8           # same as tools/lock_guard.py weights_ok on the saved lock (10-decimal rounding adds <= 9e-10)
+MAX_LOCK_TURNOVER = 0.85
 # The official lock waits until the author's F2R Top-4 for that month is published (2-8 days after
 # month-end in 2026-08..10).  Locking a preview/proxy F2R would freeze a Core that differs from the
 # author's.  Set to "0" only as an emergency override.
@@ -1512,6 +1530,111 @@ def core_vs_author(core: pd.Series, acore: pd.Series, laa: pd.Series | None = No
     return float(np.abs(x).max()) if np.isfinite(x).all() else float("inf")
 
 
+def fetch_v3_extra_prices(start: str = PRICE_START) -> pd.DataFrame | None:
+    """Daily adjusted closes of PDBC and USDU for the V3 shadow.  Never raises: None = unavailable."""
+    if V3_SHADOW != "on":
+        return None
+    try:
+        import yfinance as yf
+        raw = yf.download(V3_SHADOW_TICKERS, start=start, auto_adjust=True, progress=False,
+                          threads=False, group_by="column")
+        px = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+        px = px[V3_SHADOW_TICKERS].sort_index()
+        px.index = pd.to_datetime(px.index).tz_localize(None)
+        px = px.dropna(how="all")
+        return px if len(px) >= 300 else None
+    except Exception as e:  # noqa: BLE001
+        print(f"[v3-shadow] PDBC/USDU download failed: {e}")
+        return None
+
+
+def df_frame(m: pd.DataFrame, extra: pd.DataFrame) -> pd.DataFrame:
+    """Month-end closes of the DF assets in engine labels (DBC column = PDBC prices) plus BIL/SPY."""
+    e = month_end_frame(extra)
+    out = pd.DataFrame({"TLT": m["TLT"], "GLD": m["GLD"], DF_CASH: m[DF_CASH], DF_FALLBACK: m[DF_FALLBACK]})
+    out["DBC"] = e["PDBC"].reindex(out.index)
+    out["USDU"] = e["USDU"].reindex(out.index)
+    return out
+
+
+def sleeve_df(dm: pd.DataFrame, i: int) -> pd.Series | None:
+    """Defense First allocation (engine labels) at row i of df_frame(); None if any input is missing."""
+    if i < max(DF_LOOKBACKS):
+        return None
+    cols = list(DF_ASSETS) + [DF_CASH]
+    now = dm.iloc[i][cols].astype(float)
+    score = sum(now / dm.iloc[i - k][cols].astype(float) - 1 for k in DF_LOOKBACKS) / len(DF_LOOKBACKS)
+    if not np.isfinite(score.to_numpy()).all():
+        return None
+    w = pd.Series(0.0, index=list(DF_ASSETS) + [DF_FALLBACK])
+    order = score[list(DF_ASSETS)].sort_values(ascending=False, kind="stable").index
+    for a, wt in zip(order, DF_RANK_WEIGHTS):
+        w[a if score[a] > score[DF_CASH] else DF_FALLBACK] += wt
+    return w
+
+
+def v3_core_from(core: pd.Series, laa: pd.Series, f2r: pd.Series, df: pd.Series) -> pd.Series:
+    """The V3 Core (engine labels + USDU) from our V2 Core, LAA sleeve, F2R target and DF sleeve."""
+    idx = UNIVERSE + AUTHOR_V3_EXTRA
+    anchor = V3_ANCHORS["LAA"] * laa.reindex(UNIVERSE).fillna(0.0) \
+        + V3_ANCHORS["F2R"] * f2r.reindex(UNIVERSE).fillna(0.0)
+    base = (V3_SCALE * (core.reindex(UNIVERSE).astype(float) - anchor) + anchor).reindex(idx).fillna(0.0)
+    return base + V3_DF_WEIGHT * df.reindex(idx).fillna(0.0)
+
+
+def v3_shadow(m, unrate, f2r, tfaa, ref, backfill_from: str, last_off, extra) -> dict:
+    """Information only: recompute the V3 Core for every complete month, compare with the author's
+    V3 rows (when the workbook is V3) and show the latest one.  Never raises and never feeds a lock,
+    a target, a flag or the author-Core checks."""
+    try:
+        if extra is None:
+            return {"available": False, "reason": "PDBC/USDU prices unavailable"}
+        dm = df_frame(m, extra)
+        is_v3 = bool(ref) and author_is_v3(ref)
+        diffs, mism, latest = [], [], None
+        for p in m.index:
+            sm = str(p)
+            if sm < backfill_from or p > last_off:
+                continue
+            i = m.index.get_loc(p)
+            dfw = sleeve_df(dm, i)
+            if dfw is None:
+                continue
+            try:
+                _, sl, _ = adaa_weights(m, i, unrate)
+            except RuntimeError:
+                continue
+            f2w, _ = f2r_weights(f2r, m, i)
+            tfw, _ = tfaa_weights(tfaa or {}, m, i)
+            core = core_from(sl, f2w, tfw, "v2_0")
+            v3 = v3_core_from(core, sl["LAA"], f2w, dfw)
+            latest = (sm, v3, core, dfw)
+            if is_v3:
+                a = _author_core(ref, sm)
+                if a is None:
+                    continue
+                d = float((v3 - a.reindex(v3.index).astype(float)).abs().max())
+                d = d if math.isfinite(d) else float("inf")
+                diffs.append(d)
+                if d > 1e-6:
+                    mism.append({"signal_month": sm, "max_abs_diff": _finite_or_none(d)})
+        if latest is None:
+            return {"available": False, "reason": "no complete month"}
+        sm, v3, core, dfw = latest
+        finite = [x for x in diffs if math.isfinite(x)]
+        return {"available": True, "basis": "V2 sleeves + Defense First from prices (information only)",
+                "author_model": AUTHOR_V3_IDENTITY if is_v3 else "v2_form",
+                "months_checked": len(diffs), "exact_matches": int(sum(x <= 1e-6 for x in diffs)),
+                "max_abs_diff": max(finite) if finite else None, "mismatches": mism[-12:],
+                "latest": {"signal_month": sm,
+                           "core_v3": {k: round(float(v), 10) for k, v in v3.items() if abs(v) > 1e-12},
+                           "df": {k: round(float(v), 10) for k, v in dfw.items() if v > 0},
+                           "one_way_vs_v2": round(float((v3 - core.reindex(v3.index).fillna(0.0))
+                                                         .abs().sum() / 2), 10)}}
+    except Exception as e:  # noqa: BLE001  (a shadow error must never stop the engine)
+        return {"available": False, "reason": f"error: {type(e).__name__}: {e}"[:300]}
+
+
 def _author_core_conflict(ref, sm: str) -> bool:
     """True if the author's workbook has more than one non-preview Core row for sm and they differ."""
     rows = _author_core_rows(ref, sm)
@@ -1654,6 +1777,44 @@ def rebalance_action(live, official: dict) -> dict:
                           f"직접 확인한 뒤 release_month={sm}, release_reason을 넣어 실행해야만 해제되며, "
                           f"공식 F2R·TFAA(v2.0)·원작자 Core 일치·입력 데이터 정상일 때만 잠깁니다.")
     return out
+
+
+def target_turnover(new: dict, prev: dict | None) -> float | None:
+    """One-way target-to-target turnover between two weight dicts (None without a previous target)."""
+    if not prev:
+        return None
+    keys = set(new) | set(prev)
+    return sum(abs(float(new.get(k, 0)) - float(prev.get(k, 0))) for k in keys) / 2
+
+
+def lock_sanity(d: dict, prev: dict | None) -> tuple[list[str], list[str]]:
+    """(hard, soft) problems of a record about to be locked, checked in its saved (JSON) form.
+    hard: malformed weights -> never locked (also not by a manual release).
+    soft: turnover vs the previous official above MAX_LOCK_TURNOVER -> held for a human look."""
+    hard: list[str] = []
+    for k in ("core", "adaptive"):
+        w = d.get(k) or {}
+        bad = [a for a in w if a not in UNIVERSE]
+        vals = [float(v) for v in w.values()]
+        if not w or bad or any(not math.isfinite(v) for v in vals):
+            hard.append(f"{k} weights malformed ({bad[:3] or 'empty or non-finite'})")
+            continue
+        if min(vals) < -TOL:
+            hard.append(f"{k} has a negative weight {min(vals):.6f}")
+        if abs(sum(vals) - 1.0) > LOCK_WEIGHT_TOL:
+            hard.append(f"{k} weights sum to {sum(vals):.10f}, not 100%")
+    if not hard:
+        rb = float(d["risk_budget"])
+        exp = {a: float(d["core"].get(a, 0)) * rb for a in UNIVERSE}
+        exp["BIL"] += 1.0 - rb
+        gap = max(abs(exp[a] - float(d["adaptive"].get(a, 0))) for a in UNIVERSE)
+        if gap > LOCK_WEIGHT_TOL:
+            hard.append(f"adaptive != core x RB {rb:.4f} + BIL (max gap {gap:.2e})")
+    soft: list[str] = []
+    t = None if hard or not prev else target_turnover(d["adaptive"], prev.get("adaptive"))
+    if t is not None and t > MAX_LOCK_TURNOVER:
+        soft.append(f"turnover {t:.1%} vs {prev['signal_month']} above the {MAX_LOCK_TURNOVER:.0%} sanity limit")
+    return hard, soft
 
 
 def official_hold_reason(d: dict, ref, sm: str, live: bool, laa: pd.Series | None = None,
@@ -1804,6 +1965,14 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
         hold = official_hold_reason(d, ref, sm, live=(kind == "LIVE"), laa=bridge_laa, f2r=bridge_f2r)
         if hold and hold.startswith("Core differs"):
             _event(oev, sm, "CORE_MISMATCH", now_utc, hold)
+        sanity_soft: list[str] = []
+        if kind == "LIVE":                              # pre-lock sanity (history is never re-judged)
+            hard, sanity_soft = lock_sanity(d, lock.get(latest) if latest else None)
+            if hard:                                    # appended: the original cause stays visible
+                hold = "; ".join(filter(None, [hold, "pre-lock sanity: " + "; ".join(hard)]))
+            if not hold and sanity_soft and release != sm:
+                hold = "pre-lock sanity: " + "; ".join(sanity_soft)
+                _event(oev, sm, "SANITY_HOLD", now_utc, hold)
         if rel is not None and rel["signal_month"] == sm:
             acore = _author_core(ref, sm)
             rel["checks"].update({"f2r_source": d["sources"]["f2r"], "tfaa_source": d["sources"].get("tfaa"),
@@ -1846,13 +2015,17 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
                                                   if a.get("state") == "approved"]
             d["manual_release"]["approval_type"] = rel["authorization"]["approval_type"]
             rel["outcome"] = "LOCKED"
+            if sanity_soft:                             # what this reviewed release accepted
+                rel["checks"]["sanity_override"] = sanity_soft
+                d["manual_release"]["sanity_override"] = sanity_soft
             rel["locked"] = {"state": d["state"], "risk_budget": d["risk_budget"],
                              "adaptive_source": d["sources"]["adaptive"]}
             kind_ko = {"independent": "독립 승인", "self-confirmation": "본인 재확인(1인 승인)"}.get(
                 rel["authorization"]["approval_type"], "?")
             _event(oev, sm, "MANUAL_RELEASE", now_utc,
                    f"by {rel['actor']}, {kind_ko} {d['manual_release']['approved_by']}: {rel['reason']}; "
-                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified", once=False)
+                   f"official F2R{'/TFAA' if CORE_DEFINITION == 'v2_0' else ''} and author Core verified"
+                   + (f"; sanity hold accepted: {'; '.join(sanity_soft)}" if sanity_soft else ""), once=False)
         else:
             d["origin"] = "LIVE"
         if kind == "LIVE":
@@ -1937,6 +2110,8 @@ def run_engine(backfill_from: str, now_utc: datetime, mode: str | None = None) -
     validation["faa_variant_match"] = diagnose_faa_variants(m, unrate, f2r, ref, backfill_from, last_off,
                                                             tfaa=tfaa)
     validation["new_official_locks"] = n_new
+    validation["v3_shadow"] = v3_shadow(m, unrate, f2r, tfaa, ref, backfill_from, last_off,
+                                        fetch_v3_extra_prices())   # information only
     scoped["run"] = [f for f in flags if f not in block_flags]   # run-level: apply to both tabs
     payload = build_payload(history, preview, validation, "engine", str(daily.index[-1].date()), flags,
                             reference=reference)
