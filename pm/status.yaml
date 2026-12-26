@@ -21,6 +21,7 @@ next_milestones:
   - {id: M8, title: "집중기 종료", due: 2027-01-24, status: planned}
   - {id: A1, title: "자립 트랙 진단·로드맵 초안 (G-06)", due: 2027-01-24, status: planned}
 this_week:
+  - {task: "생존 신고 새 문구 확인 (12-26 11:38 KST 전송분)", who: owner, when: "2026-12-27 오전까지"}
   - {task: "생존 신고 첫 실제 전송 (예약 실행 51884902251, 12-26 11:36 KST 시작, 전송 기록 sent)", who: pds, when: "2026-12-26", status: done}
   - {task: "Preview 2026-12 추적 (12-24 종가 기준. 원작자 Preview와 V3 연결 조건 일치, 참고용)", who: pds, when: "2026-12-26", status: done}
 decisions_pending: []
@@ -34,4 +35,4 @@ links:
   wbs: pm/PM-03_WBS.md
   milestones: pm/PM-04_공정마일스톤.md
   dashboard: https://74cf4xxtd8-dev.github.io/pds-lite-quant/
-  open_prs: [8, 28, 37, 39, 59]
+  open_prs: [8, 28, 37, 39, 59, 64]
