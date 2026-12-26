@@ -140,7 +140,7 @@ GitHub Actions `ubuntu-latest`, Python 3.12. `requirements.txt`가 직접 의존
   - `F2R_PUBLISHED`: `historical_targets.full_history`의 순위, 또는 `live_state.official`의 보유 비중
   - `F2R_PREVIEW`: `live_state.preview`. 월중 추정
   - `F2R_PROXY_MOMENTUM`: JSON에 그 달이 없을 때의 **자체 대체**. F2R 11종을 평균비율(1,3,6,12)로 정렬해 Top-4, 동점은 원작자 고정 순서
-- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2 20%)은 특징량이 비공개라 계산하지 않는다 [원작자].
+- 원작자 F2R 모델(Ridge·ElasticNet·XGBoost 순위 앙상블 + Chronos-2)은 특징량과 결합 비중이 비공개라 계산하지 않는다 [원작자]. 모델 채택 연구에 나오는 Chronos-2 20%는 과거 연구 설정이고 현재 운영값이 아니다.
 - **잠금에는 `F2R_PUBLISHED`만 쓴다**(5.2절).
 
 ### 3.4b TFAA 15% (v2.0) [코드: `tfaa_book`, `tfaa_weights`]
