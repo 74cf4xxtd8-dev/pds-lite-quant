@@ -14,6 +14,7 @@
 - 공개 저장소다. 계좌 금액·계좌번호·개인 식별 정보는 이 문서와 저장소 어디에도 쓰지 않는다.
 
 ### 변경 이력
+- v1.1 (2026-12-26): 원작자 새 공개 자료 반영(0.1절 공개물 지도, 0.4절 재현 경계표, 11장). WBS 11.4. 설계·운영 규칙은 바뀌지 않음.
 - v1.0 (2026-12-03): 최초 작성. 기준은 main `22ef014`(PR #11 병합 `16b90c0` 뒤 첫 v2.0 잠금), `ENGINE_VERSION` `pds-lite-1.3.0`.
 
 ---
@@ -44,9 +45,13 @@
 | `05_OPEN_G6_PERFORMANCE_EVIDENCE_v0_17.py` | ADAA 혼합 25/15/17.5/17.5/25 (v1.5) | v1.5 혼합 상수 `SLEEVE_MIX` | ✅ |
 | `slackquant-research` `PDS_Portfolio_History_Current_Definition.xlsx` | PDS Core·Adaptive 월별 이력 (v1.5 253개월) | 원작자 Core 대조, 원작자 Adaptive 참고값 | 대조 기준 |
 | `slackquant-research` `ADAA_Portfolio_Target_History.xlsx` (2026-12-02 교체) | v2.0 ADAA(=Core) 이력 115개월 | v2.0 혼합 비중 역산, 원작자 Core 대조 | 대조 기준 |
-| `slackquant-research` `public/assets/systems/rama/index.html` | TFAA(예전 이름 RAMA) 대시보드. 페이지 안 `const D=` 자료(스키마 `RAMA_PUBLIC_WORKSPACE_V1`) | **공개 목표만 읽어 사용** (`tfaa_book`) | ❌ 계산 안 함(제약 최소분산 최적화) |
+| `slackquant-research` `public/assets/systems/rama/index.html` | TFAA(예전 이름 RAMA) 대시보드. 페이지 안 `const D=` 자료(스키마 `RAMA_PUBLIC_WORKSPACE_V1`) | **공개 목표만 읽어 사용** (`tfaa_book`) | ❌ 운영에서 계산 안 함(규칙은 공개됨, 0.4절) |
 | `f2r-forecast-to-rank-allocation` `f2r_public_state.json` | F2R(=MVAR) 월별 Top-4, 공식·Preview 상태 | **공개 Top-4만 읽어 사용** (`f2r_book`) | ❌ 계산 안 함(특징량 비공개 앙상블) |
-| PDS 문서 v1.5·v2.0 PDF | Core·Adaptive 정의. v2.0은 "Core = ADAA 7개 전략 합산, 비중 비공개" | 정의 확인. 비중은 이력에서 역산 | – |
+| PDS 문서 v1.5·v2.0·v3.0 PDF | Core·Adaptive 정의. v2.0은 "Core = ADAA 7개 전략 합산, 비중 비공개". v3.0(2026-12-16)은 Defense First를 더한 8개 전략, 실행 ETF 19종(DBC 대신 PDBC, USDU 추가) | 정의 확인. 비중은 이력에서 역산. **V3로 매매하지 않는다**(원작자도 공개 연구로만 표시). 원작자 대조에만 쓴다(handbook ① 5.2절) | – |
+| `slackquant-research` TFAA 연구·시스템 페이지, 논문(SSRN 7757240) | TFAA 규칙 전체(0.4절), 투자 대상 10종 | 자립 트랙 근거 자료. 운영 계산에는 쓰지 않음 | 0.4절 |
+| MVAR 시스템 문서 v3.0(2026-12-01)·v3.1(2026-12-16), 연구 페이지, 논문(SSRN 7770281) | F2R의 새 이름. 모델 종류와 순위 결합 방식, 대상 11종 | 위와 같음 | 0.4절 |
+| ADAA 시스템 페이지 (`src/app/systems/adaa/`) | 전략별 역할 설명. 전략별 비중은 비공개라고 명시 | 구성 전략 확인 | – |
+| 방법 글 (`src/data/methods.ts`, 26편) | 순위 결합, 강화학습 위험 조절, 환 헤지 등 일반 방법 설명 | 참고만. PDS 전용 수치나 비중은 찾지 못함 | – |
 | 원작자 Adaptive (PPO 5-시드 앙상블 + 변동성 확인) | RB(위험예산) 결정 | 잠글 때 이미 공개된 공식값만 사용, 없으면 RB = 1 | ❌ 비공개 |
 
 ### 0.2 역추적으로 확인한 사실
@@ -65,6 +70,18 @@
 - **검증 가능한 원작자 전략을 따른다**: 원작자가 공개한 값과 일치하는 달만 확정한다.
 
 ARIA는 2026-11-28에 중지됐다. 12월부터 실계좌가 PDS-Lite 목표로 전환되고 있다.
+
+### 0.4 재현 경계표 (2026-12-26 공개 자료 기준)
+
+R4(2장)에서 정한 경계를 구성요소마다 적는다. "공개됨"은 원작자 페이지나 문서에서 읽은 것이고, 논문 PDF는 내려받지 못해 확인하지 않았다 [미확인].
+
+| 구성요소 (V2 Core 몫) | 공개됨 [원작자] | 비공개 | 지금 운영에서 |
+|---|---|---|---|
+| HAA·BAA·ADM·FAA·LAA (75%) | 코드 전체 | – | 직접 계산 |
+| TFAA (15%) | 규칙 전체: TIP의 1·3·6·12개월 평균 수익률이 0보다 크면 공격, 아니면 IEF·BIL 중 강한 쪽(같으면 BIL). 10종(SPY·QQQ·IWM·EFA·EEM·VNQ·GLD·DBC·IEF·TLT) 중 상위 6종(동점은 알파벳순). 36개월 월수익률 공분산을 대각 쪽으로 50% 축소한 최소분산, 종목당 최대 25% | 재현 코드와 가격 자료 | 공개 목표만 읽음. 과거 재현 시험은 자립 로드맵 초안(PR #59, 병합 전)에 있고, 운영에 쓰지 않는다 |
+| F2R = MVAR (10%) | 11종(SPY·QQQ·IWM·EFA·EEM·VNQ·DBC·IEF·TLT·EWY·GLD), 모델 4개(Ridge·Elastic Net·XGBoost·Chronos-2), 예측을 순위로 바꿔 합친 뒤 상위 4종 각 25%. 2026-09 신호부터 오래된 자료의 비중을 줄여 학습(v3.1) | 특징량, 모델 설정, 결합 비중, 동점 처리 | 공개 Top-4만 읽음. **정확한 재현은 할 수 없다** |
+| Adaptive (RB) | NORMAL이면 Core 그대로, DEFENSIVE면 일부를 BIL로. 강화학습 신호와 변동성 확인이 모두 경고해야 방어로 바뀜(v3.0) | 학습된 정책, 문턱값 | 잠글 때 이미 공개된 공식값만 사용, 없으면 RB = 1 |
+| Defense First (V2 Core에 없음) | 역할 설명: 방어 자산을 단기국채와 비교해 순위를 매기고, 탈락분은 미국 주식으로 | 전략별 비중 | 매매에 쓰지 않음. 원작자 V3 대조와 정보용 계산에만 사용(handbook ① 5.2절) |
 
 ---
 
@@ -330,7 +347,8 @@ flowchart LR
 
 ## 11. 참고 자료
 - 원작자 저장소: `slackquant80/adaa-decision-diversification`, `slackquant80/slackquant-research`, `slackquant80/f2r-forecast-to-rank-allocation` (GitHub 공개)
-- 원작자 문서: PDS System Documentation v1.5, v2.0(2026-12-01)
+- 원작자 문서: PDS System Documentation v1.5, v2.0(2026-12-01), v3.0(2026-12-16) · MVAR System Documentation v3.0(2026-12-01), v3.1(2026-12-16)
+- 원작자 논문(PDF 미확인): TFAA SSRN 7757240(2026-12-10 개정), MVAR SSRN 7770281(2026-12-15 개정)
 - PDS-Lite 정본: `handbook/01-system-design.md`, `handbook/02-operator-manual.md`, `handbook/03-change-history-and-policy.md`, `CLAUDE.md`
 - 비공개 분석 기록(Claude.ai 프로젝트 문서): PDS 역추적 결과, PDS v2 대응분석, F2R 모델채택 재현 분석, Adaptive 원작자 역추적 보고서·운용적용 권고안, reference_only 변경검토서, IRP 계좌별 매핑 설계서, 실계좌 전환 계획서
 - 사업관리: `pm/` (PM-01~PM-14), `ToDo.md`
