@@ -2,14 +2,12 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-29T04:26:29+00:00",
- "generated_at_kst": "2026-12-29 13:26 KST",
- "market_asof": "2026-12-28",
+ "generated_at_utc": "2026-12-30T03:01:54+00:00",
+ "generated_at_kst": "2026-12-30 12:01 KST",
+ "market_asof": "2026-12-29",
  "flags": [
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW",
-  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
+  "2026-12: TFAA_PREVIEW"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -825,7 +823,7 @@
    "adaptive": "CORE_DEFAULT_PREVIEW",
    "adaptive_mode": "reference_only",
    "unrate_carried": false,
-   "asof": "2026-12-28",
+   "asof": "2026-12-29",
    "reference_seen": {
     "status": "PREVIEW",
     "state": "NORMAL",
@@ -835,9 +833,9 @@
    "proxy": {
     "state": "NORMAL",
     "rb": 1.0,
-    "sigma": 0.085288,
+    "sigma": 0.085341,
     "vol_budget": 1.0,
-    "trend12_excess": 0.056459
+    "trend12_excess": 0.053039
    },
    "sleeves": {
     "HAA": {
@@ -4196,10 +4194,7 @@
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
-  ]
+  "events": []
  },
  "flags_scoped": {
   "official": [],
@@ -4207,10 +4202,7 @@
    "F2R_PREVIEW",
    "TFAA_PREVIEW"
   ],
-  "run": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
-  ]
+  "run": []
  },
  "action": {
   "code": "FOLLOW_OFFICIAL",
