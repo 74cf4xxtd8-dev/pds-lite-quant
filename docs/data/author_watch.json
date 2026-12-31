@@ -2,16 +2,16 @@
  "schema": "pds-lite/author-watch/1",
  "note": "Watch record of the author's public inputs (G-06 question 2). Reference only: run_pipeline.py never reads it; it changes no lock, target, hold or alert.",
  "baseline_at_utc": "2026-12-17T00:37:38+00:00",
- "updated_at_utc": "2026-12-30T03:01:55+00:00",
+ "updated_at_utc": "2026-12-31T03:06:30+00:00",
  "latest": {
-  "at_utc": "2026-12-30T03:01:55+00:00",
+  "at_utc": "2026-12-31T03:06:30+00:00",
   "expected_month": "2026-11",
   "deadline_passed": true,
   "sources": {
    "workbook": {
     "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/main/public/assets/systems/pds/PDS_Portfolio_History_Current_Definition.xlsx",
     "fetched": true,
-    "sha256": "520b460e5caa4ab1ec76df238010ba8cf428bfa863b0d187834928878e54ced3",
+    "sha256": "2e070894e05b7dbfde43f342007ca4b70213b1bedd7b9ac3ebefd77ece04dd85",
     "latest_month": "2026-11",
     "identity": {
      "sheets": [
@@ -239,8 +239,8 @@
     },
     "read_error": null,
     "path_commit": {
-     "sha": "58766fcbbdc5",
-     "date": "2026-12-29T03:49:18Z",
+     "sha": "88a9979b36b0",
+     "date": "2026-12-31T01:38:55Z",
      "message": "Publish approved four-system Pages release"
     },
     "status": "PUBLISHED",
@@ -249,7 +249,7 @@
    "f2r": {
     "url": "https://raw.githubusercontent.com/slackquant80/f2r-forecast-to-rank-allocation/main/src/dashboard/public_data/f2r_public_state.json",
     "fetched": true,
-    "sha256": "5c24b43668b75a5db79b66f50fee8c74b4a35d65107cd4d55179a3e3c26fcf5f",
+    "sha256": "e4f0564e5916c79e4943d102b9e8568347092359d4d658c70853392555ac4ce0",
     "latest_month": "2026-11",
     "identity": {
      "schema_version": "2.0",
@@ -387,9 +387,9 @@
     },
     "read_error": null,
     "path_commit": {
-     "sha": "2d616b236eb4",
-     "date": "2026-12-29T03:45:37Z",
-     "message": "Release reviewed F2R 2026-12-28"
+     "sha": "76206474611c",
+     "date": "2026-12-31T01:36:46Z",
+     "message": "Release reviewed F2R 2026-12-30"
     },
     "status": "PUBLISHED",
     "months_behind": 0
@@ -397,7 +397,7 @@
    "tfaa": {
     "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/main/public/assets/systems/rama/index.html",
     "fetched": true,
-    "sha256": "c633e0be23b91e4a66123dffe786c09440fe54dfd87a5f2384dae41f3c058460",
+    "sha256": "2c422f400b09dc41f26c9a4af115bf98baea37ffc1bce9b4293d1724caf7ba0a",
     "latest_month": "2026-11",
     "identity": {
      "schema": "RAMA_PUBLIC_WORKSPACE_V1",
@@ -632,8 +632,8 @@
     },
     "read_error": null,
     "path_commit": {
-     "sha": "58766fcbbdc5",
-     "date": "2026-12-29T03:49:18Z",
+     "sha": "88a9979b36b0",
+     "date": "2026-12-31T01:38:55Z",
      "message": "Publish approved four-system Pages release"
     },
     "status": "PUBLISHED",
@@ -724,6 +724,15 @@
   },
   {
    "at_utc": "2026-12-30T03:01:55+00:00",
+   "expected_month": "2026-11",
+   "status": {
+    "workbook": "PUBLISHED",
+    "f2r": "PUBLISHED",
+    "tfaa": "PUBLISHED"
+   }
+  },
+  {
+   "at_utc": "2026-12-31T03:06:30+00:00",
    "expected_month": "2026-11",
    "status": {
     "workbook": "PUBLISHED",
