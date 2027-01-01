@@ -2,14 +2,13 @@
  "schema": "pds-lite/1",
  "engine": "pds-lite-1.3.0",
  "mode": "engine",
- "generated_at_utc": "2026-12-31T03:06:29+00:00",
- "generated_at_kst": "2026-12-31 12:06 KST",
- "market_asof": "2026-12-30",
+ "generated_at_utc": "2027-01-01T03:16:15+00:00",
+ "generated_at_kst": "2027-01-01 12:16 KST",
+ "market_asof": "2026-12-31",
  "flags": [
+  "OFFICIAL_PENDING 2026-12: F2R official not published (F2R_PREVIEW); previous official stays in force (final check 2027-01-10 22:00 UTC)",
   "2026-12: F2R_PREVIEW",
-  "2026-12: TFAA_PREVIEW",
-  "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-  "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
+  "2026-12: TFAA_PREVIEW"
  ],
  "official": {
   "status": "OFFICIAL",
@@ -815,29 +814,24 @@
   }
  },
  "preview": {
-  "status": "PREVIEW",
+  "status": "PENDING",
   "signal_month": "2026-12",
   "holding_month": "2027-01",
   "state": "NORMAL",
   "risk_budget": 1.0,
   "sources": {
    "f2r": "F2R_PREVIEW",
-   "adaptive": "CORE_DEFAULT_PREVIEW",
+   "adaptive": "CORE_DEFAULT_REFERENCE_NOT_PUBLISHED",
    "adaptive_mode": "reference_only",
    "unrate_carried": false,
-   "asof": "2026-12-30",
-   "reference_seen": {
-    "status": "PREVIEW",
-    "state": "NORMAL",
-    "rb": 1.0,
-    "problems": []
-   },
+   "asof": "2026-12-31",
+   "reference_seen": null,
    "proxy": {
     "state": "NORMAL",
     "rb": 1.0,
-    "sigma": 0.084523,
+    "sigma": 0.080623,
     "vol_budget": 1.0,
-    "trend12_excess": 0.043285
+    "trend12_excess": 0.033967
    },
    "sleeves": {
     "HAA": {
@@ -851,10 +845,9 @@
      "BIL": 0.833333
     },
     "FAA": {
-     "SPY": 0.166667,
-     "DBC": 0.166667,
-     "VNQ": 0.166667,
-     "BIL": 0.5
+     "DBC": 0.2,
+     "VNQ": 0.2,
+     "BIL": 0.6
     },
     "LAA": {
      "QQQ": 0.25,
@@ -871,24 +864,16 @@
     "BIL": 1.0
    }
   },
-  "turnover_one_way": 0.03888888889999999,
-  "est_cost": 7.777777779999998e-05,
+  "turnover_one_way": 0.05444444445000001,
+  "est_cost": 0.00010888888890000003,
   "us": [
    {
     "ticker": "BIL",
     "name": "T-Bill 1-3M",
-    "core": 0.5722222222,
-    "adaptive": 0.5722222222,
-    "delta": 0.038888888899999974,
+    "core": 0.5838888889,
+    "adaptive": 0.5838888889,
+    "delta": 0.050555555600000024,
     "class": "Cash"
-   },
-   {
-    "ticker": "SPY",
-    "name": "S&P 500",
-    "core": 0.0881944444,
-    "adaptive": 0.0881944444,
-    "delta": 0.0,
-    "class": "Equity"
    },
    {
     "ticker": "QQQ",
@@ -896,6 +881,14 @@
     "core": 0.0875,
     "adaptive": 0.0875,
     "delta": 0.0,
+    "class": "Equity"
+   },
+   {
+    "ticker": "SPY",
+    "name": "S&P 500",
+    "core": 0.06875,
+    "adaptive": 0.06875,
+    "delta": -0.019444444399999997,
     "class": "Equity"
    },
    {
@@ -917,9 +910,9 @@
    {
     "ticker": "VNQ",
     "name": "US REIT",
-    "core": 0.0388888889,
-    "adaptive": 0.0388888889,
-    "delta": 0.0,
+    "core": 0.0427777778,
+    "adaptive": 0.0427777778,
+    "delta": 0.003888888899999998,
     "class": "Real Assets / Other"
    },
    {
@@ -941,9 +934,9 @@
    {
     "ticker": "DBC",
     "name": "Commodities",
-    "core": 0.0194444444,
-    "adaptive": 0.0194444444,
-    "delta": -0.0388888889,
+    "core": 0.0233333333,
+    "adaptive": 0.0233333333,
+    "delta": -0.035,
     "class": "Real Assets / Other"
    },
    {
@@ -957,16 +950,16 @@
   ],
   "asset_class": {
    "core": {
-    "Equity": 0.2444444444,
+    "Equity": 0.225,
     "Fixed Income": 0.0625,
-    "Real Assets / Other": 0.1208333333,
-    "Cash": 0.5722222222
+    "Real Assets / Other": 0.1286111111,
+    "Cash": 0.5838888889
    },
    "adaptive": {
-    "Equity": 0.2444444444,
+    "Equity": 0.225,
     "Fixed Income": 0.0625,
-    "Real Assets / Other": 0.1208333333,
-    "Cash": 0.5722222222
+    "Real Assets / Other": 0.1286111111,
+    "Cash": 0.5838888889
    }
   },
   "irp_accounts": {
@@ -977,7 +970,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5722222222,
+       "weight": 0.5838888889,
        "from": [
         "BIL"
        ],
@@ -987,7 +980,7 @@
        "code": "360750",
        "name": "TIGER 미국S&P500",
        "class": "RISK",
-       "weight": 0.11319444440000001,
+       "weight": 0.09375,
        "from": [
         "SPY",
         "IWM"
@@ -1012,7 +1005,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.0819444444,
+       "weight": 0.0858333333,
        "from": [
         "DBC",
         "GLD"
@@ -1035,7 +1028,7 @@
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
-       "weight": 0.0388888889,
+       "weight": 0.0427777778,
        "from": [
         "VNQ"
        ],
@@ -1062,8 +1055,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.3536111111,
+     "risk_after_cap": 0.3536111111,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1076,7 +1069,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5722222222,
+       "weight": 0.5838888889,
        "from": [
         "BIL"
        ],
@@ -1086,7 +1079,7 @@
        "code": "360750",
        "name": "TIGER 미국S&P500",
        "class": "RISK",
-       "weight": 0.11319444440000001,
+       "weight": 0.09375,
        "from": [
         "SPY",
         "IWM"
@@ -1111,7 +1104,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.0819444444,
+       "weight": 0.0858333333,
        "from": [
         "DBC",
         "GLD"
@@ -1134,7 +1127,7 @@
        "code": "182480",
        "name": "TIGER 미국MSCI리츠(합성 H)",
        "class": "RISK",
-       "weight": 0.0388888889,
+       "weight": 0.0427777778,
        "from": [
         "VNQ"
        ],
@@ -1161,8 +1154,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.3536111111,
+     "risk_after_cap": 0.3536111111,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1177,7 +1170,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5722222222,
+       "weight": 0.5838888889,
        "from": [
         "BIL"
        ],
@@ -1187,7 +1180,7 @@
        "code": "360750",
        "name": "TIGER 미국S&P500",
        "class": "RISK",
-       "weight": 0.11319444440000001,
+       "weight": 0.09375,
        "from": [
         "SPY",
         "IWM"
@@ -1212,7 +1205,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.0819444444,
+       "weight": 0.0858333333,
        "from": [
         "DBC",
         "GLD"
@@ -1235,7 +1228,7 @@
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
-       "weight": 0.0388888889,
+       "weight": 0.0427777778,
        "from": [
         "VNQ"
        ],
@@ -1264,8 +1257,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.3536111111,
+     "risk_after_cap": 0.3536111111,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1278,7 +1271,7 @@
        "code": "329750",
        "name": "TIGER 미국달러단기채권액티브",
        "class": "SAFE",
-       "weight": 0.5722222222,
+       "weight": 0.5838888889,
        "from": [
         "BIL"
        ],
@@ -1288,7 +1281,7 @@
        "code": "360750",
        "name": "TIGER 미국S&P500",
        "class": "RISK",
-       "weight": 0.11319444440000001,
+       "weight": 0.09375,
        "from": [
         "SPY",
         "IWM"
@@ -1313,7 +1306,7 @@
        "code": "411060",
        "name": "ACE KRX금현물",
        "class": "RISK",
-       "weight": 0.0819444444,
+       "weight": 0.0858333333,
        "from": [
         "DBC",
         "GLD"
@@ -1336,7 +1329,7 @@
        "code": "352560",
        "name": "KODEX 미국부동산리츠(H)",
        "class": "RISK",
-       "weight": 0.0388888889,
+       "weight": 0.0427777778,
        "from": [
         "VNQ"
        ],
@@ -1365,8 +1358,8 @@
        "notes": []
       }
      ],
-     "risk_before_cap": 0.36527777770000003,
-     "risk_after_cap": 0.36527777770000003,
+     "risk_before_cap": 0.3536111111,
+     "risk_after_cap": 0.3536111111,
      "moved_to_safe": 0.0,
      "cap": 0.7,
      "cap_target": 0.6799999999999999,
@@ -1382,7 +1375,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5722222222,
+      "weight": 0.5838888889,
       "from": [
        "BIL"
       ],
@@ -1392,7 +1385,7 @@
       "code": "360750",
       "name": "TIGER 미국S&P500",
       "class": "RISK",
-      "weight": 0.11319444440000001,
+      "weight": 0.09375,
       "from": [
        "SPY",
        "IWM"
@@ -1417,7 +1410,7 @@
       "code": "411060",
       "name": "ACE KRX금현물",
       "class": "RISK",
-      "weight": 0.0819444444,
+      "weight": 0.0858333333,
       "from": [
        "DBC",
        "GLD"
@@ -1440,7 +1433,7 @@
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
-      "weight": 0.0388888889,
+      "weight": 0.0427777778,
       "from": [
        "VNQ"
       ],
@@ -1467,8 +1460,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.36527777770000003,
-    "risk_after_cap": 0.36527777770000003,
+    "risk_before_cap": 0.3536111111,
+    "risk_after_cap": 0.3536111111,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -1481,7 +1474,7 @@
       "code": "329750",
       "name": "TIGER 미국달러단기채권액티브",
       "class": "SAFE",
-      "weight": 0.5722222222,
+      "weight": 0.5838888889,
       "from": [
        "BIL"
       ],
@@ -1491,7 +1484,7 @@
       "code": "360750",
       "name": "TIGER 미국S&P500",
       "class": "RISK",
-      "weight": 0.11319444440000001,
+      "weight": 0.09375,
       "from": [
        "SPY",
        "IWM"
@@ -1516,7 +1509,7 @@
       "code": "411060",
       "name": "ACE KRX금현물",
       "class": "RISK",
-      "weight": 0.0819444444,
+      "weight": 0.0858333333,
       "from": [
        "DBC",
        "GLD"
@@ -1539,7 +1532,7 @@
       "code": "182480",
       "name": "TIGER 미국MSCI리츠(합성 H)",
       "class": "RISK",
-      "weight": 0.0388888889,
+      "weight": 0.0427777778,
       "from": [
        "VNQ"
       ],
@@ -1566,8 +1559,8 @@
       "notes": []
      }
     ],
-    "risk_before_cap": 0.36527777770000003,
-    "risk_after_cap": 0.36527777770000003,
+    "risk_before_cap": 0.3536111111,
+    "risk_after_cap": 0.3536111111,
     "moved_to_safe": 0.0,
     "cap": 0.7,
     "cap_target": 0.6799999999999999,
@@ -4034,26 +4027,26 @@
    "max_abs_diff": 1.1102230246251565e-16,
    "mismatches": [],
    "latest": {
-    "signal_month": "2026-11",
+    "signal_month": "2026-12",
     "core_v3": {
      "QQQ": 0.0875,
-     "SPY": 0.128707265,
+     "SPY": 0.11375,
      "IWM": 0.025,
      "EEM": 0.0125,
      "EWY": 0.03125,
-     "DBC": 0.0898717949,
+     "DBC": 0.0779487179,
      "IEF": 0.0625,
-     "VNQ": 0.0299145299,
+     "VNQ": 0.0329059829,
      "GLD": 0.0625,
-     "BIL": 0.4102564103,
-     "USDU": 0.06
+     "BIL": 0.4491452991,
+     "USDU": 0.045
     },
     "df": {
-     "DBC": 0.3,
-     "USDU": 0.4,
+     "DBC": 0.4,
+     "USDU": 0.3,
      "SPY": 0.3
     },
-    "one_way_vs_v2": 0.1320512821
+    "one_way_vs_v2": 0.1446153846
    }
   }
  },
@@ -4103,21 +4096,11 @@
    "seeded": false
   },
   "applied_to_official": true,
-  "preview": {
-   "signal_month": "2026-12",
-   "status": "PREVIEW",
-   "state": "NORMAL",
-   "risk_budget": 1.0,
-   "first_seen_utc": "2026-12-05T03:47:51+00:00",
-   "seeded": false
-  },
+  "preview": null,
   "pending": null,
   "ledger_rows": 73,
   "last_fetch_ok": true,
-  "events": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
-  ]
+  "events": []
  },
  "flags_scoped": {
   "official": [],
@@ -4126,16 +4109,16 @@
    "TFAA_PREVIEW"
   ],
   "run": [
-   "REFERENCE_REVISED 2026-06|HISTORY -> DEFENSIVE 0.6352",
-   "REFERENCE_REVISED 2026-05|HISTORY -> DEFENSIVE 0.7187"
+   "OFFICIAL_PENDING 2026-12: F2R official not published (F2R_PREVIEW); previous official stays in force (final check 2027-01-10 22:00 UTC)"
   ]
  },
  "action": {
-  "code": "FOLLOW_OFFICIAL",
-  "month": "2026-11",
+  "code": "WAIT",
+  "month": "2026-12",
   "in_force": "2026-11",
-  "reason": null,
-  "message": "공식 목표 2026-11→2026-12 유효. 신규 잠금 대상 월 없음."
+  "reason": "F2R official not published (F2R_PREVIEW)",
+  "final_check_utc": "2027-01-10T22:00+00:00",
+  "message": "2026-12 잠금 대기: F2R official not published (F2R_PREVIEW). 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-11)."
  },
  "unlocked_gaps": [],
  "official_events": [
@@ -4156,8 +4139,21 @@
    "event": "LOCKED",
    "at_utc": "2026-12-03T04:06:07+00:00",
    "detail": "LIVE NORMAL RB 1.0000 (REFERENCE_OFFICIAL_AT_LOCK)"
+  },
+  {
+   "signal_month": "2026-12",
+   "event": "PENDING",
+   "at_utc": "2027-01-01T03:14:53+00:00",
+   "detail": "F2R official not published (F2R_PREVIEW)"
   }
  ],
- "notify": [],
+ "notify": [
+  {
+   "signal_month": "2026-12",
+   "event": "PENDING",
+   "at_utc": "2027-01-01T03:14:53+00:00",
+   "detail": "F2R official not published (F2R_PREVIEW)"
+  }
+ ],
  "manual_release": null
 }

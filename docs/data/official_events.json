@@ -16,5 +16,11 @@
   "event": "LOCKED",
   "at_utc": "2026-12-03T04:06:07+00:00",
   "detail": "LIVE NORMAL RB 1.0000 (REFERENCE_OFFICIAL_AT_LOCK)"
+ },
+ {
+  "signal_month": "2026-12",
+  "event": "PENDING",
+  "at_utc": "2027-01-01T03:14:53+00:00",
+  "detail": "F2R official not published (F2R_PREVIEW)"
  }
 ]

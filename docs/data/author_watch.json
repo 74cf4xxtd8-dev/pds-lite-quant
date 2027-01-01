@@ -2,11 +2,11 @@
  "schema": "pds-lite/author-watch/1",
  "note": "Watch record of the author's public inputs (G-06 question 2). Reference only: run_pipeline.py never reads it; it changes no lock, target, hold or alert.",
  "baseline_at_utc": "2026-12-17T00:37:38+00:00",
- "updated_at_utc": "2026-12-31T03:06:30+00:00",
+ "updated_at_utc": "2027-01-01T03:16:15+00:00",
  "latest": {
-  "at_utc": "2026-12-31T03:06:30+00:00",
-  "expected_month": "2026-11",
-  "deadline_passed": true,
+  "at_utc": "2027-01-01T03:16:15+00:00",
+  "expected_month": "2026-12",
+  "deadline_passed": false,
   "sources": {
    "workbook": {
     "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/main/public/assets/systems/pds/PDS_Portfolio_History_Current_Definition.xlsx",
@@ -243,8 +243,8 @@
      "date": "2026-12-31T01:38:55Z",
      "message": "Publish approved four-system Pages release"
     },
-    "status": "PUBLISHED",
-    "months_behind": 0
+    "status": "NOT_YET",
+    "months_behind": 1
    },
    "f2r": {
     "url": "https://raw.githubusercontent.com/slackquant80/f2r-forecast-to-rank-allocation/main/src/dashboard/public_data/f2r_public_state.json",
@@ -391,8 +391,8 @@
      "date": "2026-12-31T01:36:46Z",
      "message": "Release reviewed F2R 2026-12-30"
     },
-    "status": "PUBLISHED",
-    "months_behind": 0
+    "status": "NOT_YET",
+    "months_behind": 1
    },
    "tfaa": {
     "url": "https://raw.githubusercontent.com/slackquant80/slackquant-research/main/public/assets/systems/rama/index.html",
@@ -636,8 +636,8 @@
      "date": "2026-12-31T01:38:55Z",
      "message": "Publish approved four-system Pages release"
     },
-    "status": "PUBLISHED",
-    "months_behind": 0
+    "status": "NOT_YET",
+    "months_behind": 1
    }
   },
   "policy_files": {
@@ -738,6 +738,15 @@
     "workbook": "PUBLISHED",
     "f2r": "PUBLISHED",
     "tfaa": "PUBLISHED"
+   }
+  },
+  {
+   "at_utc": "2027-01-01T03:16:15+00:00",
+   "expected_month": "2026-12",
+   "status": {
+    "workbook": "NOT_YET",
+    "f2r": "NOT_YET",
+    "tfaa": "NOT_YET"
    }
   }
  ]
