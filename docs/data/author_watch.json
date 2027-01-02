@@ -2,9 +2,9 @@
  "schema": "pds-lite/author-watch/1",
  "note": "Watch record of the author's public inputs (G-06 question 2). Reference only: run_pipeline.py never reads it; it changes no lock, target, hold or alert.",
  "baseline_at_utc": "2026-12-17T00:37:38+00:00",
- "updated_at_utc": "2027-01-01T03:16:15+00:00",
+ "updated_at_utc": "2027-01-02T02:54:55+00:00",
  "latest": {
-  "at_utc": "2027-01-01T03:16:15+00:00",
+  "at_utc": "2027-01-02T02:54:55+00:00",
   "expected_month": "2026-12",
   "deadline_passed": false,
   "sources": {
@@ -742,6 +742,15 @@
   },
   {
    "at_utc": "2027-01-01T03:16:15+00:00",
+   "expected_month": "2026-12",
+   "status": {
+    "workbook": "NOT_YET",
+    "f2r": "NOT_YET",
+    "tfaa": "NOT_YET"
+   }
+  },
+  {
+   "at_utc": "2027-01-02T02:54:55+00:00",
    "expected_month": "2026-12",
    "status": {
     "workbook": "NOT_YET",

@@ -9,18 +9,11 @@
   "message": "2026-12 잠금 대기: F2R official not published (F2R_PREVIEW). 매월 10일까지 매일 재확인. 리밸런싱하지 말고 현재 보유를 유지하세요(직전 공식 2026-11)."
  },
  "operator_halt": false,
- "notify": [
-  {
-   "signal_month": "2026-12",
-   "event": "PENDING",
-   "at_utc": "2027-01-01T03:14:53+00:00",
-   "detail": "F2R official not published (F2R_PREVIEW)"
-  }
- ],
+ "notify": [],
  "notify_pending": [],
- "finished_utc": "2027-01-01T03:16:18Z",
+ "finished_utc": "2027-01-02T02:54:57Z",
  "event": "schedule",
- "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/53080820988",
+ "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/53238451780",
  "log_tail": [
   "[warn] UNRATE via FRED failed: GET failed: https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE: The read operation timed out",
   "[data] prices 2015-01-02..2026-12-31, UNRATE via BLS (last 2026-11)",
@@ -499,6 +492,19 @@
     "PENDING 2026-12"
    ],
    "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/53080820988"
+  },
+  {
+   "at_utc": "2027-01-02T02:54:57+00:00",
+   "ok": true,
+   "event": "schedule",
+   "action": "WAIT",
+   "month": "2026-12",
+   "reason": "F2R official not published (F2R_PREVIEW)",
+   "operator_halt": false,
+   "tfaa_unavailable": false,
+   "new_locks": 0,
+   "notified": [],
+   "run_url": "https://github.com/74cf4xxtd8-dev/pds-lite-quant/actions/runs/53238451780"
   }
  ],
  "tfaa_unavailable": {
@@ -518,7 +524,7 @@
   "last_origin": "LIVE",
   "changed_this_run": false,
   "backup_due": false,
-  "download_commit": "781af024a83111e26495ac0007a7c8c044e1fbd1",
+  "download_commit": "9294b8203cb41544758675b6afaf83b5c4a839fa",
   "backup_rule": "외부 매니페스트 마지막 줄의 SHA-256이 이 값과 다르면 백업이 필요하다(handbook ② 12.2)",
   "backup_note": "backup_due·changed_this_run은 '이번 실행이 새 잠금을 저장했다'는 뜻일 뿐 외부 백업 완료가 아니다. 시스템은 외부 백업을 볼 수 없으므로 완료 여부는 매니페스트와 SHA-256을 비교해 운영자가 확인한다"
  }
